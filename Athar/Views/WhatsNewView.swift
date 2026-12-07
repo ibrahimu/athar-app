@@ -28,7 +28,7 @@ struct WhatsNewView: View {
         .init(id: "comfort", icon: "textformat.size.larger", accent: "calm", title: "القراءة المريحة",
               detail: "خط كبير يتحرّك وحده بالسرعة التي تختارها، بلا لمس ولا تقليب. مناسبة لكبار السن ولمن يتعبه الخط الصغير.", tab: .mushaf),
         .init(id: "studio", icon: "photo.on.rectangle.angled", accent: "gold", title: "استوديو الآيات",
-              detail: "ضع آية بخط المصحف على صورتك أو على خلفية جاهزة، صورة ثابتة أو مقطعًا تظهر فيه الآية كلمة كلمة، وشاركها.", tab: .phrases),
+              detail: "ضع آية بخط المصحف على صورتك أو على خلفية جاهزة، واختر لون النص. صورة ثابتة، أو مقطع تظهر فيه الآيات آية آية أو كلمة كلمة مع تلاوتها بصوت القارئ الذي تختاره.", tab: .phrases),
         .init(id: "giving", icon: "heart.fill", accent: "maghrib", title: "العطاء",
               detail: "باب خير يختاره لك أثر كل يوم عبر منصة إحسان، ومعه المنصات الرسمية الأخرى للتبرع. أثر لا يجمع التبرعات، يوصلك إلى المنصة فقط.", tab: .giving),
         .init(id: "athan", icon: "bell.badge.fill", accent: "dusk", title: "أذان لا ينقطع",

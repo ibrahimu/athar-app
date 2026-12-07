@@ -234,12 +234,12 @@ struct WatchTasbihPage: View {
                         .environment(\.layoutDirection, .leftToRight)
                         .animation(.snappy, value: count)
                     VStack(spacing: 0) {
-                        Text("\(count)")
+                        Text(verbatim: "\(count)")
                             .font(.system(size: 44, weight: .bold, design: .rounded))
                             .foregroundStyle(moment.ink)
                             .contentTransition(.numericText())
                             .monospacedDigit()
-                        Text("من \(String(target)) · جولة \(String(count / target + 1))")
+                        Text(verbatim: "من \(String(target)) · جولة \(String(count / target + 1))")
                             .font(.system(size: 11, design: .rounded))
                             .foregroundStyle(moment.inkSoft)
                     }
@@ -326,7 +326,7 @@ struct WatchDhikrPage: View {
                             .multilineTextAlignment(.center)
                     }
                     if d.count > 1 {
-                        Text("يُقال \(timesText(d.count))")
+                        Text(verbatim: "يُقال \(timesText(d.count))")
                             .font(.custom("NotoNaskhArabic-Medium", size: 12))
                             .foregroundStyle(moment.tint)
                     }

@@ -43,7 +43,7 @@ struct TasbihComplicationView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("المسبحة \(counted)")
+            Text(verbatim: "المسبحة \(counted)")
         default: // circular
             ZStack {
                 AccessoryWidgetBackground()

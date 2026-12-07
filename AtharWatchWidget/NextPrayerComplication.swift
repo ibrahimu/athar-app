@@ -77,10 +77,10 @@ struct PrayerComplicationView: View {
                 .font(.system(size: 14, weight: .bold, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .widgetLabel {
-                    Text("\(entry.prayer.title)")
+                    Text(verbatim: "\(entry.prayer.title)")
                 }
         case .accessoryInline:
-            Text("\(entry.prayer.title) \(clock(entry.time))")
+            Text(verbatim: "\(entry.prayer.title) \(clock(entry.time))")
         default: // rectangular
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {

@@ -850,23 +850,31 @@ struct MaybeStack<Content: View>: View {
 
 // MARK: - حافة التمرير العلوية
 
-/// تدرّجٌ من لون الورق يبدأ من أعلى الشاشة ويخفت بنعومة تحت شريط العنوان، فلا يُقرأ
-/// نصٌّ خلف زرّ الرجوع ولا تظهر كتلةٌ مصمتة بحافة حادّة. أثر الحافة الذي يرسمه
-/// iOS 26 تلقائيًا يُطفأ صراحةً — كان هو مصدر الكتلة التي رآها إبراهيم.
+/// المحتوى الممرَّر يتلاشى تحت شريط العنوان، فلا يُقرأ نصٌّ خلف العنوان ولا خلف زرّ الرجوع.
+/// قناعٌ على المحتوى لا طلاءٌ فوقه: الخلفية (وهج القسم ونقش الورق) تبقى كما هي حتى أعلى
+/// الشاشة، فلا تظهر كتلةٌ بلون الورق ولا حافةٌ لها. الطلاء القديم كان يبلغ نصف شفافيته عند
+/// سطر العنوان نفسه فيتراكب «خط الواجهة» مع «الإعدادات»، ولو زيد لصار شريطًا مصمتًا.
+/// الارتفاع يُقاس من المنطقة الآمنة (شريط الحالة + شريط العنوان) لا برقمٍ ثابت. وأثر الحافة
+/// الذي يرسمه iOS 26 تلقائيًا يُطفأ صراحةً — كان هو مصدر الكتلة التي رآها إبراهيم.
 struct PaperTopEdge: ViewModifier {
-    var height: CGFloat = 120
+    /// طول التلاشي كله، وأغلبه داخل أسفل الشريط نفسه.
+    var fade: CGFloat = 26
+    /// ما يمتدّ منه تحت الشريط — قليلٌ عمدًا: أول عنوان في الصفحة يبدأ بعد الشريط بنحو عشر
+    /// نقاط، ولو طال لبهت العنوان والصفحة ساكنة لم تُمرَّر.
+    var below: CGFloat = 8
 
     func body(content: Content) -> some View {
-        let faded = content.overlay(alignment: .top) {
-            LinearGradient(stops: [
-                .init(color: Theme.canvas,               location: 0.00),
-                .init(color: Theme.canvas.opacity(0.92), location: 0.35),
-                .init(color: Theme.canvas.opacity(0.55), location: 0.65),
-                .init(color: Theme.canvas.opacity(0),    location: 1.00),
-            ], startPoint: .top, endPoint: .bottom)
-            .frame(height: height)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
+        let faded = content.mask {
+            GeometryReader { geo in
+                let total = max(1, geo.safeAreaInsets.top + below)
+                VStack(spacing: 0) {
+                    LinearGradient(stops: Self.stops(total: total, fade: fade),
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: total)
+                    Color.black
+                }
+                .ignoresSafeArea()
+            }
         }
         if #available(iOS 26, *) {
             faded.scrollEdgeEffectHidden(true, for: .top)
@@ -874,9 +882,21 @@ struct PaperTopEdge: ViewModifier {
             faded
         }
     }
+
+    /// القناع: شفافٌ (يُخفي) حتى يبدأ التلاشي، ثم يظهر المحتوى على مرحلتين حتى لا تُرى للحافة بداية.
+    static func stops(total: CGFloat, fade: CGFloat) -> [Gradient.Stop] {
+        let hidden = max(0, total - fade) / total
+        let knee = max(hidden, (total - fade * 0.45) / total)
+        return [
+            .init(color: .black.opacity(0),    location: 0),
+            .init(color: .black.opacity(0),    location: hidden),
+            .init(color: .black.opacity(0.38), location: knee),
+            .init(color: .black,               location: 1),
+        ]
+    }
 }
 
 extension View {
     /// تدرّج الورق العلوي المشترك — لكل شاشة ذات شريط عنوان ومحتوى يمرّ تحته.
-    func paperTopEdge(height: CGFloat = 120) -> some View { modifier(PaperTopEdge(height: height)) }
+    func paperTopEdge(fade: CGFloat = 26) -> some View { modifier(PaperTopEdge(fade: fade)) }
 }

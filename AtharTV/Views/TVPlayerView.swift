@@ -151,7 +151,7 @@ struct TVPlayerView: View {
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.leading)
                         .lineLimit(1)
-                    Text("\(audio.reciter.name) · \(su.revelation) · \(su.ayahCount.ayahCountText)")
+                    Text(verbatim: "\(audio.reciter.name) · \(su.revelation) · \(su.ayahCount.ayahCountText)")
                         .font(Theme.display(TVType.body, weight: .regular))
                         .foregroundStyle(Theme.inkSoft)
                         .multilineTextAlignment(.leading)

@@ -88,9 +88,9 @@ struct PrayerWidgetView: View {
         switch family {
         case .accessoryInline:
             if let due = entry.due {
-                Text("حان وقت \(due.prayer.title)")
+                Text(verbatim: "حان وقت \(due.prayer.title)")
             } else if let up = entry.upcoming {
-                Text("\(up.prayer.title) \(time(up.date))")
+                Text(verbatim: "\(up.prayer.title) \(time(up.date))")
             } else {
                 Text("أوقات الصلاة")
             }

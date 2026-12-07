@@ -62,7 +62,7 @@ struct KhatmahWidgetView: View {
             Gauge(value: fraction) {
                 Image(systemName: "book.closed.fill")
             } currentValueLabel: {
-                Text("\(pct.counterText)٪")
+                Text(verbatim: "\(pct.counterText)٪")
             }
             .gaugeStyle(.accessoryCircular)
             .widgetAccentable()
@@ -71,9 +71,9 @@ struct KhatmahWidgetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("ختمة القرآن").font(.system(size: 11, weight: .semibold)).widgetAccentable()
                 if entry.active {
-                    Text("\(pct.counterText)٪ · اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
+                    Text(verbatim: "\(pct.counterText)٪ · اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
                         .font(.system(size: 13))
-                    Text("ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
+                    Text(verbatim: "ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 } else {
                     Text("ابدأ ختمتك").font(.system(size: 13))
@@ -94,10 +94,10 @@ struct KhatmahWidgetView: View {
                         .foregroundStyle(entry.moment.ink)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     if entry.active {
-                        Text("اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
+                        Text(verbatim: "اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
                             .font(.system(size: 10)).foregroundStyle(entry.moment.inkSoft)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        Text("ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
+                        Text(verbatim: "ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
                             .font(.system(size: 11, weight: .semibold)).foregroundStyle(entry.moment.tint)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     } else {
@@ -121,10 +121,10 @@ struct KhatmahWidgetView: View {
                         .foregroundStyle(entry.moment.ink)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     if entry.active {
-                        Text("اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
+                        Text(verbatim: "اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
                             .font(.system(size: 12)).foregroundStyle(entry.moment.inkSoft)
                             .lineLimit(1).minimumScaleFactor(0.8)
-                        Text("ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
+                        Text(verbatim: "ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
                             .font(.system(size: 12)).foregroundStyle(entry.moment.tint)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     } else {
@@ -151,7 +151,7 @@ struct KhatmahWidgetView: View {
                 .rotationEffect(.degrees(-90))
             arc.blur(radius: 5).opacity(0.35 + 0.4 * fraction)
             arc
-            Text("\(pct.counterText)٪")
+            Text(verbatim: "\(pct.counterText)٪")
                 .font(.system(size: number, weight: .bold))
                 .foregroundStyle(LinearGradient(colors: [entry.moment.ink, entry.moment.tint],
                                                 startPoint: .top, endPoint: .bottom))

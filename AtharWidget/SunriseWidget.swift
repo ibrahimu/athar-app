@@ -59,7 +59,7 @@ struct SunriseWidgetView: View {
         Group {
             switch family {
             case .accessoryInline:
-                Text("الشروق \(time)")
+                Text(verbatim: "الشروق \(time)")
             case .accessoryCircular:
                 VStack(spacing: 2) {
                     Image(systemName: "sunrise.fill")

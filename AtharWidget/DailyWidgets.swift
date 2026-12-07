@@ -268,10 +268,10 @@ struct SunnahWidgetView: View {
         Group {
             switch family {
             case .accessoryInline:
-                Text("\(entry.prayer.title): \(line)")
+                Text(verbatim: "\(entry.prayer.title): \(line)")
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("رواتب \(entry.prayer.title)").font(.system(size: 11, weight: .semibold))
+                    Text(verbatim: "رواتب \(entry.prayer.title)").font(.system(size: 11, weight: .semibold))
                     Text(line).font(.system(size: 13, weight: .medium))
                     Text(entry.prayerTime, style: .time).font(.system(size: 11)).monospacedDigit()
                 }
