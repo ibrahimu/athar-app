@@ -158,7 +158,7 @@ struct GroupKhatmahView: View {
                 let total = members.reduce(0) { $0 + $1.pages }
                 ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: tint, lineWidth: 8)
                     .frame(width: 70, height: 70)
-                    .overlay(Text("\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink))
+                    .overlay(Text(verbatim: "\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink))
                 // صفحات كلّ عضوٍ تُعدّ من أوّل المصحف، فجمعُها يحسب الصفحةَ الواحدة
                 // مرارًا — فلا يصحّ نسبتُه إلى ٦٠٤. يُقال ما هو: مجموعُ ما قرأوه.
                 // (والحلقة تبقى مؤشّرًا مقيَّدًا لا كسرًا دقيقًا.)

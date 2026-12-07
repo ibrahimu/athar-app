@@ -654,7 +654,7 @@ struct PlayerView: View {
                 .font(Theme.naskhFont(size: 30, bold: true))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text("\(su.revelation) · \(su.ayahCount.ayahCountText)")
+            Text(verbatim: "\(su.revelation) · \(su.ayahCount.ayahCountText)")
                 .font(Theme.display(12))
                 .foregroundStyle(Theme.inkFaint)
             Button { showReciters = true } label: {
@@ -1075,7 +1075,7 @@ struct ReciterPicker: View {
                         .font(Theme.display(15, weight: on ? .semibold : .regular))
                         .foregroundStyle(Theme.ink)
                     if sum.count > 0 {
-                        Text("\(downloadedSurahsText(sum.count)) · \(sum.bytes.fileSizeText)")
+                        Text(verbatim: "\(downloadedSurahsText(sum.count)) · \(sum.bytes.fileSizeText)")
                             .font(Theme.display(11))
                             .foregroundStyle(Theme.inkFaint)
                     }

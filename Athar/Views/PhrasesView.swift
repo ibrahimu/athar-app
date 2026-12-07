@@ -36,7 +36,7 @@ struct PhrasesView: View {
                     Text(category?.title ?? "كل العبارات")
                         .font(Theme.display(16, weight: .bold)).foregroundStyle(Theme.ink)
                     Spacer()
-                    Text("النصوص: \(phrases.count.counterText)")
+                    Text(verbatim: "النصوص: \(phrases.count.counterText)")
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                     if !phrases.isEmpty {
                         // واحدةً واحدة بالسحب — من أوّل القائمة، أو من أيّ بطاقةٍ بلمس نصّها.
@@ -152,7 +152,7 @@ struct PhrasesView: View {
                     category = PhraseLibrary.defaultCategory()
                     query = ""
                 } label: {
-                    Label("لوقتك الآن · \(PhraseLibrary.defaultCategory().title)", systemImage: "sparkles")
+                    Label("لوقتك الآن · \(PhraseLibrary.defaultCategory().title)" as String, systemImage: "sparkles")
                         .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.gold)
                         .padding(.vertical, 8)
                 }

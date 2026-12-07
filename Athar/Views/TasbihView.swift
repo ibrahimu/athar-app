@@ -172,22 +172,11 @@ struct TasbihView: View {
         }
     }
 
+    /// شريطٌ واحد: الأشواط قراءةً في أوّله والتصفير زرًّا صغيرًا في آخره. كانا نصفين
+    /// متقابلين فبدت «الأشواط 0» معلّقةً وحدها قبالة زرٍّ عريض.
     private var controls: some View {
         HStack(spacing: Theme.Space.md) {
-            Button {
-                // التصفير يمحو العدّ التراكمي والأشواط بلا رجعة، فيُؤكَّد كسائر المسح في
-                // التطبيق بدل ضغطة واحدة — ولا شيء يُؤكَّد على عدّاد فارغ.
-                guard store.tasbihCount > 0 else { return }
-                confirmReset = true
-            } label: {
-                Label(loc("تصفير"), systemImage: "arrow.counterclockwise")
-                    .font(Theme.display(15, weight: .semibold))
-                    .softButton(Theme.accent)
-            }
-            .pressable()
-
-            // قراءة لا زرّ: كانت في قرص مصبوغ بحدّ شعري يطابق «تصفير» بجواره فتبدو زرًّا
-            // ثانيًا لا يفعل شيئًا. نصّ هادئ بعنوان خافت، بارتفاع الصفّ نفسه ليبقى محاذيًا.
+            // قراءة لا زرّ: نصّ هادئ بعنوان خافت، لا قرص مصبوغ يحاكي «تصفير» فيبدو زرًّا.
             HStack(spacing: 6) {
                 Text(loc("الأشواط"))
                     .font(Theme.display(13))
@@ -197,9 +186,30 @@ struct TasbihView: View {
                     .foregroundStyle(Theme.inkSoft)
                     .contentTransition(.numericText())
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
+
+            Spacer(minLength: 0)
+
+            Button {
+                // التصفير يمحو العدّ التراكمي والأشواط بلا رجعة، فيُؤكَّد كسائر المسح في
+                // التطبيق بدل ضغطة واحدة — ولا شيء يُؤكَّد على عدّاد فارغ.
+                guard store.tasbihCount > 0 else { return }
+                confirmReset = true
+            } label: {
+                Label(loc("تصفير"), systemImage: "arrow.counterclockwise")
+                    .font(Theme.display(14, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
+                    .background(Capsule().fill(Theme.accent.opacity(0.14)))
+                    .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.18), lineWidth: 0.5))
+            }
+            .pressable()
         }
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        // نصف قطر الشريط يحيط بكبسولة الزرّ (٢٢ + ٦ حشوة) فيتوازى الانحناءان.
+        .background(CardSurface(radius: Theme.Radius.xl))
         .confirmationDialog(loc("تصفير العدّاد؟"), isPresented: $confirmReset, titleVisibility: .visible) {
             Button(loc("تصفير"), role: .destructive) {
                 store.tasbihCount = 0

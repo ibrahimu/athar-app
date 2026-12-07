@@ -35,7 +35,7 @@ struct StatsView: View {
             nav("chevron.backward") { shift(-1) }
             Spacer()
             VStack(spacing: 2) {
-                Text("\(Occasions.monthName(month)) \(year.counterText)")
+                Text(verbatim: "\(Occasions.monthName(month)) \(year.counterText)")
                     .font(Theme.display(18, weight: .bold)).foregroundStyle(Theme.ink)
                 Text(loc("%1$@ يومًا نشطًا من %2$@", stats.activeDays.counterText, stats.days.counterText))
                     .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)

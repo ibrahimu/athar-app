@@ -21,6 +21,14 @@ private func hadithShareText(_ h: Hadith) -> String {
     "\(h.text)\n\n\(h.citation)\n\nمن تطبيق أثر"
 }
 
+/// مصدر النصوص كما يقرؤه المستخدم: تُحذف لاحقةُ المستودع ورقمُ نسخته بين قوسين
+/// («(مجموعة hadith-json v1.2.0)») فهي اسمٌ تقنيّ، والعزوُ كاملًا في صفحة المصادر.
+func hadithReadableSource(_ raw: String) -> String {
+    let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard s.hasSuffix(")"), let open = s.range(of: " (", options: .backwards) else { return s }
+    return s[..<open.lowerBound].trimmingCharacters(in: .whitespaces)
+}
+
 // MARK: - لوحة الحديث
 
 /// لوحة الحديث: حديث اليوم، وبحث في الكتابين، والمحفوظة، ثم الكتابان.
@@ -156,7 +164,7 @@ struct HadithView: View {
                         Text(book.title)
                             .font(Theme.display(17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
-                        Text(book.author)
+                        Text(book.author.westernDigits)
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -235,7 +243,7 @@ struct HadithView: View {
         VStack(spacing: 6) {
             Rectangle().fill(Theme.hairline.opacity(0.6))
                 .frame(height: 0.7).padding(.horizontal, 50).padding(.top, 10)
-            Text(HadithLibrary.sourceNote)
+            Text(hadithReadableSource(HadithLibrary.sourceNote))
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)
                 .multilineTextAlignment(.center)
@@ -257,7 +265,7 @@ struct HadithBookView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(spacing: 6) {
-                        Text(book.author)
+                        Text(book.author.westernDigits)
                             .font(Theme.display(13))
                             .foregroundStyle(Theme.inkSoft)
                         countPill(loc("%1$@ بابًا · %2$@", book.chapters.count.counterText, hadithCountText(book.count)))
@@ -732,7 +740,7 @@ struct HadithDetailView: View {
         VStack(spacing: 6) {
             Rectangle().fill(Theme.hairline.opacity(0.6))
                 .frame(height: 0.7).padding(.horizontal, 50).padding(.top, 6)
-            Text(HadithLibrary.sourceNote)
+            Text(hadithReadableSource(HadithLibrary.sourceNote))
             Text(HadithLibrary.gradingNote)
         }
         .font(Theme.display(11))
@@ -784,7 +792,7 @@ struct SharhCard: View {
                         .lineSpacing(7)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    Text("\(SharhLibrary.attribution(for: hadithId).book) — \(SharhLibrary.attribution(for: hadithId).source)")
+                    Text(verbatim: "\(SharhLibrary.attribution(for: hadithId).book) — \(SharhLibrary.attribution(for: hadithId).source)")
                         .font(Theme.display(10)).foregroundStyle(Theme.inkFaint)
                         .fixedSize(horizontal: false, vertical: true)
                 }

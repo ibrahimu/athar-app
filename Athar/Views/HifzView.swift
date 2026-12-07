@@ -77,16 +77,23 @@ struct HifzView: View {
         .navigationTitle(loc("الحفظ"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
+        // أفعال الشاشة في الطرف المقابل لـ«إغلاق» (cancellationAction) و«رجوع»: كانت
+        // معهما في الطرف نفسه فيضمّها زجاج iOS 26 في كبسولة واحدة تبدو زرًّا واحدًا.
+        // وتلبس لون القسم البحري لا صبغة التطبيق الخضراء الموروثة من الغطاء.
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .topBarTrailing) {
                 if let ref = current {
-                    NavigationLink { TasmiView(refs: [ref]) } label: { Image(systemName: "mic.fill") }
-                        .accessibilityLabel(loc("تسميع الآية"))
+                    NavigationLink { TasmiView(refs: [ref]) } label: {
+                        Image(systemName: "mic.fill").foregroundStyle(sea)
+                    }
+                    .accessibilityLabel(loc("تسميع الآية"))
                 }
             }
-            ToolbarItem(placement: .topBarLeading) {
-                Button { showPicker = true } label: { Image(systemName: "plus.circle") }
-                    .accessibilityLabel(loc("أضِف آيات"))
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showPicker = true } label: {
+                    Image(systemName: "plus.circle").foregroundStyle(sea)
+                }
+                .accessibilityLabel(loc("أضِف آيات"))
             }
         }
         .sheet(isPresented: $showPicker) {
@@ -120,7 +127,7 @@ struct HifzView: View {
             GeometryReader { geo in
                 ScrollView {
                     VStack(spacing: 20) {
-                        Text("\(Quran.surah(ref.surah)?.name ?? "") · الآية \(ref.ayah.counterText)")
+                        Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · الآية \(ref.ayah.counterText)")
                             .font(Theme.display(13, weight: .semibold))
                             .foregroundStyle(sea)
                             .padding(.horizontal, 12).padding(.vertical, 5)
@@ -184,7 +191,7 @@ struct HifzView: View {
             .frame(height: 6)
 
             HStack {
-                Text("\((index + 1).counterText) من \(queue.count.counterText)")
+                Text(verbatim: "\((index + 1).counterText) من \(queue.count.counterText)")
                 Spacer()
                 if sessionStumbled > 0 {
                     Text(loc("تعثّر %1$@", sessionStumbled.counterText))

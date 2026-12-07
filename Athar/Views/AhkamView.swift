@@ -132,8 +132,8 @@ struct AhkamView: View {
 
 // MARK: - بلاطة موضوع
 
-/// بلاطة موضوع: رقاقة كبيرة بلون الموضوع، عنوان، ووصف بسطرين محجوزين
-/// حتى تشترك بلاطات الصفّ في ارتفاع واحد.
+/// بلاطة موضوع: رقاقة كبيرة بلون الموضوع، عنوان، ووصف بثلاثة أسطر محجوزة
+/// حتى تشترك بلاطات الصفّ في ارتفاع واحد — بسطرين كان الوصف يُقطع في وسط كلمة.
 private struct AhkamTopicTile: View {
     let topic: AhkamTopic
     /// اللون يُمرَّر قيمةً من الأب لا يُقرأ ساكنًا، ليُعاد رسم البلاطة فور تبديل الطابع.
@@ -148,9 +148,9 @@ private struct AhkamTopicTile: View {
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                 Text(topic.summary)
-                    .font(Theme.display(11))
+                    .font(Theme.display(10))
                     .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(3, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

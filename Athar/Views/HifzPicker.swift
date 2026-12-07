@@ -57,10 +57,10 @@ struct HifzPicker: View {
                                             // الرقم في عمود ثابت بأرقام متساوية العرض، فلا يقفز اسم السورة سبع
                                             // نقاط حين يكسب الرقم خانة (٩ ← ١٠). trailing في العربية جهة النقطة.
                                             HStack(spacing: 4) {
-                                                Text("\(s.id.counterText).")
+                                                Text(verbatim: "\(s.id.counterText).")
                                                     .monospacedDigit()
                                                     .frame(width: 32, alignment: .trailing)
-                                                Text("سورة \(s.name)")
+                                                Text(verbatim: "سورة \(s.name)")
                                             }
                                             .font(Theme.display(15, weight: surahId == s.id ? .semibold : .regular))
                                             .foregroundStyle(Theme.ink)

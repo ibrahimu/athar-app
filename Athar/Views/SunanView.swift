@@ -190,12 +190,9 @@ struct SunanView: View {
             .padding(.horizontal, 8)
     }
 
+    /// منسّق شاشة الصلاة نفسه: «5:26 ص» لا «5:26» مجرّدة، فتستوي الشاشتان.
     private func clock(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
-        f.timeZone = store.placeTimeZone
-        f.dateFormat = "h:mm"
-        return f.string(from: d)
+        PrayerView.time(d, in: store.placeTimeZone)
     }
 }
 

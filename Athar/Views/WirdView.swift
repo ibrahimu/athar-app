@@ -78,7 +78,7 @@ struct WirdView: View {
                                                     startPoint: .top, endPoint: .bottom))
                     .contentTransition(.numericText())
                 // «من ٥ آيات» لا «من ٥ آية»: تمييز العدد في Int.ayahCountText.
-                Text("من \(store.wirdTarget.ayahCountText)")
+                Text(verbatim: "من \(store.wirdTarget.ayahCountText)")
                     .font(Theme.display(13)).foregroundStyle(Theme.inkFaint)
                 if done {
                     Text(loc("تمّ وردك اليوم"))

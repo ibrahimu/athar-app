@@ -122,7 +122,7 @@ struct TafsirSheet: View {
                 Text(loc("التفسير"))
                     .font(Theme.display(18, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                Text("\(surahName) · \(rangeTitle)")
+                Text(verbatim: "\(surahName) · \(rangeTitle)")
                     .font(Theme.display(12, weight: .medium))
                     .foregroundStyle(Theme.inkSoft)
             }

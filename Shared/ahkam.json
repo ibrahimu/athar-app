@@ -1742,7 +1742,7 @@
   {
    "id": "women",
    "title": "أحكام المرأة",
-   "icon": "figure.dress.line.vertical.figure",
+   "icon": "person.fill",
    "accent": "calm",
    "summary": "الحيض والنفاس والاستحاضة: ما يحرم في كل حال وما يُقضى وما لا يُقضى، ومتى تطهر المرأة، وحكم الصفرة والكدرة.",
    "sections": [

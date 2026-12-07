@@ -190,7 +190,7 @@ struct DhikrSessionView: View {
                                 .frame(maxWidth: .infinity)
 
                             if dhikr.hasReference {
-                                Text(Attribution.wrapped(dhikr.reference))
+                                Text(Attribution.wrapped(dhikr.reference).westernDigits)
                                     .font(Theme.display(12, weight: .medium))
                                     .foregroundStyle(color)
                                     .padding(.horizontal, 12).padding(.vertical, 6)

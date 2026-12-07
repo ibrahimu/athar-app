@@ -50,7 +50,7 @@ struct ReadingPathsView: View {
                                     IconChip(icon: "book.closed", tint: Theme.accent)
                                     VStack(alignment: .leading, spacing: 7) {
                                         Text(path.title).font(Theme.display(17, weight: .semibold)).foregroundStyle(Theme.ink)
-                                        Text("سورة \(Quran.surah(path.position.surah)?.name ?? "") · صفحة \(Quran.page(of: path.position))")
+                                        Text(verbatim: "سورة \(Quran.surah(path.position.surah)?.name ?? "") · صفحة \(Quran.page(of: path.position))")
                                             .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
                                     }
                                     Spacer(minLength: 0)
@@ -110,7 +110,7 @@ struct ReadingPathsView: View {
                                         .font(Theme.display(17)).padding(12)
                                         .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12))
                                 }
-                                Text("من 1 إلى \(Quran.pageCount)").font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                                Text(verbatim: "من 1 إلى \(Quran.pageCount)").font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             }
                         }
                         Text("سيُحفظ موضع هذه القراءة وحدها أثناء تصفّحها.")
@@ -165,8 +165,8 @@ struct QiyamReaderView: View {
             ScrollView {
                 LazyVStack(spacing: 22) {
                     VStack(spacing: 8) {
-                        Text("اللوحة \(page) من \(QiyamLayout.count)").font(Theme.display(18, weight: .bold))
-                        Text("صفحات المصحف الأصلية: \(originals.lowerBound)–\(originals.upperBound)")
+                        Text(verbatim: "اللوحة \(page) من \(QiyamLayout.count)").font(Theme.display(18, weight: .bold))
+                        Text(verbatim: "صفحات المصحف الأصلية: \(originals.lowerBound)–\(originals.upperBound)")
                             .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                         Text("عرض مكثّف للنص الكامل؛ ليست هذه أرقام صفحات طبعة جديدة. مرّر لقراءة بقية اللوحة، وكبّر الخط بما يريحك.")
                             .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
@@ -177,7 +177,7 @@ struct QiyamReaderView: View {
                     }.id("top")
                     ForEach(groups, id: \.surah) { group in
                         VStack(spacing: 14) {
-                            Text("سورة \(Quran.surah(group.surah)?.name ?? "")").font(Theme.display(19, weight: .semibold))
+                            Text(verbatim: "سورة \(Quran.surah(group.surah)?.name ?? "")").font(Theme.display(19, weight: .semibold))
                             if group.refs.first?.ayah == 1 && group.surah != 1 && group.surah != 9 {
                                 Text(Quran.basmalah).font(Theme.dhikrFont(size: CGFloat(size)))
                             }

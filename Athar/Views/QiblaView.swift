@@ -57,6 +57,15 @@ struct QiblaView: View {
 
     private var isAligned: Bool { (offBy ?? 999) <= 4 }
 
+    /// هل تقع علامة القبلة قرب جهةٍ على القرص؟ كلتاهما تدوران معه، فالفرق بينهما
+    /// اتجاه القبلة ناقص زاوية الجهة — لا يتغيّر باتجاه الجهاز.
+    private func qiblaNear(_ angle: Double) -> Bool {
+        guard let q = qiblaBearing else { return false }
+        var d = abs(q - angle).truncatingRemainder(dividingBy: 360)
+        if d > 180 { d = 360 - d }
+        return d <= 14
+    }
+
     /// أقرب زاوية مكافئة للهدف انطلاقًا من الزاوية الحالية (الفرق ضمن ±١٨٠°)،
     /// حتى يسلك الدوران الطريق الأقصر بدل الالتفاف الكامل.
     private static func unwound(_ current: Double, toward target: Double) -> Double {
@@ -191,12 +200,16 @@ struct QiblaView: View {
             // حروف الجهات الأربع: مواضعها تدور مع الجهاز — الشمال أبرزها والبقية مُلمَّحة.
             // الحرف نفسه يُدار عكس دوران موضعه والقرص فيبقى قائمًا؛ وإلا قُرئت «ج»
             // المقلوبة «2»، ورقدت «ق» و«غ» على جنبيهما بلا معنى.
+            // موضعها داخل التدريج (−١٠٨): على −١٥٢ كانت فوق الإطار الذهبي (١٣٦–١٥٠) فيقصّها،
+            // والتدريج الأكبر يبدأ من ١٢١ فيبقى بينهما فسحة. ويخفت الحرف إن قاربته القبلة
+            // (≤١٤°) فلا تعلو الماسةُ وطرفُ السهم حرفًا مقروءًا.
             ForEach(cardinalMarks) { mark in
                 Text(mark.letter)
                     .font(Theme.display(mark.angle == 0 ? 13 : 12, weight: mark.angle == 0 ? .bold : .semibold))
                     .foregroundStyle(Theme.inkSoft.opacity(mark.angle == 0 ? 1 : 0.55))
+                    .opacity(qiblaNear(mark.angle) ? 0.25 : 1)
                     .rotationEffect(.degrees(-(mark.angle + dialRotation)))   // يبقي الحرف قائمًا
-                    .offset(y: -152)
+                    .offset(y: -108)
                     .rotationEffect(.degrees(mark.angle))
             }
             .rotationEffect(.degrees(dialRotation))

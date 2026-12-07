@@ -72,7 +72,7 @@ struct HijriCalendarView: View {
             navButton("chevron.backward") { shift(-1) }
             Spacer(minLength: 0)
             VStack(spacing: 3) {
-                Text("\(Occasions.monthName(month)) \(String(year))")
+                Text(verbatim: "\(Occasions.monthName(month)) \(String(year))")
                     .font(Theme.display(19, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
@@ -137,13 +137,25 @@ struct HijriCalendarView: View {
         let lead = leadingBlanks
         let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
         return LazyVGrid(columns: columns, spacing: 6) {
-            ForEach(0..<lead, id: \.self) { _ in
-                Color.clear.frame(height: 44)
-            }
-            ForEach(1...count, id: \.self) { day in
-                dayCell(day)
+            ForEach(Self.gridCells(lead: lead, count: count), id: \.self) { cell in
+                switch cell {
+                case .blank: Color.clear.frame(height: 44)
+                case .day(let day): dayCell(day)
+                }
             }
         }
+    }
+
+    /// خانة في شبكة الشهر. كانت الفراغات والأيام تتشارك المعرّفات (١، ٢…)
+    /// في الشبكة نفسها فيرسم SwiftUI فراغًا مكان أوائل الشهر؛ فلكلٍّ نوعه.
+    enum GridCell: Hashable {
+        case blank(Int)
+        case day(Int)
+    }
+
+    /// فراغات بعدد `lead` ثم أيام الشهر من ١ إلى `count` — مصفوفة واحدة بمعرّفات لا تتكرّر.
+    static func gridCells(lead: Int, count: Int) -> [GridCell] {
+        (0..<max(0, lead)).map(GridCell.blank) + (0..<max(0, count)).map { .day($0 + 1) }
     }
 
     /// فراغات قبل اليوم الأول بعدد أيام الأسبوع السابقة له (الأحد = ١).
@@ -335,7 +347,7 @@ struct HijriCalendarView: View {
                 HStack(spacing: 12) {
                     IconChip(icon: isToday ? "sun.max.fill" : "calendar", tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ")
+                        Text(verbatim: "\(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ")
                             .font(Theme.display(17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         Text(gregorianFormatter("EEEE، d MMMM yyyy").string(from: selected) + " م")
@@ -404,7 +416,7 @@ struct HijriCalendarView: View {
                         Text(o.title)
                             .font(Theme.display(16, weight: .semibold))
                             .foregroundStyle(Theme.ink)
-                        Text("\(whenText(days)) · \(c.day.counterText) \(Occasions.monthName(c.month))"
+                        Text(verbatim: "\(whenText(days)) · \(c.day.counterText) \(Occasions.monthName(c.month))"
                              + (o.days > 1 ? " · \(dayCountText(o.days))" : ""))
                             .font(Theme.display(12))
                             .foregroundStyle(days <= 0 ? color : Theme.inkSoft)

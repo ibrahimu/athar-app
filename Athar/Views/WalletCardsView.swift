@@ -116,7 +116,7 @@ struct WalletCardsView: View {
                         .foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     if !inWallet.isEmpty {
-                        Text("البطاقات في محفظتك: \(inWallet.count.counterText)")
+                        Text(verbatim: "البطاقات في محفظتك: \(inWallet.count.counterText)")
                             .font(Theme.display(12, weight: .medium))
                             .foregroundStyle(tint)
                     }
