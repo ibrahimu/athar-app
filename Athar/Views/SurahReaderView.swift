@@ -248,8 +248,9 @@ struct SurahReaderView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 // «bookmark.badge.plus» ليس من رموز النظام: كان الزرّ يُرسم فارغًا ويأخذ مكانه،
-                // فتميل أيقونات الشريط إلى جانبٍ وكأنّ فيه فراغًا بلا سبب.
-                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "bookmark") }
+                // فتميل أيقونات الشريط إلى جانبٍ وكأنّ فيه فراغًا بلا سبب. والشاخصة رمزُ «قراءاتي»
+                // في المصحف أيضًا، فلا تُشبه «العلامات» ذات الإشارة المرجعية.
+                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "signpost.right.fill") }
                     .accessibilityLabel("احفظ الموضع كقراءة مستقلة")
             }
         }
@@ -641,7 +642,7 @@ struct SurahReaderView: View {
                 posDivider
                 Text(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
                 posDivider
-                Text("\(pct.counterText)٪")
+                Text(verbatim: "\(pct.counterText)٪")
             }
             .font(.system(size: 12, weight: .medium, design: .rounded))
             // الحبر الثاني لا الخافت: هذا موضع القارئ لا زخرفة، فلا بدّ أن يُقرأ.
@@ -692,7 +693,7 @@ struct SurahReaderView: View {
                         .frame(width: 44, height: 1)
                 }
 
-                Text("\(surah.revelation) · \(surah.ayahCount.ayahCountText)")
+                Text(verbatim: "\(surah.revelation) · \(surah.ayahCount.ayahCountText)")
                     .font(Theme.display(12, weight: .medium))
                     .foregroundStyle(palette.secondary)
                     .padding(.horizontal, 12).padding(.vertical, 5)
@@ -1441,20 +1442,21 @@ struct ReaderControls: View {
                     } else {
                         VStack(spacing: 12) {
                             HStack {
-                                Text(loc("readerFont")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                                // اسمٌ يميّزه عن «حجم الخط» في الإعدادات (الأذكار) وعن مكبِّر القراءة المريحة.
+                                Text(loc("حجم خط المصحف")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                 Spacer()
                                 Text(String(format: "%.0f٪", store.mushafFontScale * 100))
                                     .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
                             }
                             HStack(spacing: 12) {
-                                Button { bump(-0.1) } label: { stepper("textformat.size.smaller") }
+                                Button { bump(-0.1) } label: { stepper(large: false) }
                                     .accessibilityLabel(loc("تصغير الخط"))
                                 Slider(value: Binding(get: { store.mushafFontScale },
                                                       set: { store.mushafFontScale = $0 }),
                                        in: 0.7...2.2, step: 0.05)
                                     .tint(Theme.accent)
-                                    .accessibilityLabel(loc("readerFont"))
-                                Button { bump(0.1) } label: { stepper("textformat.size.larger") }
+                                    .accessibilityLabel(loc("حجم خط المصحف"))
+                                Button { bump(0.1) } label: { stepper(large: true) }
                                     .accessibilityLabel(loc("تكبير الخط"))
                             }
                             Text(loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
@@ -1500,6 +1502,26 @@ struct ReaderControls: View {
                         }
                     }
 
+                    // الترتيب نفسه في الإعدادات: الخط، ثم العرض، ثم لون الصفحة وليليُّها، ثم الحفظ.
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(loc("pageTheme")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                        HStack(spacing: 10) {
+                            ForEach(ReadingTheme.allCases) { theme in
+                                themeChip(theme)
+                            }
+                        }
+                        // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة.
+                        Toggle(isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(loc("ليلي تلقائيًّا")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
+                                Text(loc("بين العشاء والفجر حسب مواقيتك")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                            }
+                        }
+                        .tint(Theme.accent)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceAlt))
+                    }
+
                     // الإخفاء لا يُطبَّق إلا في وضعَي الصفحة والمؤطَّرة (AyahListPage لا تعرفه)،
                     // فكان الخيار يُعرض في وضع الآيات ويَعِد «المخفيّ يظهر بالنقر» ولا يُخفى شيء.
                     if store.readingMode != .ayah, store.readingMode != .comfort {
@@ -1532,27 +1554,6 @@ struct ReaderControls: View {
                     }
                     }
 
-
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(loc("pageTheme")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                        // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة.
-                        Toggle(isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 })) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(loc("ليلي تلقائيًّا")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
-                                Text(loc("بين العشاء والفجر حسب مواقيتك")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
-                            }
-                        }
-                        .tint(Theme.accent)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceAlt))
-                        HStack(spacing: 10) {
-                            ForEach(ReadingTheme.allCases) { theme in
-                                themeChip(theme)
-                            }
-                        }
-                    }
-
                     Spacer(minLength: 0)
                 }
                 // مقبض السحب من النظام (كسوة الأوراق)، فيبدأ المحتوى تحته بهامشٍ لا بمقبضٍ مرسوم.
@@ -1579,19 +1580,19 @@ struct ReaderControls: View {
     private var comfortFont: some View {
         VStack(spacing: 12) {
             HStack {
-                Text(loc("readerFont")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(loc("حجم خط القراءة المريحة")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                 Spacer()
                 Text(String(format: "%.0f٪", store.comfortScale * 100))
                     .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
             }
             HStack(spacing: 12) {
-                Button { bumpComfort(-0.1) } label: { stepper("textformat.size.smaller") }
+                Button { bumpComfort(-0.1) } label: { stepper(large: false) }
                     .accessibilityLabel(loc("تصغير الخط"))
                 Slider(value: Binding(get: { store.comfortScale }, set: { store.comfortScale = $0 }),
                        in: ComfortPace.minScale...ComfortPace.maxScale, step: 0.05)
                     .tint(Theme.accent)
-                    .accessibilityLabel(loc("readerFont"))
-                Button { bumpComfort(0.1) } label: { stepper("textformat.size.larger") }
+                    .accessibilityLabel(loc("حجم خط القراءة المريحة"))
+                Button { bumpComfort(0.1) } label: { stepper(large: true) }
                     .accessibilityLabel(loc("تكبير الخط"))
             }
             Text(MadinahMushaf.book?.basmala ?? loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
@@ -1617,9 +1618,10 @@ struct ReaderControls: View {
         Haptics.tap(enabled: store.hapticsEnabled)
     }
 
-    private func stepper(_ icon: String) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: 15, weight: .medium))
+    /// «أ» صغيرة وكبيرة كمكبِّر الإعدادات: رمزا النظام يرسمان «A» لاتينية في تطبيقٍ عربيّ.
+    private func stepper(large: Bool) -> some View {
+        Text("أ")
+            .font(.system(size: large ? 21 : 13, weight: .medium))
             .foregroundStyle(Theme.inkSoft)
             .frame(width: 38, height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surfaceAlt))
@@ -1905,7 +1907,7 @@ struct AyahActions: View {
                                 .frame(width: 46, height: 3)
                                 .opacity(0.8)
 
-                            Text("\(surahName) · الآية \(ref.ayah.counterText)")
+                            Text(loc("%1$@ · الآية %2$@", surahName, ref.ayah.counterText))
                                 .font(Theme.display(13, weight: .semibold))
                                 .foregroundStyle(Theme.accent)
 
@@ -1966,23 +1968,6 @@ struct AyahActions: View {
                             }
                             Spacer(minLength: 6)
                             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "hifz"))
-                        }
-                        .padding(14)
-                        .background(CardSurface(radius: Theme.Radius.lg))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    // استوديو الآيات: الآية على صورة، ثابتةً أو متحركة.
-                    Button { showStudio = true } label: {
-                        HStack(spacing: 12) {
-                            IconChip(icon: "photo.on.rectangle.angled", tint: Theme.accent(for: "gold"), size: .md)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(loc("صمّمها صورة أو مقطعًا")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                Text(loc("الآية بخط المصحف على خلفية تختارها")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
-                            }
-                            Spacer(minLength: 6)
-                            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "gold"))
                         }
                         .padding(14)
                         .background(CardSurface(radius: Theme.Radius.lg))
@@ -2105,7 +2090,15 @@ struct AyahActions: View {
                             }
                             .buttonStyle(.plain)
                         }
+                    }
 
+                    // المشاركة كتلةٌ واحدة في آخر الورقة: نصًّا، ثم صورةً جاهزة، ثم تصميمًا في الاستوديو —
+                    // كان الاستوديو يفصل التفسير عن التظليل، و«مشاركة كصورة» بعيدةً عنه ثمانية صفوف.
+                    SettingsCard {
+                        ShareLink(item: "\(text)\n\n[\(surahName): \(ref.ayah)]\n\nمن تطبيق أثر") {
+                            SettingsRow(icon: "square.and.arrow.up.fill", tint: Theme.accent, title: loc("مشاركة الآية"))
+                        }
+                        .buttonStyle(.plain)
                         SettingsDivider()
                         // مشاركة صورة: بطاقة بخطّ المصحف وسطر من تفسير السعدي — تُصيَّر عند الطلب لا في كل رسمة.
                         if let img = shareImage {
@@ -2137,11 +2130,24 @@ struct AyahActions: View {
                             .buttonStyle(.plain)
                             .disabled(rendering)
                         }
-                        ShareLink(item: "\(text)\n\n[\(surahName): \(ref.ayah)]\n\nمن تطبيق أثر") {
-                            SettingsRow(icon: "square.and.arrow.up.fill", tint: Theme.accent, title: loc("مشاركة الآية"))
-                        }
-                        .buttonStyle(.plain)
                     }
+
+                    // استوديو الآيات: الآية على صورة، ثابتةً أو متحركة.
+                    Button { showStudio = true } label: {
+                        HStack(spacing: 12) {
+                            IconChip(icon: "photo.on.rectangle.angled", tint: Theme.accent(for: "gold"), size: .md)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(loc("صمّمها صورة أو مقطعًا")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
+                                Text(loc("الآية بخط المصحف على خلفية تختارها")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
+                            }
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "gold"))
+                        }
+                        .padding(14)
+                        .background(CardSurface(radius: Theme.Radius.lg))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
 
                     Spacer(minLength: 0)
                 }

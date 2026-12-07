@@ -13,7 +13,7 @@ struct BookmarkRow: View {
                 .foregroundStyle(Theme.gold)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
+                Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
                     .font(Theme.display(15))
                     .foregroundStyle(Theme.ink)
                 // نصّ الآية كما هو، والنظام يقصّه عند حدّ السطر: لا يُبتر بيدٍ ولا تُلحق

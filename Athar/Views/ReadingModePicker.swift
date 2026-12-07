@@ -51,7 +51,7 @@ struct ReadingModePicker: View {
                 .fill(on ? Theme.accent : Theme.surfaceAlt))
         }
         .pressable()
-        .accessibilityLabel("\(mode.title)، \(mode.hint)")
+        .accessibilityLabel(Text(verbatim: "\(mode.title)، \(mode.hint)"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

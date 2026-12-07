@@ -56,22 +56,25 @@ struct MushafView: View {
                 ScrollView {
                     LazyVStack(spacing: 16) {
                         if query.isEmpty {
+                            // «أين وقفتُ» أوّلًا ومعًا: الوقفة، والمتابعة، والعلامات، والقراءات —
+                            // كانت العلامات في ذيل الصفحة بعد الأدوات ودعاء الختمة.
                             stopMarkCard
                             continueCard
+                            if !store.bookmarks.isEmpty { bookmarksCard }
+                            // الشاخصة لا الإشارة المرجعية: تلك رمز «العلامات» فوقها، فاختلط البابان.
                             NavigationLink { ReadingPathsView() } label: {
-                                Label("قراءاتي · مواضع مستقلة لختماتك ومراجعتك", systemImage: "bookmark.fill")
+                                Label("قراءاتي · مواضع مستقلة لختماتك ومراجعتك", systemImage: "signpost.right.fill")
                                     .font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading).padding()
                                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
                             }
+                            toolsRow
                             NavigationLink { QiyamReaderView() } label: {
                                 Label("مصحف القيام · 200 لوحة قراءة", systemImage: "book.pages.fill")
                                     .font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading).padding()
                                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
                             }
-                            toolsRow
                             recitationCard
                             khatmahDuaCard
-                            if !store.bookmarks.isEmpty { bookmarksCard }
                             SectionHeader(title: loc("suras"), tint: Theme.accent(for: "gold"))
                                 .padding(.top, 2)
                         }
@@ -232,7 +235,8 @@ struct MushafView: View {
                 HStack(spacing: 13) {
                     IconChip(icon: "waveform", size: .md)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(loc("الاستماع للقرآن"))
+                        // «التلاوة» اسمُ القسم في الأقسام وعنوانِ شاشته؛ والوصفُ في السطر تحته.
+                        Text(loc("التلاوة"))
                             .font(Theme.display(15, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         Text(sum.count > 0
@@ -572,7 +576,7 @@ struct SearchHitRow: View {
     var body: some View {
         AtharCard(padding: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
+                Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
                     .font(Theme.display(12, weight: .semibold))
                     .foregroundStyle(accent)
                 Text(Quran.text(ref) ?? "")
