@@ -439,7 +439,7 @@ private extension TafsirSheet {
                     }
                     ForEach(virtues, id: \.self) { v in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("«\(v.text)»").font(Theme.dhikrFont(size: 16, scale: store.fontScale)).foregroundStyle(Theme.ink).lineSpacing(6)
+                            Text(verbatim: "«\(v.text)»").font(Theme.dhikrFont(size: 16, scale: store.fontScale)).foregroundStyle(Theme.ink).lineSpacing(6)
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(Attribution.wrapped(v.source)).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                         }

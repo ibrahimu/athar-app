@@ -63,6 +63,26 @@ enum Theme {
                               startPoint: .topTrailing, endPoint: .bottomLeading)
     }
 
+    /// تدرّج الأزرار الذهبية: من جهةٍ إلى الأخرى (فاتحٌ عند بداية النص، أعمق عند نهايته).
+    /// `goldGradient` بثلاث وقفات يلمع في وسطه — يليق بميداليةٍ صغيرة، وعلى زرٍّ عريض
+    /// يُقرأ بريقًا قديم الطراز؛ فللأزرار تدرّجها هذا.
+    static var goldButtonGradient: LinearGradient {
+        if unifyIcons {
+            return LinearGradient(colors: [accent, accent2], startPoint: .leading, endPoint: .trailing)
+        }
+        let o = current.ornament
+        let deep = Color.adaptive(light: Color(hex: shaded(o.light, 0.78)), dark: Color(hex: shaded(o.dark, 0.80)))
+        return LinearGradient(colors: [gold, deep], startPoint: .leading, endPoint: .trailing)
+    }
+
+    /// اللون نفسه أعمق: كل قناةٍ مضروبةٌ في `factor` (أقل من 1).
+    static func shaded(_ hex: UInt32, _ factor: Double) -> UInt32 {
+        func channel(_ shift: UInt32) -> UInt32 {
+            UInt32((Double((hex >> shift) & 0xFF) * factor).rounded()) << shift
+        }
+        return channel(16) | channel(8) | channel(0)
+    }
+
     static var hairline: Color { .adaptive(light: Color(hex: current.hairline.light), dark: Color(hex: current.hairline.dark)) }
 
     // MARK: Gradients — نظام «مدرَّج» ناعم، مصدر واحد للحقيقة

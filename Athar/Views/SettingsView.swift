@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// جذر الإعدادات: ستّ مجموعات قصيرة يُتوقَّع مكان كل شيء فيها — المظهر والخط في
+/// جذر الإعدادات: سبع مجموعات قصيرة يُتوقَّع مكان كل شيء فيها — المظهر والخط في
 /// الجذر لأنها الأكثر لمسًا، وما سواها صفٌّ واحد يفتح صفحته (الصلاة، التذكيرات،
 /// المصحف، البيانات) بدل عشرات الصفوف المبعثرة في شاشة واحدة.
 struct SettingsView: View {
@@ -23,11 +23,9 @@ struct SettingsView: View {
                 reminders.appearStagger(3)
                 reading.appearStagger(4)
                 data.appearStagger(5)
-                NavigationLink { WatchSetupView() } label: {
-                    SettingsRow(icon: "applewatch", tint: Theme.accent, title: "أثر على الساعة", subtitle: "التثبيت التلقائي وحالة الاقتران") { chevron }
-                }.buttonStyle(.plain)
                 app.appearStagger(6)
-                blessing.appearStagger(7)
+                about.appearStagger(7)
+                blessing.appearStagger(8)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 6)
@@ -383,6 +381,27 @@ struct SettingsView: View {
                         get: { store.countTapArea },
                         set: { store.countTapArea = $0 }))
                 SettingsDivider()
+                // الساعة هنا مع ما يضبط التطبيق نفسه، لا صفًّا يتيمًا بين المجموعات.
+                NavigationLink { WatchSetupView() } label: {
+                    SettingsRow(icon: "applewatch", tint: Theme.accent(for: "night"),
+                                title: loc("أثر على الساعة"),
+                                subtitle: loc("التثبيت التلقائي وحالة الاقتران")) {
+                        chevron
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: عن أثر
+
+    /// ما يُسأل عنه مرةً لا ما يُضبط: المصادر والخصوصية والدعم، ثم باب الخير
+    /// (العطاء والمشاركة)، والإصدار آخرًا كما يُتوقَّع.
+    private var about: some View {
+        VStack(spacing: 8) {
+            SettingsGroupTitle(text: loc("عن أثر"), tint: Theme.accent(for: "green"))
+            SettingsCard {
                 NavigationLink { SourcesView() } label: {
                     SettingsRow(icon: "checkmark.seal.fill", tint: Theme.accent(for: "green"),
                                 title: loc("المصادر والحقوق"),

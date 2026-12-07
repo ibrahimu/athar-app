@@ -320,7 +320,7 @@ struct GivingPickCard: View {
                             Image(systemName: "arrow.up.forward").font(.system(size: 11, weight: .bold))
                         }
                         .font(Theme.display(14, weight: .semibold))
-                        .gradientButton(Theme.goldGradient, glow: gold)
+                        .gradientButton(Theme.goldButtonGradient, glow: gold)
                     }
                     .pressable()
                     .accessibilityHint(loc("يفتح منصة إحسان"))

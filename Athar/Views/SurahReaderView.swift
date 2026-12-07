@@ -1876,7 +1876,7 @@ struct AyahActions: View {
                         Text(loc("توقفت هنا"))
                     }
                     .font(Theme.display(16, weight: .semibold))
-                    .gradientButton(Theme.goldGradient, glow: Theme.gold)
+                    .gradientButton(Theme.goldButtonGradient, glow: Theme.gold)
                 }
             }
             .pressable()

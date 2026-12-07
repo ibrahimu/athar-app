@@ -114,7 +114,7 @@ struct TasmiView: View {
                 }
                 .font(Theme.display(16, weight: .semibold))
                 .frame(maxWidth: .infinity)
-                .gradientButton(engine.listening ? LinearGradient(colors: [Theme.danger, Theme.danger.opacity(0.8)], startPoint: .top, endPoint: .bottom) : Theme.goldGradient, glow: engine.listening ? Theme.danger : Theme.gold)
+                .gradientButton(engine.listening ? LinearGradient(colors: [Theme.danger, Theme.danger.opacity(0.8)], startPoint: .top, endPoint: .bottom) : Theme.goldButtonGradient, glow: engine.listening ? Theme.danger : Theme.gold)
             }
             .pressable()
             // التوفّر على الجهاز شيء والإذن شيء: كان الزرّ يعمل بلا إذنٍ فيفشل صامتًا.

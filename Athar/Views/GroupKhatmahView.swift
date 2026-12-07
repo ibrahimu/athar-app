@@ -120,7 +120,7 @@ struct GroupKhatmahView: View {
             Button {
                 Task { await service.create(title: title.isEmpty ? loc("ختمة") : title, name: name.isEmpty ? loc("عضو") : name, goalDays: days) }
             } label: {
-                Text(service.busy ? loc("جارٍ…") : loc("إنشاء ومشاركة الرمز")).font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity).gradientButton(Theme.goldGradient, glow: Theme.gold)
+                Text(service.busy ? loc("جارٍ…") : loc("إنشاء ومشاركة الرمز")).font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity).gradientButton(Theme.goldButtonGradient, glow: Theme.gold)
             }
             .pressable().disabled(service.busy)
         }

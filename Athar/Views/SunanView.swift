@@ -237,7 +237,7 @@ private struct SunnahDetailSheet: View {
                         ForEach(sunnah.evidence, id: \.self) { e in
                             AtharCard(padding: 16) {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("«\(e.text)»")
+                                    Text(verbatim: "«\(e.text)»")
                                         .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
                                         .foregroundStyle(Theme.ink)
                                         .lineSpacing(7)

@@ -358,7 +358,7 @@ struct FridayShareSheet: View {
                 Label(form.isTransparent ? loc("مشاركة الملصق") : loc("مشاركة البطاقة"),
                       systemImage: "square.and.arrow.up")
                     .font(Theme.display(16, weight: .semibold))
-                    .gradientButton(Theme.goldGradient, glow: Theme.gold)
+                    .gradientButton(Theme.goldButtonGradient, glow: Theme.gold)
             }
             .pressable()
 

@@ -294,7 +294,7 @@ struct FridayView: View {
                     if let virtue = SurahExtras.virtues(of: 18).first {
                         VStack(alignment: .leading, spacing: 6) {
                             Capsule().fill(Theme.goldGradient).frame(width: 34, height: 2.5).opacity(0.8)
-                            Text("«\(virtue.text)»")
+                            Text(verbatim: "«\(virtue.text)»")
                                 .font(Theme.dhikrFont(size: 16, scale: store.fontScale))
                                 .foregroundStyle(Theme.ink)
                                 .lineSpacing(8)

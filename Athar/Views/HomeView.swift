@@ -55,6 +55,9 @@ struct HomeView: View {
             .onAppear { consumeFridayRequest() }
             .settingsHost(store)
             .onChange(of: store.pendingFriday) { _, _ in consumeFridayRequest() }
+            // الشريط يعرض «أثر» في وسطه (principal)، لكن قائمة الرجوع (ضغطة مطوّلة على
+            // زر الرجوع) تقرأ عنوان الشاشة نفسه — وبدونه كان صفُّ «اليوم» فيها أبيضَ فارغًا.
+            .navigationTitle(loc("today"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
