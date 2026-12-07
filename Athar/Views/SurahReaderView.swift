@@ -1794,6 +1794,7 @@ struct AyahActions: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showTafsir = false
     @State private var showTasmi = false
+    @State private var showStudio = false
     @State private var showNote = false
     @State private var shareImage: UIImage?
 
@@ -1920,6 +1921,23 @@ struct AyahActions: View {
                             }
                             Spacer(minLength: 6)
                             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "hifz"))
+                        }
+                        .padding(14)
+                        .background(CardSurface(radius: Theme.Radius.lg))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    // استوديو الآيات: الآية على صورة، ثابتةً أو متحركة.
+                    Button { showStudio = true } label: {
+                        HStack(spacing: 12) {
+                            IconChip(icon: "photo.on.rectangle.angled", tint: Theme.accent(for: "gold"), size: .md)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(loc("صمّمها صورة أو مقطعًا")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
+                                Text(loc("الآية بخط المصحف على خلفية تختارها")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
+                            }
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "gold"))
                         }
                         .padding(14)
                         .background(CardSurface(radius: Theme.Radius.lg))
@@ -2121,6 +2139,13 @@ struct AyahActions: View {
                             Button(loc("إغلاق")) { showTasmi = false }
                         }
                     }
+            }
+            .atharSheetChrome()
+        }
+        .sheet(isPresented: $showStudio) {
+            NavigationStack {
+                AyahStudioView(initial: StudioPassage(surah: ref.surah, from: ref.ayah, to: ref.ayah),
+                               presentedAsSheet: true)
             }
             .atharSheetChrome()
         }

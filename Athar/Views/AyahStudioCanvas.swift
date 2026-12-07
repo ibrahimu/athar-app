@@ -1,0 +1,321 @@
+import SwiftUI
+import UIKit
+
+/// لوحة الاستوديو: خلفيةٌ ثم نصّ الآيات ومرجعها. كل مقاسٍ فيها نسبةٌ من عرضها، فالمعاينة
+/// الصغيرة والتصدير الكبير رسمٌ واحد. و`time` لحظةُ المقطع المتحرك؛ بلا لحظةٍ تُرسم
+/// الصورة كاملةً.
+struct AyahStudioCanvas: View {
+    struct Layers: OptionSet {
+        let rawValue: Int
+        static let backdrop = Layers(rawValue: 1)
+        static let text = Layers(rawValue: 2)
+        static let all: Layers = [.backdrop, .text]
+    }
+
+    let design: StudioDesign
+    let text: StudioText
+    let timeline: StudioTimeline
+    var photo: UIImage?
+    var time: Double?
+    let width: CGFloat
+    var layers: Layers = .all
+
+    private var size: CGSize { CGSize(width: width, height: width / design.aspect.ratio) }
+
+    var body: some View {
+        ZStack {
+            if layers.contains(.backdrop) {
+                backdrop
+                    .scaleEffect(time.map { timeline.zoom(at: $0) } ?? 1)
+            }
+            if layers.contains(.text) { foreground }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    // MARK: الخلفية
+
+    @ViewBuilder
+    private var backdrop: some View {
+        if design.usesPhoto, let photo {
+            Image(uiImage: photo)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size.width, height: size.height)
+                .clipped()
+                .overlay(Color.black.opacity(design.dim))
+        } else {
+            ZStack {
+                LinearGradient(colors: design.backdrop.colors, startPoint: .top, endPoint: .bottom)
+                if design.backdrop.hasStars { stars }
+                if let scene = design.backdrop.scene {
+                    StudioScenery(scene: scene)
+                } else if design.pattern {
+                    motif
+                }
+                // تعتيم الحواف يجمع العين على النص.
+                RadialGradient(colors: [.clear, .black.opacity(design.backdrop.isLight ? 0.10 : 0.38)],
+                               center: .center, startRadius: size.width * 0.35, endRadius: size.height * 0.75)
+            }
+            .frame(width: size.width, height: size.height)
+        }
+    }
+
+    /// نجومٌ ثابتة المواضع: مولّدٌ حسابيّ ببذرةٍ واحدة، فالصورة هي هي في كل رسم.
+    private var stars: some View {
+        Canvas { ctx, canvas in
+            var seed: UInt64 = 0x9E3779B97F4A7C15
+            func next() -> Double {
+                seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                return Double((seed >> 33) & 0xFFFFFF) / Double(0xFFFFFF)
+            }
+            for _ in 0..<90 {
+                let x = next() * canvas.width
+                let y = next() * canvas.height * 0.72
+                let r = (0.6 + next() * 1.5) * canvas.width / 400
+                let a = 0.18 + next() * 0.5
+                ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r, height: r)), with: .color(.white.opacity(a)))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// نجمةٌ ثمانية خافتة مكرّرة — نقشُ التطبيق نفسه.
+    private var motif: some View {
+        Canvas { ctx, canvas in
+            let cell = canvas.width / 5
+            let star = cell * 0.46
+            let tone: Color = design.backdrop.isLight ? .black : .white
+            var row = 0
+            var y = -cell / 2
+            while y < canvas.height + cell {
+                var x = (row % 2 == 0) ? 0 : cell / 2
+                while x < canvas.width + cell {
+                    let rect = CGRect(x: x - star / 2, y: y - star / 2, width: star, height: star)
+                    ctx.stroke(EightPointStar().path(in: rect), with: .color(tone.opacity(0.055)),
+                               lineWidth: max(0.5, canvas.width / 700))
+                    x += cell
+                }
+                y += cell * 0.86
+                row += 1
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    // MARK: النص
+
+    private var boxWidth: CGFloat { size.width * 0.84 }
+    /// المشهد المرسوم يأخذ ثلث اللوحة الأسفل، فيُرفع النص ومرجعه إلى ما فوقه — لا يقطع
+    /// ظلُّ مئذنةٍ ولا قمّةُ جبلٍ سطرًا من الآية.
+    private var hasScenery: Bool { !design.usesPhoto && design.backdrop.scene != nil }
+    private var stageHeight: CGFloat { size.height * (hasScenery ? StudioScenery.skyShare : 1) }
+    private var stageTop: CGFloat { hasScenery ? size.height * 0.05 : 0 }
+    private var boxHeight: CGFloat {
+        if hasScenery { return stageHeight - stageTop - size.width * 0.15 }
+        return size.height * (design.aspect == .story ? 0.64 : 0.68)
+    }
+
+    private var foreground: some View {
+        let fontSize = Self.fittedFontSize(text: text.string, font: design.font, width: boxWidth, height: boxHeight)
+        let ink = design.ink.color
+        let shadow: Color = design.ink.isDark ? .white.opacity(0.35) : .black.opacity(0.55)
+        return VStack(spacing: size.width * 0.045) {
+            Spacer(minLength: 0)
+            Text(attributed(ink: ink))
+                .font(.custom(Self.fontName(design.font), fixedSize: fontSize))
+                .lineSpacing(fontSize * Self.lineSpacingFactor(design.font))
+                .multilineTextAlignment(.center)
+                .frame(width: boxWidth)
+                .fixedSize(horizontal: false, vertical: true)
+                .shadow(color: shadow, radius: size.width * 0.012, y: size.width * 0.004)
+                .accessibilityLabel(text.string)
+
+            VStack(spacing: size.width * 0.022) {
+                Capsule()
+                    .fill(design.ink.isDark ? Color(hex: 0x8A6A2B) : Color(hex: 0xE9C877))
+                    .frame(width: size.width * 0.11, height: max(1, size.width * 0.006))
+                    .opacity(0.9)
+                Text(design.passage.reference)
+                    .font(AppFont.current.font(size: size.width * 0.036, weight: .medium))
+                    .foregroundStyle(ink.opacity(0.88))
+                    .shadow(color: shadow.opacity(0.8), radius: size.width * 0.008)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, stageTop)
+        .frame(width: size.width, height: stageHeight)
+        .frame(width: size.width, height: size.height, alignment: .top)
+        .overlay(alignment: .bottom) {
+            if design.signature {
+                Text(loc("أثر"))
+                    .font(AppFont.current.font(size: size.width * 0.03, weight: .semibold))
+                    .foregroundStyle(ink.opacity(0.55))
+                    .padding(.bottom, size.height * 0.035)
+            }
+        }
+    }
+
+    /// النصّ كلّه مرسومٌ دائمًا والكلماتُ التي لم يحن وقتها شفّافة — فلا يتحرّك سطرٌ
+    /// حين تظهر كلمة.
+    private func attributed(ink: Color) -> AttributedString {
+        var out = AttributedString(text.string)
+        out.foregroundColor = ink
+        guard let time, timeline.duration > 0 else { return out }
+        for (i, word) in text.words.enumerated() {
+            let alpha = timeline.opacity(word: i, at: time)
+            guard alpha < 1, let range = Range(word, in: out) else { continue }
+            out[range].foregroundColor = ink.opacity(alpha)
+        }
+        return out
+    }
+
+    // MARK: القياس
+
+    static func fontName(_ font: StudioFont) -> String {
+        font == .mushaf ? MadinahTypesetter.fontName : "NotoNaskhArabic-Regular"
+    }
+
+    /// النسخ بتشكيله الكامل يحتاج تباعدًا أوسع من خطّ المصحف.
+    static func lineSpacingFactor(_ font: StudioFont) -> CGFloat { font == .mushaf ? 0.28 : 0.62 }
+
+    /// أكبر حجمٍ يسع النصَّ في صندوقه: بحثٌ ثنائيّ بقياس TextKit، وهامشُ أمانٍ لأن
+    /// قياس SwiftUI يزيد عليه قليلًا.
+    static func fittedFontSize(text: String, font: StudioFont, width: CGFloat, height: CGFloat) -> CGFloat {
+        let name = fontName(font)
+        let factor = lineSpacingFactor(font)
+        var low = width * 0.030
+        var high = width * (font == .mushaf ? 0.125 : 0.105)
+        func fits(_ size: CGFloat) -> Bool {
+            guard let uiFont = UIFont(name: name, size: size) else { return true }
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
+            paragraph.lineSpacing = size * factor
+            paragraph.baseWritingDirection = .rightToLeft
+            let rect = NSAttributedString(string: text, attributes: [.font: uiFont, .paragraphStyle: paragraph])
+                .boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                              options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+            return rect.height * 1.08 <= height
+        }
+        if fits(high) { return high }
+        for _ in 0..<12 {
+            let mid = (low + high) / 2
+            if fits(mid) { low = mid } else { high = mid }
+        }
+        return low
+    }
+}
+
+// MARK: - المشاهد المرسومة
+
+/// ظلالُ مآذن أو كثبان أو جبال أسفل اللوحة — رسمٌ بالشيفرة، كل مقاسٍ فيه نسبةٌ من اللوحة،
+/// فالمصغّرة والتصدير رسمٌ واحد.
+struct StudioScenery: View {
+    let scene: StudioBackdrop.Scene
+
+    /// حصّة السماء من ارتفاع اللوحة: فوقها النص، وتحتها المشهد لا يعلوها.
+    static let skyShare: CGFloat = 0.67
+
+    var body: some View {
+        Canvas { ctx, canvas in
+            switch scene {
+            case .minarets:  Self.minarets(&ctx, canvas)
+            case .dunes:     Self.dunes(&ctx, canvas)
+            case .mountains: Self.mountains(&ctx, canvas)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// وحدة القياس: عرض اللوحة، وتصغر في اللوحات القصيرة حتى يبقى المشهد في ثلثها الأسفل.
+    private static func unit(_ c: CGSize) -> CGFloat { min(c.width, c.height * 0.55) }
+
+    private static func minarets(_ ctx: inout GraphicsContext, _ c: CGSize) {
+        let w = c.width, h = c.height, u = unit(c), mid = w / 2
+        let ground = h * 0.915
+        var skyline = Path()
+        skyline.addRect(CGRect(x: 0, y: ground, width: w, height: h - ground))
+        // القاعة والقبة الوسطى.
+        let hallTop = ground - u * 0.085
+        skyline.addRect(CGRect(x: mid - u * 0.20, y: hallTop, width: u * 0.40, height: u * 0.09))
+        let dome = u * 0.125
+        let domeTop = hallTop - dome * 0.92
+        skyline.addEllipse(in: CGRect(x: mid - dome, y: domeTop, width: dome * 2, height: dome * 1.84))
+        skyline.addRect(CGRect(x: mid - u * 0.004, y: domeTop - u * 0.03, width: u * 0.008, height: u * 0.04))
+        // قبتان جانبيتان.
+        for x in [mid - u * 0.255, mid + u * 0.255] {
+            let r = u * 0.058
+            skyline.addEllipse(in: CGRect(x: x - r, y: ground - r * 0.95, width: r * 2, height: r * 1.9))
+        }
+        // مئذنتان: بدنٌ وشرفتان وجوسقٌ وقمّة.
+        for x in [mid - u * 0.365, mid + u * 0.365] {
+            let mw = u * 0.036, mh = u * 0.34
+            let top = ground - mh
+            skyline.addRect(CGRect(x: x - mw / 2, y: top, width: mw, height: mh))
+            skyline.addRect(CGRect(x: x - mw * 0.95, y: top + mh * 0.20, width: mw * 1.9, height: mw * 0.34))
+            skyline.addRect(CGRect(x: x - mw * 0.85, y: top + mh * 0.52, width: mw * 1.7, height: mw * 0.30))
+            skyline.addRect(CGRect(x: x - mw * 0.32, y: top - mw * 1.25, width: mw * 0.64, height: mw * 1.3))
+            skyline.move(to: CGPoint(x: x - mw * 0.46, y: top - mw * 1.2))
+            skyline.addLine(to: CGPoint(x: x, y: top - mw * 3.0))
+            skyline.addLine(to: CGPoint(x: x + mw * 0.46, y: top - mw * 1.2))
+            skyline.closeSubpath()
+        }
+        ctx.fill(skyline, with: .color(Color(hex: 0x05081A)))
+        // هلالٌ صغير على رأس القبة.
+        let m = u * 0.042
+        let disc = CGRect(x: mid - m / 2, y: domeTop - u * 0.03 - m * 0.92, width: m, height: m)
+        let crescent = Path(ellipseIn: disc).subtracting(Path(ellipseIn: disc.offsetBy(dx: 0, dy: -m * 0.30)))
+        ctx.fill(crescent, with: .color(Color(hex: 0xE9C877)))
+    }
+
+    private static func dunes(_ ctx: inout GraphicsContext, _ c: CGSize) {
+        let w = c.width, h = c.height, u = unit(c)
+        // وهجُ شمسٍ عند الأفق.
+        let sun = CGPoint(x: w * 0.5, y: h * 0.71)
+        ctx.fill(Path(ellipseIn: CGRect(x: sun.x - u * 0.6, y: sun.y - u * 0.6, width: u * 1.2, height: u * 1.2)),
+                 with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE3AC).opacity(0.55), .clear]),
+                                       center: sun, startRadius: 0, endRadius: u * 0.6))
+        let tones: [Color] = [Color(hex: 0x9A5A3C), Color(hex: 0x7A4330), Color(hex: 0x562D27), Color(hex: 0x33191C)]
+        for (i, tone) in tones.enumerated() {
+            let fi = CGFloat(i)
+            let base = h * (0.71 + fi * 0.072)
+            let amp = u * (0.032 + fi * 0.012)
+            let turns = CGFloat.pi * (1.3 + fi * 0.45)
+            let phase = fi * 1.9 + 0.6
+            ridge(&ctx, c, tone) { t in base + sin(t * turns + phase) * amp }
+        }
+    }
+
+    private static func mountains(_ ctx: inout GraphicsContext, _ c: CGSize) {
+        let h = c.height, u = unit(c)
+        let tones: [Color] = [Color(hex: 0x6C7BA6), Color(hex: 0x4A5A88), Color(hex: 0x2C3962), Color(hex: 0x141C3A)]
+        for (i, tone) in tones.enumerated() {
+            let fi = CGFloat(i)
+            let base = h * (0.76 + fi * 0.06)
+            let amp = u * (0.16 - fi * 0.02)
+            ridge(&ctx, c, tone) { t in
+                // مجموعُ موجاتٍ بقيمتها المطلقة: قممٌ حادّة لا تلالٌ مستديرة.
+                let wave = sin(t * 5.1 + fi * 2.3) * 0.56 + sin(t * 11.7 + fi * 4.1) * 0.28 + sin(t * 23.3 + fi * 1.7) * 0.14
+                return base - (1 - abs(wave)) * amp
+            }
+        }
+    }
+
+    /// طبقةٌ ممتلئة من خطّ قمّتها إلى أسفل اللوحة.
+    private static func ridge(_ ctx: inout GraphicsContext, _ c: CGSize, _ tone: Color,
+                              height: (CGFloat) -> CGFloat) {
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: c.height))
+        let step = max(0.5, c.width / 180)
+        var x: CGFloat = 0
+        while x < c.width + step {
+            path.addLine(to: CGPoint(x: x, y: height(x / c.width)))
+            x += step
+        }
+        path.addLine(to: CGPoint(x: c.width, y: c.height))
+        path.closeSubpath()
+        ctx.fill(path, with: .color(tone))
+    }
+}

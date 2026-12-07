@@ -29,6 +29,7 @@ struct PhrasesView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 introduction
+                ayahStudio
                 designYourOwn
                 categories
                 HStack {
@@ -85,6 +86,29 @@ struct PhrasesView: View {
                 .environment(\.layoutDirection, direction)
                 .atharSheetChrome()
         }
+    }
+
+    /// استوديو الآيات: آيةٌ فوق صورة — ثابتة أو متحركة.
+    private var ayahStudio: some View {
+        NavigationLink { AyahStudioView() } label: {
+            AtharCard(padding: 16, elevation: .e2, tint: Theme.gold) {
+                HStack(spacing: 14) {
+                    IconChip(icon: "film.stack.fill", tint: Theme.gold, size: .md)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("استوديو الآيات")
+                            .font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text("آية بخط المصحف على صورتك، ثابتة أو متحركة، جاهزة للمشاركة")
+                            .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .pressable()
     }
 
     /// نصّ خاص فوق صورة بشكل التطبيق: تهنئة أو كلمة يكتبها المستخدم ثم يختار لونها ونقشها وخطها.
