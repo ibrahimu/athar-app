@@ -19,6 +19,8 @@ struct AyahStudioCanvas: View {
     var time: Double?
     let width: CGFloat
     var layers: Layers = .all
+    /// اسمُ القارئ حين يحمل المقطعُ تلاوتَه — يُكتب تحت المرجع.
+    var credit: String?
 
     private var size: CGSize { CGSize(width: width, height: width / design.aspect.ratio) }
 
@@ -120,14 +122,21 @@ struct AyahStudioCanvas: View {
         let shadow: Color = design.ink.isDark ? .white.opacity(0.35) : .black.opacity(0.55)
         return VStack(spacing: size.width * 0.045) {
             Spacer(minLength: 0)
-            Text(attributed(ink: ink))
-                .font(.custom(Self.fontName(design.font), fixedSize: fontSize))
-                .lineSpacing(fontSize * Self.lineSpacingFactor(design.font))
-                .multilineTextAlignment(.center)
-                .frame(width: boxWidth)
-                .fixedSize(horizontal: false, vertical: true)
-                .shadow(color: shadow, radius: size.width * 0.012, y: size.width * 0.004)
-                .accessibilityLabel(text.string)
+            Group {
+                if timeline.solo, time != nil {
+                    soloAyahs(ink: ink)
+                } else {
+                    Text(attributed(ink: ink))
+                        .font(.custom(Self.fontName(design.font), fixedSize: fontSize))
+                        .lineSpacing(fontSize * Self.lineSpacingFactor(design.font))
+                        .multilineTextAlignment(.center)
+                        .frame(width: boxWidth)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .shadow(color: shadow, radius: size.width * 0.012, y: size.width * 0.004)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text.string)
 
             VStack(spacing: size.width * 0.022) {
                 Capsule()
@@ -138,6 +147,12 @@ struct AyahStudioCanvas: View {
                     .font(AppFont.current.font(size: size.width * 0.036, weight: .medium))
                     .foregroundStyle(ink.opacity(0.88))
                     .shadow(color: shadow.opacity(0.8), radius: size.width * 0.008)
+                if let credit {
+                    Text(credit)
+                        .font(AppFont.current.font(size: size.width * 0.028, weight: .regular))
+                        .foregroundStyle(ink.opacity(0.66))
+                        .shadow(color: shadow.opacity(0.8), radius: size.width * 0.008)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -152,6 +167,28 @@ struct AyahStudioCanvas: View {
                     .padding(.bottom, size.height * 0.035)
             }
         }
+    }
+
+    /// «آية آية»: كل آيةٍ وحدها في وسط اللوحة بحجمٍ واحد للجميع (حجمُ أطولها)، مرصوصةً
+    /// فوق بعضها والظاهرةُ منها واحدة — فلا يقفز المرجعُ تحتها حين تتبدّل الآية.
+    private func soloAyahs(ink: Color) -> some View {
+        let fontSize = Self.soloFontSize(text: text, design: design, width: size.width)
+        return ZStack {
+            ForEach(0..<text.ayahCount, id: \.self) { k in
+                let alpha = time.map { timeline.ayahOpacity(k, at: $0) } ?? 1
+                if alpha > 0.001 {
+                    Text(text.ayahString(k))
+                        .font(.custom(Self.fontName(design.font), fixedSize: fontSize))
+                        .lineSpacing(fontSize * Self.lineSpacingFactor(design.font))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(ink)
+                        .frame(width: boxWidth)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(alpha)
+                }
+            }
+        }
+        .frame(width: boxWidth, height: Self.soloHeight(text: text, design: design, width: size.width))
     }
 
     /// النصّ كلّه مرسومٌ دائمًا والكلماتُ التي لم يحن وقتها شفّافة — فلا يتحرّك سطرٌ
@@ -214,16 +251,51 @@ struct AyahStudioCanvas: View {
                           width: Int((box.width * 8).rounded()), height: Int((box.height * 8).rounded()))
         if let hit = sizeCache[key] { return hit }
         let fitted = fittedFontSize(text: text, font: design.font, width: box.width, height: box.height)
-        if sizeCache.count >= 64 { sizeCache.removeAll(keepingCapacity: true) }
+        if sizeCache.count >= 256 { sizeCache.removeAll(keepingCapacity: true) }
         sizeCache[key] = fitted
         return fitted
+    }
+
+    /// هذا التصميم يعرض آياتِه واحدةً واحدة («آية آية» لأكثر من آية).
+    static func isSolo(text: StudioText, design: StudioDesign) -> Bool {
+        design.motion == .byAyah && text.ayahCount > 1
+    }
+
+    /// حجمُ «آية آية»: أصغرُ ما تحتاجه آيةٌ من آيات المقطع وحدها — فهو واحدٌ للجميع
+    /// ويسع أطولَها، وأكبرُ كثيرًا من حجم المقطع مجتمعًا.
+    static func soloFontSize(text: StudioText, design: StudioDesign, width: CGFloat) -> CGFloat {
+        (0..<text.ayahCount)
+            .map { fontSize(text: text.ayahString($0), design: design, width: width) }
+            .min() ?? fontSize(text: text.string, design: design, width: width)
+    }
+
+    private static var soloHeightCache: [SizeKey: CGFloat] = [:]
+
+    /// ارتفاعُ أطول آيةٍ بذلك الحجم: به يثبت مكانُ المرجع تحتها. محفوظٌ كالحجم: المعاينة
+    /// تسأل عنه في كل إطار.
+    static func soloHeight(text: StudioText, design: StudioDesign, width: CGFloat) -> CGFloat {
+        let box = textBox(design: design, width: width)
+        let key = SizeKey(text: text.string, font: design.font,
+                          width: Int((box.width * 8).rounded()), height: Int((box.height * 8).rounded()))
+        if let hit = soloHeightCache[key] { return hit }
+        let size = soloFontSize(text: text, design: design, width: width)
+        let tallest = (0..<text.ayahCount)
+            .compactMap { textHeight(text.ayahString($0), font: design.font, size: size, width: box.width) }
+            .max() ?? box.height
+        let height = min(box.height, tallest * 1.08)
+        if soloHeightCache.count >= 64 { soloHeightCache.removeAll(keepingCapacity: true) }
+        soloHeightCache[key] = height
+        return height
     }
 
     /// هل يسع هذا التصميمُ نصَّه بحجمٍ يُقرأ؟ يُقاس على عرض التصدير، فالحكمُ على ما سيُحفظ.
     static func isReadable(text: StudioText, design: StudioDesign) -> Bool {
         let width: CGFloat = 360
         let box = textBox(design: design, width: width)
-        return fontSize(text: text.string, design: design, width: width) >= box.width * readableShare
+        let size = isSolo(text: text, design: design)
+            ? soloFontSize(text: text, design: design, width: width)
+            : fontSize(text: text.string, design: design, width: width)
+        return size >= box.width * readableShare
     }
 
     /// أكبر حجمٍ يسع النصَّ في صندوقه: بحثٌ ثنائيّ بقياس TextKit، وهامشُ أمانٍ لأن
