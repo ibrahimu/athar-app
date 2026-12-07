@@ -106,6 +106,60 @@ final class QiblaOrientationAndPlaceNameTests: XCTestCase {
         XCTAssertNotEqual(store.placeName, initial)
     }
 
+    // MARK: موقعٌ لم يُطلب لا يُكتب
+
+    /// المديرُ يُنادي مندوبَه بحال الإذن عند إنشائه، فكان كل مزوّدٍ يُنشأ (فتحُ تبويب الصلاة)
+    /// يجلب الموقع ويكتبه فوق المدينة المختارة يدويًّا. ما لم يُطلب لا يُكتب.
+    @MainActor
+    func testAFixNobodyAskedForNeverReplacesAManualCity() throws {
+        let store = makeStore()
+        let riyadh = try XCTUnwrap(City.all.first { $0.id == "riyadh" } ?? City.all.first)
+        store.setCity(riyadh)
+        let provider = LocationProvider(store: store)
+
+        provider.deliver(abha, name: "أبها")
+
+        XCTAssertFalse(store.usesDeviceLocation)
+        XCTAssertEqual(store.cityId, riyadh.id)
+        XCTAssertEqual(store.placeName, riyadh.name)
+        XCTAssertEqual(store.coordinate.latitude, riyadh.latitude, accuracy: 0.0001)
+    }
+
+    @MainActor
+    func testAFixThatWasAskedForIsWritten() throws {
+        let store = makeStore()
+        let riyadh = try XCTUnwrap(City.all.first { $0.id == "riyadh" } ?? City.all.first)
+        store.setCity(riyadh)
+        let provider = LocationProvider(store: store)
+
+        provider.begin()
+        provider.deliver(abha, name: "أبها")
+
+        XCTAssertTrue(store.usesDeviceLocation)
+        XCTAssertEqual(store.placeName, "أبها")
+        XCTAssertEqual(store.coordinate.latitude, abha.latitude, accuracy: 0.0001)
+        XCTAssertFalse(provider.isResolving)
+    }
+
+    /// طلب موقعَه ثم اختار مدينةً بيده قبل أن يصل الجواب: اختيارُه الأخير هو الباقي.
+    @MainActor
+    func testACityPickedWhileResolvingWins() throws {
+        let store = makeStore()
+        let cities = City.all
+        let first = try XCTUnwrap(cities.first)
+        let second = try XCTUnwrap(cities.dropFirst().first)
+        store.setCity(first)
+        let provider = LocationProvider(store: store)
+
+        provider.begin()
+        store.setCity(second)
+        provider.deliver(abha, name: "أبها")
+
+        XCTAssertFalse(store.usesDeviceLocation)
+        XCTAssertEqual(store.cityId, second.id)
+        XCTAssertFalse(provider.isResolving, "الطلب انتهى ولو لم يُكتب جوابه")
+    }
+
     /// وحين يجيب الجيوكودر يمرّ جوابه كما هو، بلا لمسٍ ولا حشو.
     @MainActor
     func testResolvedNameIsWrittenAsItCame() {

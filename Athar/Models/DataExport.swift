@@ -23,15 +23,25 @@ enum DataExport {
         "athar.groupKhatmah", "athar.notifications", "athar.cloudSync", "athar.didOnboard",
     ]
 
+    /// دفاترُ المزامنة — لقطةُ آخر لقاءٍ بالسحابة وشواهدُ الرفع والإعادة — حالُ هذا الجهاز
+    /// مع سحابته لا من بيانات صاحبه: شاهدُ رفعٍ قديم يعود من نسخةٍ قديمة فيمحو في
+    /// المزامنة التالية علامةً أُعيدت بعده.
+    private static let excludedSuffixes = [".synced", ".removed", ".readded"]
+
     private static func isExcluded(_ key: String) -> Bool {
-        excludedPrefixes.contains { key.hasPrefix($0) }
+        excludedPrefixes.contains { key.hasPrefix($0) } || excludedSuffixes.contains { key.hasSuffix($0) }
     }
 
     // MARK: التصدير
 
-    static func export(from defaults: UserDefaults) throws -> URL {
+    /// `suite` اسمُ مخزن التفضيلات الذي تُقرأ منه القيم المكتوبة فعلًا. القراءةُ المدموجة
+    /// (dictionaryRepresentation) تحمل معها القيمَ المسجَّلة افتراضًا، فكان مَن موقعُه من
+    /// جهازه يصدّر إحداثيَّه ومعه «مكة» ومنطقتها الزمنية — وهما افتراضُ التطبيق لا
+    /// اختيارُه — فتُكتبان في الجهاز الجديد اختيارًا صريحًا والمواقيتُ على غير منطقتها.
+    static func export(from defaults: UserDefaults, suite: String = AtharStore.appGroup) throws -> URL {
         var payload: [String: Any] = [:]
-        for (k, v) in defaults.dictionaryRepresentation() where k.hasPrefix("athar.") && !isExcluded(k) {
+        let stored = defaults.persistentDomain(forName: suite) ?? defaults.dictionaryRepresentation()
+        for (k, v) in stored where k.hasPrefix("athar.") && !isExcluded(k) {
             if JSONSerialization.isValidJSONObject([v]) { payload[k] = v }
             else if let d = v as? Data { payload[k] = ["__data": d.base64EncodedString()] }
             else if let date = v as? Date { payload[k] = ["__date": date.timeIntervalSince1970] }
@@ -121,7 +131,45 @@ enum DataExport {
             defaults.set(value, forKey: key)
         }
         notes.save(defaults)
+        settlePlace(preview.values, in: defaults)
+        settleSync(in: defaults)
         return preview.values.count
+    }
+
+    /// المكانُ وحدةٌ واحدة: إحداثيٌّ واسمٌ ومدينةٌ ومنطقتها. فإن حملت النسخةُ إحداثيًّا
+    /// قُرئ أهو مدينةٌ اختيرت (معرّفُها في النسخة وإحداثيُّها إحداثيُّه) أم موقعُ جهاز —
+    /// ونسخُ الإصدارات السابقة تحمل «مكة» افتراضًا فوق إحداثيّ جهازٍ في بلدٍ آخر.
+    /// موقعُ الجهاز لا مدينةَ له ولا منطقةً محفوظة: تُزالان، ومنطقتُه منطقةُ الجهاز.
+    private static func settlePlace(_ values: [String: Any], in defaults: UserDefaults) {
+        guard let latitude = values["athar.latitude"] as? Double,
+              let longitude = values["athar.longitude"] as? Double else { return }
+        let city = (values["athar.cityId"] as? String).flatMap { id in City.all.first { $0.id == id } }
+        if let city, abs(city.latitude - latitude) < 0.01, abs(city.longitude - longitude) < 0.01 {
+            defaults.set(city.tz, forKey: "athar.placeTimeZone")
+            defaults.set(false, forKey: "athar.usesDeviceLocation")
+        } else {
+            defaults.removeObject(forKey: "athar.cityId")
+            defaults.removeObject(forKey: "athar.placeTimeZone")
+            defaults.set(true, forKey: "athar.usesDeviceLocation")
+        }
+    }
+
+    /// ما استُورد أعاده صاحبُه بيده: شاهدُ رفعٍ في هذا الجهاز لا يمحوه في المزامنة
+    /// التالية. واللقطةُ تُزال، فأوّلُ لقاءٍ بالسحابة بعد الاستيراد اتحادٌ لا يُقرأ فيه
+    /// غيابُ علامةٍ عن النسخة رفعًا لها.
+    private static func settleSync(in defaults: UserDefaults) {
+        let now = Date().timeIntervalSince1970
+        for key in CloudKV.unionKeys {
+            defaults.removeObject(forKey: CloudKV.snapshotKey(key))
+            let removedKey = RemovalLedger.key(for: key), readdedKey = RemovalLedger.readdedKey(for: key)
+            var removed = RemovalLedger.decode(defaults.object(forKey: removedKey))
+            guard !removed.isEmpty else { continue }
+            var readded = RemovalLedger.decode(defaults.object(forKey: readdedKey))
+            RemovalLedger.note(before: [], now: CloudKV.ids(key, defaults.object(forKey: key)),
+                               removed: &removed, readded: &readded, at: now)
+            if let data = RemovalLedger.encode(removed) { defaults.set(data, forKey: removedKey) }
+            if let data = RemovalLedger.encode(readded) { defaults.set(data, forKey: readdedKey) }
+        }
     }
 
     /// قراءةٌ وكتابةٌ في نداءٍ واحد — لمن لا يعرض ورقة تأكيد.

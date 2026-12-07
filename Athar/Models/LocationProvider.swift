@@ -52,13 +52,57 @@ final class LocationProvider: NSObject, ObservableObject {
         failed = false
         switch manager.authorizationStatus {
         case .notDetermined:
-            isResolving = true
+            begin()
             manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways:
-            isResolving = true
+            begin()
             manager.requestLocation()
         default:
             failed = true
+        }
+    }
+
+    /// المكانُ كما كان لحظةَ الطلب: إن بدّله صاحبُه بيده قبل وصول الجواب (اختار مدينةً
+    /// واسمُ الموقع لم يصل بعد) فاختيارُه هو الباقي، ولا يُكتب فوقه موقعُ الجهاز.
+    private var placeAtRequest: String?
+    private var placeStamp: String {
+        "\(store.usesDeviceLocation)|\(store.cityId ?? "")|\(store.coordinate.latitude)|\(store.coordinate.longitude)"
+    }
+
+    /// بدءُ طلب: ما يصل بعده جوابٌ له. وما يصل بلا طلبٍ قائم لا يُكتب (انظر `deliver`).
+    func begin() {
+        isResolving = true
+        placeAtRequest = placeStamp
+    }
+
+    /// ما يُفعل بموقعٍ وصل. لا يُكتب إلا جوابُ طلبٍ قائم: المديرُ يُنادي مندوبَه بحال الإذن
+    /// عند إنشائه لا عند منحه فقط، فكان كلُّ مزوّدٍ يُنشأ — وفتحُ تبويب الصلاة يكفي —
+    /// يجلب الموقع ويكتبه فوق مدينةٍ اختارها صاحبُها بيده، وتُعاد جدولة الأذان عليها.
+    func deliver(_ coordinate: CLLocationCoordinate2D, name: String?) {
+        guard isResolving else { return }
+        guard automatic else {
+            if placeStamp == placeAtRequest {
+                apply(coordinate, name: name)
+            } else {
+                isResolving = false
+            }
+            return
+        }
+        let moved = PlaceWatcher.distanceKm(store.coordinate, coordinate)
+        if store.usesDeviceLocation {
+            let previous = store.placeName
+            apply(coordinate, name: name)
+            // مدينةٌ أخرى لا حيٌّ آخر: البُعدُ يتخطّى اتّساعَ المدينة، والاسمُ تبدّل.
+            if moved >= PlaceWatcher.cityKm, let name, name != previous {
+                PlaceWatcher.shared.arrived(at: name, store: store)
+            }
+        } else {
+            isResolving = false
+            if moved >= PlaceWatcher.cityKm {
+                PlaceWatcher.shared.suggest(name: name, coordinate: coordinate)
+            } else {
+                PlaceWatcher.shared.clearSuggestion()
+            }
         }
     }
 
@@ -80,6 +124,8 @@ extension LocationProvider: CLLocationManagerDelegate {
         let newStatus = manager.authorizationStatus
         Task { @MainActor in
             status = newStatus
+            // يُنادى عند إنشاء المدير أيضًا: فلا موقعَ يُطلب ولا تعذّرَ يُعلن إلا لطلبٍ قائم.
+            guard isResolving else { return }
             switch newStatus {
             case .authorizedWhenInUse, .authorizedAlways:
                 manager.requestLocation()
@@ -95,24 +141,9 @@ extension LocationProvider: CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
         Task { @MainActor in
+            guard isResolving else { return }
             let name = await Self.placeName(for: location)
-            guard automatic else { apply(location.coordinate, name: name); return }
-            let moved = PlaceWatcher.distanceKm(store.coordinate, location.coordinate)
-            if store.usesDeviceLocation {
-                let previous = store.placeName
-                apply(location.coordinate, name: name)
-                // مدينةٌ أخرى لا حيٌّ آخر: البُعدُ يتخطّى اتّساعَ المدينة، والاسمُ تبدّل.
-                if moved >= PlaceWatcher.cityKm, let name, name != previous {
-                    PlaceWatcher.shared.arrived(at: name, store: store)
-                }
-            } else {
-                isResolving = false
-                if moved >= PlaceWatcher.cityKm {
-                    PlaceWatcher.shared.suggest(name: name, coordinate: location.coordinate)
-                } else {
-                    PlaceWatcher.shared.clearSuggestion()
-                }
-            }
+            deliver(location.coordinate, name: name)
         }
     }
 

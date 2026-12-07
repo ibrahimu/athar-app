@@ -71,9 +71,38 @@ enum CloudMerge {
 /// الاتحاد يجمع ولا يطرح، فعلامةٌ رفعها صاحبها تعود إليه من نسخة السحابة في أوّل
 /// مزامنة. فيُقيَّد المرفوع في سجلٍّ يُزامَن معها ويُطرح من حاصل الاتحاد. والسجلّ
 /// محدود بمئتَي مُدخَل — أحدثها يبقى — فلا ينمو بلا أفق.
+///
+/// ومعه سجلُّ الإعادة: ما رُفع ثم أعاده صاحبه. كان شاهدُ الرفع يُشطب عند الإعادة من
+/// الجهاز الذي أعاد وحده، والأجهزة الأخرى تحفظ نسختها منه فتُعيد الشطبَ إلى السحابة
+/// وتمحو العلامةَ المُعادة في كل جهاز، مرةً بعد مرة. فالإعادةُ شاهدٌ له وقتُه: يغلب
+/// الرفعَ الأقدمَ منه أينما وُجد، ويغلبه رفعٌ أحدثُ منه. وهو في مفتاحٍ مستقلّ حتى
+/// لا تقرأه نسخةٌ أقدم من التطبيق رفعًا.
 enum RemovalLedger {
     static let cap = 200
     static func key(for unionKey: String) -> String { unionKey + ".removed" }
+    static func readdedKey(for unionKey: String) -> String { unionKey + ".readded" }
+
+    /// المرفوعُ فعلًا: ما رُفع ولم يُعَد بعد رفعه.
+    static func effective(_ removed: [String: Double], readded: [String: Double]) -> Set<String> {
+        Set(removed.filter { $0.value > (readded[$0.key] ?? 0) }.keys)
+    }
+
+    /// وقتُ حدثٍ جديد: الآن، وأحدثُ من كل ما عُرف عن هذا المعرّف ولو تقدّمت ساعةُ جهازٍ آخر.
+    static func stamp(after a: Double?, _ b: Double?, now: Double) -> Double {
+        max(now, max(a ?? 0, b ?? 0) + 1)
+    }
+
+    /// يقيّد ما تبدّل بين لقطة آخر مزامنة والحاضر: ما غاب رُفع، وما عاد وله شاهدُ رفعٍ أُعيد.
+    static func note(before: Set<String>, now: Set<String>, removed: inout [String: Double],
+                     readded: inout [String: Double], at time: Double) {
+        for id in before.subtracting(now) {
+            removed[id] = stamp(after: removed[id], readded[id], now: time)
+        }
+        for id in now.subtracting(before) where removed[id] != nil {
+            readded[id] = stamp(after: removed[id], readded[id], now: time)
+            removed.removeValue(forKey: id)
+        }
+    }
 
     static func decode(_ value: Any?) -> [String: Double] {
         guard let d = value as? Data,
@@ -226,22 +255,11 @@ final class CloudKV {
             if Self.unionKeys.contains(key) {
                 // الدفع يضمّ ما في السحابة قبل أن يكتب: بغيره يمحو الدفعُ ما لم يبلغه بعد.
                 // ثم يُطرح ما رفعه صاحبه — يُعرف بالفرق عن لقطة آخر مزامنة — وإلا عاد إليه.
-                let ledgerKey = RemovalLedger.key(for: key)
-                let snapshotKey = Self.snapshotKey(key)
-                let before = Self.ids(key, defaults.object(forKey: snapshotKey))
-                let now = Self.ids(key, local)
-                var ledger = RemovalLedger.merged(defaults.object(forKey: ledgerKey), kv.object(forKey: ledgerKey))
-                let stamp = Date().timeIntervalSince1970
-                for id in before.subtracting(now) { ledger[id] = stamp }   // رُفع هنا
-                for id in now.subtracting(before) { ledger.removeValue(forKey: id) }  // أُعيد فيُشطب شاهده
+                let ledgers = noteLocalChanges(key, in: defaults, upload: true)
                 guard let union = Self.union(key, preferred: local, over: kv.object(forKey: key)) else { continue }
-                let merged = Self.subtract(key, union, Set(ledger.keys)) ?? union
+                let merged = Self.subtract(key, union, ledgers) ?? union
                 if !Self.same(merged, local) { defaults.set(merged, forKey: key); touchedLocal = true }
-                defaults.set(merged, forKey: snapshotKey)
-                if let data = RemovalLedger.encode(ledger) {
-                    defaults.set(data, forKey: ledgerKey)
-                    if (kv.object(forKey: ledgerKey) as? Data) != data { kv.set(data, forKey: ledgerKey) }
-                }
+                defaults.set(merged, forKey: Self.snapshotKey(key))
                 kv.set(merged, forKey: key)
                 continue
             }
@@ -258,11 +276,12 @@ final class CloudKV {
             if key == NoteArchive.key { mergeNotes(into: defaults); continue }
             let remote = kv.object(forKey: key)
             if Self.unionKeys.contains(key) {
-                let ledgerKey = RemovalLedger.key(for: key)
-                let ledger = RemovalLedger.merged(defaults.object(forKey: ledgerKey), kv.object(forKey: ledgerKey))
-                if let data = RemovalLedger.encode(ledger) { defaults.set(data, forKey: ledgerKey) }
+                // ما رُفع أو أُعيد هنا ولم يُدفع بعد يُقيَّد قبل الضمّ: الدفعُ عند الذهاب إلى
+                // الخلفية وحده، وسحبٌ يسبقه كان يعيد المرفوعَ من السحابة ويثبّته في اللقطة
+                // فلا يُعرف بعدها أنه رُفع. ولا يُكتب في السحابة هنا — السحب لا يوقظ أحدًا.
+                let ledgers = noteLocalChanges(key, in: defaults, upload: false)
                 if let union = Self.union(key, preferred: remote, over: defaults.object(forKey: key)) {
-                    let merged = Self.subtract(key, union, Set(ledger.keys)) ?? union
+                    let merged = Self.subtract(key, union, ledgers) ?? union
                     defaults.set(merged, forKey: key)
                     defaults.set(merged, forKey: Self.snapshotKey(key))
                 }
@@ -271,6 +290,27 @@ final class CloudKV {
             if let remote { defaults.set(remote, forKey: key) }
             else if removeMissing { defaults.removeObject(forKey: key) }
         }
+    }
+
+    /// يضمّ سجلَّي المفتاح (الرفع والإعادة) بما في السحابة، ويقيّد فيهما ما تبدّل محليًّا
+    /// منذ لقطة آخر مزامنة، ويحفظهما — وفي السحابة أيضًا إن طُلب — ويردّ المرفوعَ فعلًا.
+    /// وبلا لقطةٍ لا يُعرف ما تبدّل: أوّلُ مزامنة، وما بعد استيراد نسخة، اتحادٌ خالص.
+    private func noteLocalChanges(_ key: String, in defaults: UserDefaults, upload: Bool) -> Set<String> {
+        let removedKey = RemovalLedger.key(for: key), readdedKey = RemovalLedger.readdedKey(for: key)
+        var removed = RemovalLedger.merged(defaults.object(forKey: removedKey), kv.object(forKey: removedKey))
+        var readded = RemovalLedger.merged(defaults.object(forKey: readdedKey), kv.object(forKey: readdedKey))
+        if let snapshot = defaults.object(forKey: Self.snapshotKey(key)) {
+            RemovalLedger.note(before: Self.ids(key, snapshot), now: Self.ids(key, defaults.object(forKey: key)),
+                               removed: &removed, readded: &readded, at: Date().timeIntervalSince1970)
+        }
+        for (ledgerKey, ledger) in [(removedKey, removed), (readdedKey, readded)] {
+            // سجلٌّ فارغ لم يكن له مفتاحٌ لا يُنشأ له مفتاح.
+            if ledger.isEmpty, defaults.object(forKey: ledgerKey) == nil, kv.object(forKey: ledgerKey) == nil { continue }
+            guard let data = RemovalLedger.encode(ledger) else { continue }
+            defaults.set(data, forKey: ledgerKey)
+            if upload, (kv.object(forKey: ledgerKey) as? Data) != data { kv.set(data, forKey: ledgerKey) }
+        }
+        return RemovalLedger.effective(removed, readded: readded)
     }
 
     /// اللقاء بين أرشيف الجهاز وأرشيف السحابة. الترتيب مقصود: يُقرأ المحلي أوّلًا،
