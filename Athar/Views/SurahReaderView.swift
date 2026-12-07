@@ -85,6 +85,7 @@ struct SurahReaderView: View {
     @State private var isShown = false
     @State private var selected: AyahRef? = nil
     @State private var currentRef: AyahRef?
+    @State private var comfortSwitching = false
     @State private var lastCountedPage: Int?
     /// «اذهب إلى صفحة»: القارئ يذكر رقم صفحته، فلا يُكلَّف تقريبَ الصورة وسحبَ
     /// الصفحات حتى يبلغها.
@@ -510,6 +511,9 @@ struct SurahReaderView: View {
                                         if comfort.isRunning { comfort.pause() } else { selected = ref }
                                     },
                                     onVisible: {
+                                        // السورة تُبدَّل والقائمة ما زالت عند آخرها: ما يلوح من
+                                        // السورة الجديدة قبل الرجوع إلى أولها ليس قراءة.
+                                        guard !comfortSwitching else { return }
                                         store.lastRead = $0
                                         if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
                                         if $0 == AyahRef(surah: 18, ayah: 110) { store.noteKahfReadIfDue() }
@@ -571,11 +575,19 @@ struct SurahReaderView: View {
     private func nextSurahInComfort(_ proxy: ScrollViewProxy) {
         guard activeSurahId < 114 else { comfort.pause(); return }
         let next = AyahRef(surah: activeSurahId + 1, ayah: 1)
+        // الصفوف تُعاد بأرقامها والتمرير عند الآخر: لو تُركت لظهرت أواخرُ السورة الجديدة
+        // لحظةً فحُسبت مقروءة (والكهفُ تُحتسب بآخر آيةٍ منها). فيُسكَت الإبلاغ حتى يستقرّ
+        // التمرير على أولها، ويُكتب أولُها بيدنا.
+        comfortSwitching = true
+        proxy.scrollTo("comfort-top", anchor: .top)
         currentRef = next
         store.lastRead = next
+        if let readingPathID { store.updateReadingPath(readingPathID, at: next) }
+        countPage(Quran.page(of: next))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             proxy.scrollTo("comfort-top", anchor: .top)
             comfort.resetEnd()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { comfortSwitching = false }
         }
     }
 

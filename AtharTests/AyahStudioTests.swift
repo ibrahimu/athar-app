@@ -178,6 +178,82 @@ final class AyahStudioTests: XCTestCase {
         XCTAssertGreaterThan(t.zoom(at: t.duration), 1.0)
     }
 
+    // MARK: المقروئية
+
+    @MainActor
+    func testEveryPresetIsReadableInEveryDesign() {
+        for preset in StudioPreset.all {
+            for font in StudioFont.allCases {
+                let text = StudioText(passage: preset.passage, font: font)
+                for aspect in StudioAspect.allCases {
+                    for backdrop in StudioBackdrop.allCases {
+                        var design = StudioDesign()
+                        design.passage = preset.passage
+                        design.font = font
+                        design.aspect = aspect
+                        design.backdrop = backdrop
+                        XCTAssertTrue(AyahStudioCanvas.isReadable(text: text, design: design),
+                                      "\(preset.id) \(font.rawValue) \(aspect.rawValue) \(backdrop.rawValue)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// أطول ما يقبله الاستوديو يصغر خطُّه حتى يسعه صندوقه — لا يُقصّ ولا ينزل على المشهد —
+    /// ومقاسُ القصة بلا مشهدٍ يحمله بحجمٍ يُقرأ.
+    @MainActor
+    func testTheLongestPassageShrinksInsteadOfOverflowing() throws {
+        var to = 1
+        while StudioPassage(surah: 18, from: 1, to: to + 1).fits { to += 1 }
+        let passage = StudioPassage(surah: 18, from: 1, to: to)
+        XCTAssertGreaterThan(passage.wordCount, 100)
+        XCTAssertLessThanOrEqual(passage.wordCount, StudioPassage.maxWords)
+
+        for font in StudioFont.allCases {
+            let text = StudioText(passage: passage, font: font)
+            for aspect in StudioAspect.allCases {
+                for backdrop in [StudioBackdrop.night, .minarets, .dunes, .mountains] {
+                    var design = StudioDesign()
+                    design.passage = passage
+                    design.font = font
+                    design.aspect = aspect
+                    design.backdrop = backdrop
+                    let box = AyahStudioCanvas.textBox(design: design, width: 360)
+                    let size = AyahStudioCanvas.fontSize(text: text.string, design: design, width: 360)
+                    let height = try XCTUnwrap(AyahStudioCanvas.textHeight(text.string, font: font,
+                                                                           size: size, width: box.width))
+                    let label = "\(font.rawValue) \(aspect.rawValue) \(backdrop.rawValue)"
+                    XCTAssertLessThanOrEqual(height, box.height, label)
+                    XCTAssertEqual(AyahStudioCanvas.isReadable(text: text, design: design),
+                                   size >= box.width * AyahStudioCanvas.readableShare, label)
+                }
+            }
+            var story = StudioDesign()
+            story.passage = passage
+            story.font = font
+            story.aspect = .story
+            XCTAssertTrue(AyahStudioCanvas.isReadable(text: text, design: story), font.rawValue)
+        }
+    }
+
+    /// المشهد يأخذ ثلث اللوحة، فصندوق النص معه أقصر — وبالصورة يعود كاملًا ولو بقيت الخلفية مشهدًا.
+    @MainActor
+    func testSceneryShortensTheTextBoxUnlessAPhotoCoversIt() {
+        for aspect in StudioAspect.allCases {
+            var plain = StudioDesign()
+            plain.aspect = aspect
+            plain.backdrop = .night
+            var scene = plain
+            scene.backdrop = .minarets
+            var photo = scene
+            photo.usesPhoto = true
+            let plainBox = AyahStudioCanvas.textBox(design: plain, width: 360)
+            XCTAssertLessThan(AyahStudioCanvas.textBox(design: scene, width: 360).height, plainBox.height)
+            XCTAssertEqual(AyahStudioCanvas.textBox(design: photo, width: 360).height, plainBox.height, accuracy: 0.001)
+        }
+    }
+
     // MARK: التصدير
 
     @MainActor

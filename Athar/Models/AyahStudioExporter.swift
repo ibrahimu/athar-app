@@ -131,10 +131,9 @@ enum AyahStudioExporter {
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))
             else { throw abort(writer.error ?? Failure.writer) }
 
-            if frame % 4 == 0 {
-                progress(Double(frame) / Double(frames))
-                await Task.yield()
-            }
+            // بعد كل إطار: الرسم على الخيط الرئيس، فيُفسَح للواجهة (وزرّ الإلغاء) بين إطارٍ وآخر.
+            progress(Double(frame + 1) / Double(frames))
+            await Task.yield()
         }
 
         input.markAsFinished()

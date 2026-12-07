@@ -25,10 +25,15 @@ struct AyahStudioView: View {
     @State private var exportTask: Task<Void, Never>?
     @State private var share: StoryShareItem?
     @State private var failed = false
+    @State private var photoFailed = false
+    @State private var photoLoad = 0
     @State private var didSetUp = false
 
     private var tint: Color { Theme.accent(for: "gold") }
     private var presetID: String? { StudioPreset.all.first { $0.passage == design.passage }?.id }
+    /// النص يسعه هذا المقاسُ وهذه الخلفية بحجمٍ يُقرأ — وإلا عُطّل التصدير ودُلَّ على البديل.
+    private var readable: Bool { AyahStudioCanvas.isReadable(text: text, design: design) }
+    private var canExport: Bool { design.passage.fits && readable }
 
     var body: some View {
         // المعاينة ثابتةٌ في الأعلى والاختيارات تتحرّك تحتها: ترى أثر كل اختيارٍ وأنت تغيّره.
@@ -79,13 +84,6 @@ struct AyahStudioView: View {
         .onChange(of: design.passage) { _, _ in rebuild() }
         .onChange(of: design.font) { _, _ in rebuild() }
         .onChange(of: design.motion) { _, _ in rebuild() }
-        .onChange(of: design.backdrop) { _, new in
-            // الخلفية الفاتحة يليق بها الحبر الداكن، والداكنة الفاتح — يُبدَّل معها إن لم يناسب.
-            if !design.usesPhoto {
-                if new.isLight, !design.ink.isDark { design.ink = .ink }
-                if !new.isLight, design.ink.isDark { design.ink = .white }
-            }
-        }
         .onChange(of: photoItem) { _, item in loadPhoto(item) }
         .sheet(isPresented: $pickingPassage) {
             StudioPassagePicker(passage: design.passage) { design.passage = $0 }
@@ -100,6 +98,11 @@ struct AyahStudioView: View {
             Button(loc("حسنًا"), role: .cancel) {}
         } message: {
             Text(loc("حاول مرة أخرى، أو اختر آيات أقل."))
+        }
+        .alert(loc("تعذّر فتح الصورة"), isPresented: $photoFailed) {
+            Button(loc("حسنًا"), role: .cancel) {}
+        } message: {
+            Text(loc("اختر صورة أخرى، أو تأكّد أنها محمَّلة على جهازك."))
         }
     }
 
@@ -205,34 +208,28 @@ struct AyahStudioView: View {
             groupTitle(loc("الخلفية"), detail: design.usesPhoto ? loc("صورتك") : design.backdrop.title)
             ScrollView(.horizontal) {
                 HStack(spacing: 10) {
-                    PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
-                        ZStack {
-                            if let photo {
-                                Image(uiImage: photo).resizable().scaledToFill()
-                            } else {
-                                Theme.surfaceAlt
-                            }
-                            VStack(spacing: 4) {
-                                Image(systemName: "photo.badge.plus").font(.system(size: 17, weight: .medium))
-                                Text(loc("صورتي")).font(Theme.display(11, weight: .semibold))
-                            }
-                            .foregroundStyle(photo == nil ? Theme.ink : .white)
-                            .shadow(color: .black.opacity(photo == nil ? 0 : 0.6), radius: 3)
+                    // صورةٌ اختيرت ثم تُركت إلى خلفيةٍ مرسومة: اللمسة الأولى تعيدها كما هي،
+                    // والثانية (وهي مختارة) تفتح الصور لتبديلها.
+                    if photo != nil, !design.usesPhoto {
+                        Button {
+                            Haptics.tap(enabled: store.hapticsEnabled)
+                            withAnimation(Motion.snappy) { adoptPhoto() }
+                        } label: { photoSwatch }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(loc("عُد إلى صورتك"))
+                    } else {
+                        PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+                            photoSwatch
                         }
-                        .frame(width: 62, height: 84)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(swatchBorder(selected: design.usesPhoto))
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(photo == nil ? loc("اختر صورة من صورك") : loc("بدّل الصورة"))
+                        .accessibilityAddTraits(design.usesPhoto ? .isSelected : [])
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(loc("اختر صورة من صورك"))
 
                     ForEach(StudioBackdrop.allCases) { backdrop in
                         Button {
                             Haptics.tap(enabled: store.hapticsEnabled)
-                            withAnimation(Motion.snappy) {
-                                design.usesPhoto = false
-                                design.backdrop = backdrop
-                            }
+                            withAnimation(Motion.snappy) { adopt(backdrop) }
                         } label: {
                             LinearGradient(colors: backdrop.colors, startPoint: .top, endPoint: .bottom)
                                 .overlay { if let scene = backdrop.scene { StudioScenery(scene: scene) } }
@@ -266,6 +263,26 @@ struct AyahStudioView: View {
                 .tint(tint)
             }
         }
+    }
+
+    private var photoSwatch: some View {
+        ZStack {
+            if let photo {
+                Image(uiImage: photo).resizable().scaledToFill()
+            } else {
+                Theme.surfaceAlt
+            }
+            VStack(spacing: 4) {
+                Image(systemName: photo == nil ? "photo.badge.plus" : "photo.on.rectangle")
+                    .font(.system(size: 17, weight: .medium))
+                Text(loc("صورتي")).font(Theme.display(11, weight: .semibold))
+            }
+            .foregroundStyle(photo == nil ? Theme.ink : .white)
+            .shadow(color: .black.opacity(photo == nil ? 0 : 0.6), radius: 3)
+        }
+        .frame(width: 62, height: 84)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(swatchBorder(selected: design.usesPhoto))
     }
 
     private func swatchBorder(selected: Bool) -> some View {
@@ -365,14 +382,30 @@ struct AyahStudioView: View {
                         .gradientButton(Theme.goldGradient, glow: tint)
                 }
                 .pressable()
-                .disabled(!design.passage.fits)
-                .opacity(design.passage.fits ? 1 : 0.5)
+                .disabled(!canExport)
+                .opacity(canExport ? 1 : 0.5)
             }
             if !design.passage.fits {
                 Text(loc("النص أطول مما تحمله صورة واحدة. اختر آيات أقل."))
                     .font(Theme.display(12)).foregroundStyle(Theme.accent(for: "maghrib"))
+            } else if !readable {
+                Text(unreadableHint)
+                    .font(Theme.display(12)).foregroundStyle(Theme.accent(for: "maghrib"))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// يدلّ على ما يوسّع للنص فعلًا في هذا التصميم، لا على كل الاحتمالات.
+    private var unreadableHint: String {
+        if AyahStudioCanvas.hasScenery(design) {
+            return loc("النص يصغر في هذا التصميم حتى لا يُقرأ. اختر خلفية بلا مشهد، أو آيات أقل.")
+        }
+        if design.aspect != .story {
+            return loc("النص يصغر في هذا المقاس حتى لا يُقرأ. اختر مقاس القصة، أو آيات أقل.")
+        }
+        return loc("النص يصغر حتى لا يُقرأ. اختر آيات أقل.")
     }
 
     private var footnote: some View {
@@ -430,24 +463,47 @@ struct AyahStudioView: View {
         previewStart = Date()
     }
 
+    /// الخلفية الفاتحة يليق بها الحبر الداكن، والداكنة الفاتح — يُبدَّل معها إن لم يناسب.
+    /// في فعل الاختيار نفسه لا في مراقبة القيمة: العودة من صورةٍ إلى الخلفية ذاتها
+    /// لا تغيّر القيمة، والحبرُ قد تبدّل مع الصورة.
+    private func adopt(_ backdrop: StudioBackdrop) {
+        design.usesPhoto = false
+        design.backdrop = backdrop
+        if backdrop.isLight, !design.ink.isDark { design.ink = .ink }
+        if !backdrop.isLight, design.ink.isDark { design.ink = .white }
+    }
+
+    private func adoptPhoto() {
+        design.usesPhoto = true
+        if design.ink.isDark { design.ink = .white }
+    }
+
     private func loadPhoto(_ item: PhotosPickerItem?) {
         guard let item else { return }
+        // يُفرَّغ الاختيار فورًا: اختيارُ الصورة نفسها مرةً أخرى تغيّرٌ يُرى، لا قيمةٌ لم تتبدّل.
+        photoItem = nil
+        photoLoad += 1
+        let load = photoLoad
         Task {
-            guard let data = try? await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data) else { return }
+            let data = try? await item.loadTransferable(type: Data.self)
+            // اختيارٌ أحدث سبق هذا — نتيجته هي المعتمدة.
+            guard load == photoLoad else { return }
+            guard let data, let image = UIImage(data: data) else {
+                photoFailed = true
+                return
+            }
             // تُصغَّر إلى ما يكفي التصدير: صورةُ الكاميرا الكاملة تُثقل الذاكرة بلا فائدة تُرى.
             let fitted = image.studioFitted(maxSide: 2400)
             withAnimation(Motion.smooth) {
                 photo = fitted
-                design.usesPhoto = true
-                if design.ink.isDark { design.ink = .white }
+                adoptPhoto()
             }
         }
     }
 
     private func export() {
         Haptics.tap(enabled: store.hapticsEnabled)
-        guard design.passage.fits else { return }
+        guard canExport else { return }
         if design.motion.isAnimated {
             exporting = true
             exportProgress = 0

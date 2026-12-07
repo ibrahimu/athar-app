@@ -107,19 +107,15 @@ struct AyahStudioCanvas: View {
 
     // MARK: النص
 
-    private var boxWidth: CGFloat { size.width * 0.84 }
     /// المشهد المرسوم يأخذ ثلث اللوحة الأسفل، فيُرفع النص ومرجعه إلى ما فوقه — لا يقطع
     /// ظلُّ مئذنةٍ ولا قمّةُ جبلٍ سطرًا من الآية.
-    private var hasScenery: Bool { !design.usesPhoto && design.backdrop.scene != nil }
+    private var hasScenery: Bool { Self.hasScenery(design) }
     private var stageHeight: CGFloat { size.height * (hasScenery ? StudioScenery.skyShare : 1) }
-    private var stageTop: CGFloat { hasScenery ? size.height * 0.05 : 0 }
-    private var boxHeight: CGFloat {
-        if hasScenery { return stageHeight - stageTop - size.width * 0.15 }
-        return size.height * (design.aspect == .story ? 0.64 : 0.68)
-    }
+    private var stageTop: CGFloat { hasScenery ? size.height * Self.stageTopShare : 0 }
+    private var boxWidth: CGFloat { Self.textBox(design: design, width: size.width).width }
 
     private var foreground: some View {
-        let fontSize = Self.fittedFontSize(text: text.string, font: design.font, width: boxWidth, height: boxHeight)
+        let fontSize = Self.fontSize(text: text.string, design: design, width: size.width)
         let ink = design.ink.color
         let shadow: Color = design.ink.isDark ? .white.opacity(0.35) : .black.opacity(0.55)
         return VStack(spacing: size.width * 0.045) {
@@ -181,23 +177,63 @@ struct AyahStudioCanvas: View {
     /// النسخ بتشكيله الكامل يحتاج تباعدًا أوسع من خطّ المصحف.
     static func lineSpacingFactor(_ font: StudioFont) -> CGFloat { font == .mushaf ? 0.28 : 0.62 }
 
+    static func hasScenery(_ design: StudioDesign) -> Bool { !design.usesPhoto && design.backdrop.scene != nil }
+    private static let stageTopShare: CGFloat = 0.05
+
+    /// صندوق النص للوحةٍ بهذا العرض — هو هو في المعاينة والتصدير وفحص المقروئية.
+    static func textBox(design: StudioDesign, width: CGFloat) -> CGSize {
+        let height = width / design.aspect.ratio
+        let boxHeight: CGFloat
+        if hasScenery(design) {
+            boxHeight = height * StudioScenery.skyShare - height * stageTopShare - width * 0.15
+        } else {
+            boxHeight = height * (design.aspect == .story ? 0.64 : 0.68)
+        }
+        return CGSize(width: width * 0.84, height: boxHeight)
+    }
+
+    /// دون هذا الحجم (نسبةً من عرض صندوق النص) لا تُقرأ الآية في صورةٍ على الهاتف.
+    static let readableShare: CGFloat = 0.030
+    /// أرضيّة البحث أصغر من حدّ المقروئية عمدًا: لا يُقصّ من الآية حرفٌ ولا تنزل على
+    /// المشهد مهما طالت، والحكمُ بأنها تُقرأ أو لا تُقرأ لـ`isReadable`.
+    private static let floorShare: CGFloat = 0.014
+
+    private struct SizeKey: Hashable {
+        let text: String
+        let font: StudioFont
+        let width: Int
+        let height: Int
+    }
+    private static var sizeCache: [SizeKey: CGFloat] = [:]
+
+    /// حجم الخط لهذا التصميم. القياسُ بحثٌ ثنائيّ بـTextKit، فيُحفظ ناتجه: المعاينة
+    /// المتحركة ترسم ثلاثين إطارًا في الثانية والنصُّ والصندوق لا يتبدّلان بينها.
+    static func fontSize(text: String, design: StudioDesign, width: CGFloat) -> CGFloat {
+        let box = textBox(design: design, width: width)
+        let key = SizeKey(text: text, font: design.font,
+                          width: Int((box.width * 8).rounded()), height: Int((box.height * 8).rounded()))
+        if let hit = sizeCache[key] { return hit }
+        let fitted = fittedFontSize(text: text, font: design.font, width: box.width, height: box.height)
+        if sizeCache.count >= 64 { sizeCache.removeAll(keepingCapacity: true) }
+        sizeCache[key] = fitted
+        return fitted
+    }
+
+    /// هل يسع هذا التصميمُ نصَّه بحجمٍ يُقرأ؟ يُقاس على عرض التصدير، فالحكمُ على ما سيُحفظ.
+    static func isReadable(text: StudioText, design: StudioDesign) -> Bool {
+        let width: CGFloat = 360
+        let box = textBox(design: design, width: width)
+        return fontSize(text: text.string, design: design, width: width) >= box.width * readableShare
+    }
+
     /// أكبر حجمٍ يسع النصَّ في صندوقه: بحثٌ ثنائيّ بقياس TextKit، وهامشُ أمانٍ لأن
     /// قياس SwiftUI يزيد عليه قليلًا.
     static func fittedFontSize(text: String, font: StudioFont, width: CGFloat, height: CGFloat) -> CGFloat {
-        let name = fontName(font)
-        let factor = lineSpacingFactor(font)
-        var low = width * 0.030
+        var low = width * floorShare
         var high = width * (font == .mushaf ? 0.125 : 0.105)
         func fits(_ size: CGFloat) -> Bool {
-            guard let uiFont = UIFont(name: name, size: size) else { return true }
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.alignment = .center
-            paragraph.lineSpacing = size * factor
-            paragraph.baseWritingDirection = .rightToLeft
-            let rect = NSAttributedString(string: text, attributes: [.font: uiFont, .paragraphStyle: paragraph])
-                .boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
-                              options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-            return rect.height * 1.08 <= height
+            guard let measured = textHeight(text, font: font, size: size, width: width) else { return true }
+            return measured * 1.08 <= height
         }
         if fits(high) { return high }
         for _ in 0..<12 {
@@ -205,6 +241,18 @@ struct AyahStudioCanvas: View {
             if fits(mid) { low = mid } else { high = mid }
         }
         return low
+    }
+
+    /// ارتفاع النص بهذا الحجم في هذا العرض بقياس TextKit؛ و`nil` إن غاب الخط.
+    static func textHeight(_ text: String, font: StudioFont, size: CGFloat, width: CGFloat) -> CGFloat? {
+        guard let uiFont = UIFont(name: fontName(font), size: size) else { return nil }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineSpacing = size * lineSpacingFactor(font)
+        paragraph.baseWritingDirection = .rightToLeft
+        return NSAttributedString(string: text, attributes: [.font: uiFont, .paragraphStyle: paragraph])
+            .boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                          options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height
     }
 }
 
