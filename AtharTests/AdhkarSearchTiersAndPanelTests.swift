@@ -192,7 +192,7 @@ final class AdhkarSearchTiersAndPanelTests: XCTestCase {
     /// بالهندية في النصّ، وسائرُ الشاشة تقول العدد نفسه بالغربية.
     @MainActor
     func testNotificationCeilingTextIsWesternAndReadFromTheLimit() {
-        let text = loc("سقف النظام %1$@ تنبيهًا معلّقًا — والأبعد موعدًا أوّل من يسقط. أوقف ما لا تحتاجه ليتّسع لغيره",
+        let text = loc("حدّ النظام %1$@ تنبيهًا مجدولًا، والأبعد موعدًا يُحذف أولًا. أوقف ما لا تحتاجه ليتّسع المجال لغيره",
                        Reminders.systemLimit.counterText)
         XCTAssertTrue(text.contains(Reminders.systemLimit.counterText), "الرقم يُدرج فعلًا مكان القالب")
         XCTAssertFalse(text.contains("%1$@"), "ولا يبقى القالب ظاهرًا")

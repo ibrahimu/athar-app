@@ -22,7 +22,7 @@ struct SectionsView: View {
                         AtharLinkRow(icon: "magnifyingglass",
                                      tint: Theme.accent(for: "sea"),
                                      title: loc("البحث في كل شيء"),
-                                     subtitle: loc("آية أو حديث أو ذكر أو حكم أو اسم — من حقل واحد"))
+                                     subtitle: loc("آية أو حديث أو ذكر أو حكم أو اسم — من مكان واحد"))
                     }
                     .pressable()
                     .appearStagger(0)
@@ -38,7 +38,7 @@ struct SectionsView: View {
                         NavigationLink { AppearanceView() } label: {
                             AtharLinkRow(icon: "square.grid.2x2",
                                          title: loc("ترتيب الشريط السفلي"),
-                                         subtitle: loc("اختر الأقسام الخمسة التي تظهر أسفل الشاشة — أيّ قسم هنا يصلح تبويبًا"))
+                                         subtitle: loc("اختر الأقسام الخمسة التي تظهر أسفل الشاشة. أي قسم هنا يمكن إضافته إلى الشريط"))
                         }
                         .pressable()
                         NavigationLink { AppearanceView(focus: .homeCards) } label: {

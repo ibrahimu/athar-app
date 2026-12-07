@@ -26,7 +26,7 @@ struct PrayerSettingsView: View {
         .navigationTitle(loc("الصلاة والمواقيت"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .alert(loc("الإشعارات موقوفة"), isPresented: $permissionDenied) {
+        .alert(loc("الإشعارات متوقفة"), isPresented: $permissionDenied) {
             Button(loc("فتح الإعدادات")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
@@ -77,7 +77,7 @@ struct PrayerSettingsView: View {
                 }
             }
             if store.travelMode {
-                Text(loc("تجد تفاصيله وتبديل الجمع في شاشة «الصلاة»."))
+                Text(loc("تجد التفاصيل وخيار الجمع في شاشة «الصلاة»."))
                     .font(Theme.display(11))
                     .foregroundStyle(Theme.inkFaint)
                     .frame(maxWidth: .infinity)
@@ -121,7 +121,7 @@ struct PrayerSettingsView: View {
                 NavigationLink { PrayerOffsetsView() } label: {
                     SettingsRow(icon: "plusminus.circle.fill", tint: Theme.accent(for: "noon"),
                                 title: loc("ضبط المواقيت بالدقائق"),
-                                subtitle: store.hasPrayerOffsets ? loc("معدَّلة — اضغط للمراجعة") : loc("دقائق زيادةً أو نقصًا لتطابق مسجدك")) {
+                                subtitle: store.hasPrayerOffsets ? loc("معدَّلة — اضغط للمراجعة") : loc("زد أو أنقص دقائق لتطابق مسجدك")) {
                         chevron
                     }
                 }
@@ -145,7 +145,7 @@ struct PrayerSettingsView: View {
                 // كان يرى «حان الوقت» على الجزيرة رغمًا عنه. فلا يُوضع فيهما شيء حتى يُطلب.
                 SettingsRow(icon: "timer", tint: Theme.accent(for: "sea"),
                             title: loc("النشاط الحيّ"),
-                            subtitle: loc("عدّ الصلاة القادمة على شاشة القفل والجزيرة قبل الأذان بنصف ساعة — مطفأ حتى تُشغّله")) {
+                            subtitle: loc("عدّ تنازلي للصلاة القادمة على شاشة القفل والجزيرة التفاعلية قبل الأذان بنصف ساعة. متوقف حتى تشغّله")) {
                     Toggle("", isOn: Binding(
                         get: { store.liveActivityEnabled },
                         set: { enabled in
@@ -190,8 +190,8 @@ struct PrayerSettingsView: View {
                     SettingsRow(icon: "moon.zzz.fill", tint: Theme.accent(for: "night"),
                                 title: loc("يصلك في وضع التركيز"),
                                 subtitle: store.athanBreaksFocus
-                                    ? loc("الأذان يصلك ولو كان جهازك على «عدم الإزعاج»")
-                                    : loc("يُحترم صمتك — ينتظرك الأذان في مركز الإشعارات")) {
+                                    ? loc("يصلك الأذان حتى لو كان جهازك على «عدم الإزعاج»")
+                                    : loc("لا يقاطعك الأذان في وضع التركيز، وتجده في مركز الإشعارات")) {
                         Toggle("", isOn: Binding(
                             get: { store.athanBreaksFocus },
                             set: { on in
@@ -206,7 +206,7 @@ struct PrayerSettingsView: View {
                     NavigationLink { PrayerAlertsView() } label: {
                         SettingsRow(icon: "slider.horizontal.below.rectangle", tint: Theme.accent(for: "dusk"),
                                     title: loc("تخصيص كل صلاة"),
-                                    subtitle: store.hasCustomPrayerPrefs ? loc("مخصَّصة — اضغط للمراجعة") : loc("صوت أو صمت أو تنبيه قبلي لكل فريضة")) {
+                                    subtitle: store.hasCustomPrayerPrefs ? loc("مخصَّصة — اضغط للمراجعة") : loc("صوت أو صمت أو تنبيه مسبق لكل صلاة")) {
                             chevron
                         }
                     }

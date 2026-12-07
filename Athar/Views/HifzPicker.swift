@@ -81,14 +81,14 @@ struct HifzPicker: View {
                             }
 
                             if let s = surah {
-                                SettingsGroupTitle(text: loc("المدى"), tint: sea)
+                                SettingsGroupTitle(text: loc("النطاق"), tint: sea)
                                 SettingsCard {
                                     stepperRow(loc("من الآية"), value: $from, range: 1...s.ayahCount)
                                     SettingsDivider()
                                     stepperRow(loc("إلى الآية"), value: $to, range: 1...s.ayahCount)
                                 }
 
-                                Text(count > 0 ? addLine(count) : loc("المدى غير صحيح"))
+                                Text(count > 0 ? addLine(count) : loc("النطاق غير صحيح"))
                                     .font(Theme.display(12))
                                     .foregroundStyle(count > 0 ? Theme.inkFaint : Theme.danger)
                             }

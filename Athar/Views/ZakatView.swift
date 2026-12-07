@@ -96,7 +96,7 @@ struct ZakatView: View {
             Text(loc("حاسبة زكاة المال"))
                 .font(Theme.display(24, weight: .bold))
                 .foregroundStyle(Theme.ink)
-            Text(loc("أدخل ما تملك وسعر الغرام اليوم، ويُحسب الواجب فورًا — كل شيء يبقى على جهازك."))
+            Text(loc("أدخل ما تملكه وسعر الغرام اليوم، وتُحسب الزكاة فورًا. كل شيء يبقى على جهازك."))
                 .font(Theme.display(13))
                 .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)

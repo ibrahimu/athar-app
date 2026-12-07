@@ -137,7 +137,7 @@ final class TVAudio: ObservableObject {
     var problem: String? {
         if radio.source != nil { return radio.error }
         if quran.surah != nil, quran.failed {
-            return loc("تعذّر جلب التلاوة — الصوت يُبثّ من الشبكة، فتحقّق من الاتصال.")
+            return loc("تعذّر تشغيل التلاوة. الصوت يحتاج اتصالًا بالإنترنت، فتحقّق من الاتصال.")
         }
         return nil
     }

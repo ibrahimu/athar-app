@@ -38,7 +38,7 @@ struct StoryDesign: Equatable {
             switch self {
             case .white: return loc("أبيض")
             case .dark:  return loc("داكن")
-            case .theme: return loc("لون الطابع")
+            case .theme: return loc("لون التطبيق")
             }
         }
     }

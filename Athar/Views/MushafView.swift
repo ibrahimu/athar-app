@@ -446,7 +446,7 @@ struct MushafView: View {
     private var notesSubtitle: String {
         let n = store.notes.count
         switch n {
-        case 0:      return loc("اكتب ما فُتح لك")
+        case 0:      return loc("اكتب تدبّرك")
         case 1:      return loc("تدبّر واحد")
         case 2:      return loc("تدبّران")
         case 3...10: return "\(n.counterText) تدبّرات"

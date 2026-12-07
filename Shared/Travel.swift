@@ -27,7 +27,7 @@ enum TravelJoin: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .none:    return loc("بلا جمع")
+        case .none:    return loc("بدون جمع")
         case .advance: return loc("جمع تقديم")
         case .delay:   return loc("جمع تأخير")
         }
@@ -66,7 +66,7 @@ enum Travel {
     static let proof = AyahRef(surah: 4, ayah: 101)
 
     /// ما يُقال تحت الخيارات: التطبيق يعرض ولا يُفتي — كما في حاسبة الزكاة.
-    static let disclaimer = loc("هذا عرضٌ يعينك في سفرك، وليس فتوى؛ وشروط القصر والجمع ومسافتهما يرجع فيها إلى أهل العلم.")
+    static let disclaimer = loc("هذا العرض لمساعدتك في السفر وليس فتوى. شروط القصر والجمع ومسافتهما يُرجع فيها إلى أهل العلم.")
 
     /// عددُ ركعات الفرض في السفر وفي الحضر.
     /// الفجرُ ركعتان والمغربُ ثلاث لا تُقصران — والقصرُ في الرباعيّة وحدها.

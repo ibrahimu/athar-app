@@ -25,7 +25,7 @@ enum AppFont: String, CaseIterable, Identifiable, Codable {
     var detail: String {
         switch self {
         case .system:   return "خط iOS الأصلي، الأخفّ والأوضح في الأحجام الصغيرة."
-        case .naskh:    return "الواجهة كلها بالنسخ نفسه الذي يُكتب به القرآن والأذكار."
+        case .naskh:    return "الواجهة كلها بخط النسخ نفسه المستخدم للقرآن والأذكار."
         case .thmanyah: return "خط عربي معاصر من ثمانية، هادئ في العناوين والأزرار."
         }
     }

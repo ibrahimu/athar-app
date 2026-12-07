@@ -34,7 +34,7 @@ struct NotesView: View {
                 ContentUnavailableView(
                     loc("لا تدبّرات بعد"),
                     systemImage: "square.and.pencil",
-                    description: Text(loc("انقر آيةً في المصحف ثم «اكتب تدبّرك» لتقيّد ما فُتح لك فيها."))
+                    description: Text(loc("اضغط على آية في المصحف ثم «اكتب تدبّرك» لتدوّن ما تأمّلته فيها."))
                 )
             } else {
                 // قائمة النظام لا كومةً في ScrollView: السحب للحذف من عندها،
@@ -134,7 +134,7 @@ struct AyahNoteEditor: View {
                 VStack(spacing: Theme.Space.lg) {
                     ayahCard
 
-                    TextField(loc("اكتب ما فُتح لك في هذه الآية…"), text: $text, axis: .vertical)
+                    TextField(loc("اكتب تدبّرك في هذه الآية…"), text: $text, axis: .vertical)
                         .font(Theme.display(16, weight: .regular))
                         .foregroundStyle(Theme.ink)
                         .lineLimit(4...14)
@@ -159,7 +159,7 @@ struct AyahNoteEditor: View {
                     // إنذارٌ عن ميزةٍ مطفأة لا معنى له: الراية تُرفع في الرفع ولا تُخفض إلا فيه،
         // فمن أطفأ المزامنة بقيت معلّقة عليه أبدًا. فتُقيَّد بحال المزامنة كما في «بياناتك».
         if store.cloudSyncEnabled, store.notesNearCloudLimit {
-                        Text(loc("قاربت التدبّرات سعة المزامنة؛ هي محفوظة على جهازك، وصدّر نسخةً من بياناتك."))
+                        Text(loc("اقتربت تدبّراتك من الحد الأقصى للمزامنة. هي محفوظة على جهازك، وننصحك بتصدير نسخة من بياناتك."))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.danger)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -271,12 +271,12 @@ private struct NoteRecoveryView: View {
                 ContentUnavailableView(
                     loc("لا نسخ سابقة"),
                     systemImage: "clock.arrow.circlepath",
-                    description: Text(loc("ما تكتبه ثم تبدّله أو تمحوه يبقى هنا حتى تطمئنّ إليه."))
+                    description: Text(loc("ما تعدّله أو تحذفه من تدبّراتك يبقى هنا لتستعيده متى أردت."))
                 )
             } else {
                 List {
                     Section {
-                        Text(loc("تبقى النسخ السابقة والمحذوفة هنا. الاستعادة تكتب نسخةً جديدة ولا تمحو ما هو قائم."))
+                        Text(loc("النسخ السابقة والمحذوفة تبقى هنا. الاستعادة تضيف نسخة جديدة ولا تحذف النص الحالي."))
                             .font(Theme.display(13))
                             .foregroundStyle(Theme.inkSoft)
                             .listRowBackground(Color.clear)

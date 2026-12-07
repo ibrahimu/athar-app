@@ -86,7 +86,7 @@ struct GroupKhatmahView: View {
             HStack(spacing: 12) {
                 IconChip(icon: "person.3.fill", tint: tint, size: .lg)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(loc("أهل بيت أو أصدقاء يتقاسمون ختمة: كلٌّ يقرأ في مصحفه ويرى تقدّم الباقين."))
+                    Text(loc("ختمة يتشاركها الأهل أو الأصدقاء: كلٌّ يقرأ في مصحفه ويرى تقدّم الآخرين."))
                         .font(Theme.display(14)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                     // الصفحات تُحتسب من الختمة الشخصية، فمن لا ختمة له لا يتقدّم عدّاده
                     // ولا يدري لماذا — فيُقال له، ويُفتح له بابها.

@@ -316,7 +316,7 @@ struct HijriCalendarView: View {
     /// ما ينطق به VoiceOver بدل «زائد ١»: تقديمٌ أو تأخيرٌ بلفظ العدد العربي.
     private func offsetLabel(_ n: Int) -> String {
         switch n {
-        case 0:  return loc("بلا تعديل")
+        case 0:  return loc("بدون تعديل")
         case 1:  return loc("يوم واحد بعد الحساب")
         case 2:  return loc("يومان بعد الحساب")
         case -1: return loc("يوم واحد قبل الحساب")

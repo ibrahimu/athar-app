@@ -90,7 +90,7 @@ struct NotificationHealthView: View {
                     } label: {
                         SettingsRow(icon: "hand.raised.fill", tint: tint,
                                     title: loc("اطلب الإذن الآن"),
-                                    subtitle: loc("لم يُسأل بعدُ عن الإشعارات؛ بلا إذنٍ لا يصل شيء"))
+                                    subtitle: loc("لم يُطلب إذن الإشعارات بعد، وبدونه لن يصلك أي تنبيه"))
                     }
                     .buttonStyle(.plain)
                 }
@@ -104,7 +104,7 @@ struct NotificationHealthView: View {
         case .authorized:   return (loc("مسموح"), Theme.success)
         case .provisional:  return (loc("مبدئيّ"), Theme.gold)
         case .ephemeral:    return (loc("مؤقّت"), Theme.gold)
-        case .denied:       return (loc("موقوف"), Theme.danger)
+        case .denied:       return (loc("متوقف"), Theme.danger)
         case .notDetermined: return (loc("لم يُطلب"), Theme.inkFaint)
         @unknown default:   return (loc("غير معروف"), Theme.inkFaint)
         }
@@ -114,9 +114,9 @@ struct NotificationHealthView: View {
         guard let health else { return nil }
         switch health.authorization {
         case .provisional, .ephemeral:
-            return loc("تصل بهدوء إلى مركز الإشعارات بلا صوت ولا بطاقة")
+            return loc("تصل بهدوء إلى مركز الإشعارات بدون صوت ولا ظهور على الشاشة")
         case .denied:
-            return loc("لا يصلك أذان ولا تذكير حتى يُسمح بها من إعدادات الجهاز")
+            return loc("لن يصلك أذان ولا تذكير حتى تسمح بالإشعارات من إعدادات الجهاز")
         default:
             return nil
         }
@@ -130,7 +130,7 @@ struct NotificationHealthView: View {
             SettingsCard {
                 SettingsRow(icon: "clock.badge.exclamationmark.fill", tint: Theme.accent(for: "gold"),
                             title: loc("الحسّاسة للوقت"),
-                            subtitle: loc("بها يصلك الأذان في وقته ولو كان جهازك في وضع تركيز")) {
+                            subtitle: loc("تجعل الأذان يصلك في وقته حتى لو كان جهازك في وضع التركيز")) {
                     settingBadge(health?.timeSensitive)
                 }
                 .accessibilityElement(children: .combine)
@@ -139,7 +139,7 @@ struct NotificationHealthView: View {
                 SettingsRow(icon: "speaker.wave.2.fill", tint: Theme.accent(for: "dusk"),
                             title: loc("الصوت"),
                             subtitle: health?.sound == .disabled
-                                ? loc("الإشعارات تصل صامتة، فلا يُسمع الأذان وإن اختير")
+                                ? loc("الإشعارات تصل صامتة، فلن تسمع الأذان حتى لو اخترت صوتًا")
                                 : nil) {
                     settingBadge(health?.sound)
                 }
@@ -147,7 +147,7 @@ struct NotificationHealthView: View {
 
                 SettingsDivider()
                 SettingsRow(icon: "text.bubble.fill", tint: Theme.accent(for: "night"),
-                            title: loc("البطاقة على الشاشة")) {
+                            title: loc("الظهور على الشاشة")) {
                     settingBadge(health?.alert)
                 }
                 .accessibilityElement(children: .combine)
@@ -175,7 +175,7 @@ struct NotificationHealthView: View {
             SettingsCard {
                 SettingsRow(icon: "music.note", tint: Theme.accent(for: "dusk"),
                             title: loc("الصوت المختار"),
-                            subtitle: store.athanAlerts ? nil : loc("تنبيه دخول الوقت موقوف، فلا يُسمع هذا الصوت")) {
+                            subtitle: store.athanAlerts ? nil : loc("تنبيه دخول الوقت متوقف، فلن تسمع هذا الصوت")) {
                     SettingsValue(text: store.athanSound.shortTitle)
                 }
                 .accessibilityElement(children: .combine)
@@ -192,7 +192,7 @@ struct NotificationHealthView: View {
             SettingsCard {
                 SettingsRow(icon: "list.bullet.rectangle.fill", tint: tint,
                             title: loc("تنبيهات مجدولة الآن"),
-                            subtitle: loc("سقف النظام %1$@ تنبيهًا لكل تطبيق", Reminders.systemLimit.counterText)) {
+                            subtitle: loc("حدّ النظام %1$@ تنبيهًا لكل تطبيق", Reminders.systemLimit.counterText)) {
                     SettingsValue(text: pendingText)
                 }
                 .accessibilityElement(children: .combine)
@@ -207,7 +207,7 @@ struct NotificationHealthView: View {
                 SettingsDivider()
                 SettingsRow(icon: "calendar.badge.clock", tint: Theme.accent(for: "night"),
                             title: loc("التغطية حتى"),
-                            subtitle: loc("آخر أذانٍ مجدول — وبعده يسكت النداء حتى تفتح أثر")) {
+                            subtitle: loc("آخر أذان مجدول — بعده تتوقف التنبيهات حتى تفتح أثر")) {
                     // التاريخ الطويل كان يتشظّى سطرين أو ثلاثة ويزاحم العنوان.
                     SettingsValue(text: coverageText)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -219,8 +219,8 @@ struct NotificationHealthView: View {
                 if failures > 0 {
                     SettingsDivider()
                     SettingsRow(icon: "exclamationmark.triangle.fill", tint: Theme.danger,
-                                title: loc("طلبات ردّها النظام"),
-                                subtitle: loc("قد يكون السقف امتلأ أو الإذن سُحب — افتح أثر ثانيةً بعد مراجعة ما فوق")) {
+                                title: loc("تنبيهات رفضها النظام"),
+                                subtitle: loc("قد يكون الحد الأقصى امتلأ أو أُلغي الإذن. راجع ما سبق ثم افتح أثر مرة أخرى")) {
                         badge(failures.counterText, Theme.danger)
                     }
                     .accessibilityElement(children: .combine)
@@ -231,11 +231,11 @@ struct NotificationHealthView: View {
                 if dropped > 0 {
                     SettingsDivider()
                     SettingsRow(icon: "tray.full.fill", tint: Theme.gold,
-                                title: loc("لم يتّسع لها السقف"),
+                                title: loc("تنبيهات لم يتّسع لها الحد"),
                                 // السقف يُقرأ من `Reminders` لا يُكتب رقمًا: كان مكتوبًا
                                 // بالأرقام الهندية وحدها في الشاشة كلّها، ولو تغيّر السقف
                                 // يومًا لبقي النصّ يقول غيره.
-                                subtitle: loc("سقف النظام %1$@ تنبيهًا معلّقًا — والأبعد موعدًا أوّل من يسقط. أوقف ما لا تحتاجه ليتّسع لغيره",
+                                subtitle: loc("حدّ النظام %1$@ تنبيهًا مجدولًا، والأبعد موعدًا يُحذف أولًا. أوقف ما لا تحتاجه ليتّسع المجال لغيره",
                                               Reminders.systemLimit.counterText)) {
                         badge(dropped.counterText, Theme.gold)
                     }
@@ -309,11 +309,11 @@ struct NotificationHealthView: View {
 
     private var trialNote: String {
         switch test {
-        case .scheduled: return loc("سيصلك بعد ثوانٍ — يمكنك إغلاق أثر لتراه كما يصلك في يومك.")
-        case .refused:   return loc("تعذّرت جدولة التجربة؛ راجع الإذن والسقف أعلاه.")
+        case .scheduled: return loc("سيصلك بعد ثوانٍ. يمكنك إغلاق أثر لتراه كما يصلك عادةً.")
+        case .refused:   return loc("تعذّرت جدولة التنبيه التجريبي. راجع الإذن والحد الأقصى أعلاه.")
         case .untried:
             return canTest
-                ? loc("تنبيه واحد بعد ثوانٍ، مكتوبٌ في متنه أنه تجربة، بصوت الأذان المختار.")
+                ? loc("تنبيه واحد بعد ثوانٍ بصوت الأذان المختار، ومكتوب فيه أنه تجربة.")
                 : loc("التجربة تحتاج إذن الإشعارات أوّلًا.")
         }
     }
@@ -340,7 +340,7 @@ struct NotificationHealthView: View {
         if let setting {
             switch setting {
             case .enabled:      badge(loc("مسموح"), Theme.success)
-            case .disabled:     badge(loc("موقوف"), Theme.danger)
+            case .disabled:     badge(loc("متوقف"), Theme.danger)
             case .notSupported: badge(loc("غير متاح"), Theme.inkFaint)
             @unknown default:   badge(loc("غير معروف"), Theme.inkFaint)
             }

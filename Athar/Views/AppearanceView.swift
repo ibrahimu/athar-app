@@ -202,7 +202,7 @@ struct AppearanceView: View {
                     }
                 }
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(loc("طابع الجمعة"))
+                .accessibilityLabel(loc("لون الجمعة"))
 
                 // يومَ الجمعة نفسِه: يقول له ما يراه بعينه، لئلّا يظنّ طابعه تبدّل عليه
                 // بلا سبب ويذهب يبحث عن الخلل. وسائرَ الأيام: يقول له متى يراه.
@@ -310,7 +310,7 @@ struct AppearanceView: View {
                 Text(loc("أيقونة %1$@", suggested.title))
                     .font(Theme.display(14, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text(loc("تتبدّل مع طابعك. ويسألك iOS في كل مرة — هذا سؤاله هو، لا خلل."))
+                Text(loc("تتغيّر مع لون التطبيق. سيطلب iOS تأكيدك في كل مرة، وهذا طبيعي."))
                     .font(Theme.display(11))
                     .foregroundStyle(Theme.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -430,12 +430,12 @@ struct AppearanceView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
-                Text(loc("أيقونة تناسب طابعك: %1$@", suggested.title))
+                Text(loc("أيقونة تناسب لون التطبيق: %1$@", suggested.title))
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkSoft)
                 Spacer(minLength: 6)
                 Button { apply(suggested) } label: {
-                    Text(loc("البسها"))
+                    Text(loc("استخدمها"))
                         .font(Theme.display(12, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 13).padding(.vertical, 6)
@@ -443,7 +443,7 @@ struct AppearanceView: View {
                         .tapTarget()
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(loc("البس أيقونة %1$@", suggested.title))
+                .accessibilityLabel(loc("استخدم أيقونة %1$@", suggested.title))
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
@@ -687,7 +687,7 @@ struct AppearanceView: View {
                     .foregroundStyle(editing ? Theme.accent : Theme.inkFaint)
                     .padding(.top, 1)
                 Text(editing
-                     ? loc("استعمل الأسهم لتغيير الترتيب، و⊖ لإخفاء تبويب. «اليوم» ثابت لا يُخفى.")
+                     ? loc("استعمل الأسهم لتغيير الترتيب، و⊖ لإخفاء تبويب. «اليوم» ثابت ولا يمكن إخفاؤه.")
                      : loc("هذه التبويبات تظهر في أسفل الشاشة. اضغط «ترتيب» لتغيّرها."))
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkSoft)
@@ -745,7 +745,7 @@ struct AppearanceView: View {
 
             if !store.hiddenTabs.isEmpty {
                 SettingsGroupTitle(text: store.visibleTabs.count >= AppTab.maxVisible
-                                   ? loc("غير ظاهرة — احذف واحدًا لتضيف")
+                                   ? loc("مخفية — أخفِ تبويبًا لتضيف غيره")
                                    : loc("أضِف إلى الشريط"))
                 SettingsCard {
                     ForEach(Array(store.hiddenTabs.enumerated()), id: \.element) { i, tab in

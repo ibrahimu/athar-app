@@ -96,7 +96,7 @@ enum AtharStyle {
         var title: String {
             switch self {
             case .auto:      return loc("يتغيّر مع وقت الصلاة")
-            case .theme:     return loc("طابع التطبيق")
+            case .theme:     return loc("لون التطبيق")
             case .night:     return loc("أزرق ليلي")
             case .dawn:      return loc("بنفسجي")
             case .morning:   return loc("أخضر")
@@ -108,15 +108,15 @@ enum AtharStyle {
         var shortTitle: String {
             switch self {
             case .auto:  return loc("مع الوقت")
-            case .theme: return loc("الطابع")
+            case .theme: return loc("لون التطبيق")
             default:     return title
             }
         }
 
         var detail: String {
             switch self {
-            case .auto:  return loc("ليلٌ أزرق قبل الفجر، ثم بنفسجي، فأخضر في الصباح، وذهبي بعد العصر، ووردي بعد المغرب — بحسب مواقيت مكانك.")
-            case .theme: return loc("ألوان الطابع الذي اخترته للتطبيق، ثابتةً طوال اليوم.")
+            case .auto:  return loc("أزرق ليلي قبل الفجر، ثم بنفسجي، ثم أخضر في الصباح، وذهبي بعد العصر، ووردي بعد المغرب — حسب مواقيت مدينتك.")
+            case .theme: return loc("ألوان التطبيق التي اخترتها، ثابتة طوال اليوم.")
             default:     return loc("لون ثابت لا يتغيّر مع الوقت.")
             }
         }

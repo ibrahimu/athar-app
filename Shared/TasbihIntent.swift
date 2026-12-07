@@ -34,7 +34,7 @@ extension AtharStore {
 /// من فتح التطبيق ليعدّ واحدة فقد شُغل عمّا جاء له.
 struct TasbihTapIntent: AppIntent {
     static var title: LocalizedStringResource { "سبّح" }
-    static var description: IntentDescription { IntentDescription("يزيد عدّ المسبحة واحدًا من الودجة بلا فتح التطبيق.") }
+    static var description: IntentDescription { IntentDescription("يزيد عدّ المسبحة واحدًا من الويدجت دون فتح التطبيق.") }
     static var openAppWhenRun: Bool { false }
 
     @MainActor
@@ -54,7 +54,7 @@ struct TasbihTapIntent: AppIntent {
 /// فما مضى من ذكرٍ لا يُمحى بضغطة.
 struct TasbihResetIntent: AppIntent {
     static var title: LocalizedStringResource { "تصفير المسبحة" }
-    static var description: IntentDescription { IntentDescription("يعيد عدّاد المسبحة إلى الصفر بلا فتح التطبيق.") }
+    static var description: IntentDescription { IntentDescription("يعيد عدّاد المسبحة إلى الصفر دون فتح التطبيق.") }
     static var openAppWhenRun: Bool { false }
 
     @MainActor

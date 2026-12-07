@@ -290,7 +290,7 @@ struct SurahReaderView: View {
                 Button { showControls = true } label: {
                     Image(systemName: "textformat.size")
                 }
-                .accessibilityLabel(loc("ضوابط القراءة"))
+                .accessibilityLabel(loc("إعدادات القراءة"))
             }
             // الزرّ يتبع ما يسعه المكان لا صنف الحجم: على عرضٍ لا يحمل اللوحة كان
             // يبقى ظاهرًا فيضغطه القارئ ولا يتغيّر شيء.
@@ -301,7 +301,7 @@ struct SurahReaderView: View {
                         Image(systemName: sidePanel ? "sidebar.trailing" : "sidebar.trailing")
                             .symbolVariant(sidePanel ? .fill : .none)
                     }
-                    .accessibilityLabel(sidePanel ? loc("إخفاء لوحة التفسير") : loc("لوحة التفسير جانبًا"))
+                    .accessibilityLabel(sidePanel ? loc("إخفاء لوحة التفسير") : loc("عرض التفسير بجانب الصفحة"))
                 }
             }
             // تلاوة آية بآية مع تظليل الموضع — للتدبّر والحفظ (everyayah.com).
@@ -980,7 +980,7 @@ private struct MushafPageContent: View {
     /// في الصفحة رسمٌ لا يُقرأ.
     private func ayahLabel(_ ref: AyahRef) -> String {
         let base = loc("%1$@ — الآية %2$@", Quran.text(ref) ?? "", ref.ayah.counterText)
-        return noted.contains(ref) ? loc("%1$@ · لك تدبّر هنا", base) : base
+        return noted.contains(ref) ? loc("%1$@ · لديك تدبّر هنا", base) : base
     }
 
     /// فاتحة سورة تبدأ في هذه الصفحة: إطار مزخرف بالاسم ثم البسملة.
@@ -1273,7 +1273,7 @@ struct ReaderControls: View {
                     if store.readingMode == .madinah {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "textformat.size").font(.system(size: 15)).foregroundStyle(Theme.accent)
-                            Text(loc("مصحف المدينة يُعرض بمقاس صفحته كما طُبع. للخطّ الأكبر اختر «صفحة» أو «آية آية»."))
+                            Text(loc("مصحف المدينة يُعرض بحجم صفحته كما في المصحف المطبوع. لتكبير الخط اختر «صفحة» أو «آية آية»."))
                                 .font(Theme.display(12.5, weight: .regular)).foregroundStyle(Theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
@@ -1323,7 +1323,7 @@ struct ReaderControls: View {
                             .labelsHidden()
                             .accessibilityLabel(loc("عرض الشاشة العريضة"))
 
-                            Text(loc("صفحتان تُقلَّبان معًا كالمصحف حين يُفتح، أو صفحة وتفسيرها إلى جانبها."))
+                            Text(loc("صفحتان متقابلتان كالمصحف المفتوح، أو صفحة وبجانبها تفسيرها."))
                                 .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                         }
 
@@ -1333,7 +1333,7 @@ struct ReaderControls: View {
                             Toggle(isOn: Binding(get: { store.fitPage }, set: { store.fitPage = $0 })) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(loc("الصفحة كاملة على الشاشة")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
-                                    Text(loc("تصغير الخط تلقائيًّا حتى تظهر الصفحة بلا تمرير")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                                    Text(loc("تصغير الخط تلقائيًّا حتى تظهر الصفحة بدون تمرير")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                                 }
                             }
                             .tint(Theme.accent)
@@ -1369,7 +1369,7 @@ struct ReaderControls: View {
                                 .accessibilityAddTraits(on ? .isSelected : [])
                             }
                         }
-                        Text(loc("المخفيّ يظهر بالنقر على آيته — ومع التكرار الصوتي يصير الحفظ تدريبًا."))
+                        Text(loc("اضغط على الآية لإظهار المخفي منها. ومع التكرار الصوتي يصبح الحفظ أسهل."))
                             .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                     }
                     }
@@ -1382,7 +1382,7 @@ struct ReaderControls: View {
                         Toggle(isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 })) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(loc("ليلي تلقائيًّا")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
-                                Text(loc("بين العشاء والفجر بحساب مواقيتك")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                                Text(loc("بين العشاء والفجر حسب مواقيتك")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                             }
                         }
                         .tint(Theme.accent)
@@ -1665,14 +1665,14 @@ struct AyahActions: View {
                 if stopped {
                     HStack(spacing: 8) {
                         Image(systemName: "pin.slash.fill")
-                        Text(loc("إزالة علامة الوقوف"))
+                        Text(loc("إزالة علامة التوقف"))
                     }
                     .font(Theme.display(16, weight: .semibold))
                     .softButton(Theme.gold)
                 } else {
                     HStack(spacing: 8) {
                         Image(systemName: "pin.fill")
-                        Text(loc("وقفتُ هنا"))
+                        Text(loc("توقفت هنا"))
                     }
                     .font(Theme.display(16, weight: .semibold))
                     .gradientButton(Theme.goldGradient, glow: Theme.gold)
@@ -1730,7 +1730,7 @@ struct AyahActions: View {
                     } label: {
                         AtharLinkRow(icon: "text.book.closed.fill", tint: Theme.accent(for: "sea"),
                                      title: loc("التفسير"),
-                                     subtitle: loc("السعدي والجلالين — معنى الآية وبيانها"))
+                                     subtitle: loc("السعدي والجلالين — معنى الآية وشرحها"))
                     }
                     .pressable()
 
@@ -1743,7 +1743,7 @@ struct AyahActions: View {
                             IconChip(icon: "waveform.and.mic", tint: Theme.accent(for: "dusk"), size: .md)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(loc("استمع من هذه الآية")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                Text(loc("آيةً آية مع تظليل الموضع — والتكرار للحفظ")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
+                                Text(loc("آية آية مع تظليل الموضع، والتكرار للحفظ")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
                             }
                             Spacer(minLength: 6)
                             Image(systemName: "play.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent(for: "dusk"))
@@ -1761,7 +1761,7 @@ struct AyahActions: View {
                             IconChip(icon: "mic.fill", tint: Theme.accent(for: "hifz"), size: .md)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(loc("سمّع هذه الآية")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                Text(loc("اقرأها بصوتك ويُظلَّل ما صحّ وما فاتك")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
+                                Text(loc("اقرأها بصوتك، ونظلّل لك ما أصبت فيه وما فاتك")).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
                             }
                             Spacer(minLength: 6)
                             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "hifz"))
@@ -1856,7 +1856,7 @@ struct AyahActions: View {
                                         tint: Theme.accent(for: "dusk"),
                                         title: noteGlimpse == nil ? loc("اكتب تدبّرك") : loc("تدبّرك في هذه الآية"),
                                         subtitle: noteGlimpse ?? (store.cloudSyncEnabled
-                                                                  ? loc("ملاحظة خاصّة لك — تُزامَن إلى حسابك في iCloud")
+                                                                  ? loc("ملاحظة خاصة بك — تُحفظ في حسابك على iCloud")
                                                                   : loc("ملاحظة خاصة تبقى في جهازك")))
                         }
                         .buttonStyle(.plain)
@@ -1946,7 +1946,7 @@ struct AyahActions: View {
             }
             Button(loc("cancel"), role: .cancel) {}
         } message: {
-            Text(loc("يضيع سجلّ مراجعتها كلّه — وإن أعدتها بدأت بطاقةً جديدة من الصندوق الأول."))
+            Text(loc("سيُحذف سجل مراجعتها كاملًا، وإذا أضفتها لاحقًا ستبدأ مراجعتها من جديد."))
         }
         .sheet(isPresented: $showTafsir) {
             TafsirSheet(ref: ref)
@@ -2039,7 +2039,7 @@ struct AyahListPage: View {
         // البطاقة عنصر واحد لقارئ الشاشة بسمة زرّ، لا ميدالية ونصّ وعلامة متفرّقة.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityValue(noted.contains(ref) ? loc("لك تدبّر هنا") : "")
+        .accessibilityValue(noted.contains(ref) ? loc("لديك تدبّر هنا") : "")
         .accessibilityHint(loc("يفتح خيارات الآية"))
         .onAppear { onVisible(ref) }
     }

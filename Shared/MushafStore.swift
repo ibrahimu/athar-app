@@ -15,7 +15,7 @@ enum ReadingTheme: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .paper: return "حبر داكن على ورق فاتح"
-        case .sepia: return "أدفأ للعين في الإضاءة الخافتة"
+        case .sepia: return "أريح للعين في الإضاءة الخافتة"
         case .night: return "حبر أبيض على ورق أزرق داكن"
         }
     }

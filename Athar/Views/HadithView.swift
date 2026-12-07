@@ -117,7 +117,7 @@ struct HadithView: View {
         let n = store.hadithFavorites.count
         return NavigationLink { HadithFavoritesView() } label: {
             AtharLinkRow(icon: "heart.fill", tint: hadithTint, title: loc("المحفوظة"),
-                         subtitle: n == 0 ? loc("اضغط القلب على أي حديث ليبقى هنا") : hadithCountText(n))
+                         subtitle: n == 0 ? loc("اضغط على القلب في أي حديث ليُحفظ هنا") : hadithCountText(n))
         }
         .pressable()
     }
@@ -198,7 +198,7 @@ struct HadithView: View {
         } else if shown.isEmpty {
             ContentUnavailableView(loc("لا نتائج"), systemImage: "magnifyingglass",
                                    description: Text(sahihaynOnly
-                                                     ? loc("جرّب كلمة أخرى، أو أزل قيد الصحيحين.")
+                                                     ? loc("جرّب كلمة أخرى، أو ألغِ خيار «الصحيحين فقط».")
                                                      : loc("جرّب كلمة أخرى.")))
                 .padding(.top, 20)
         } else {
@@ -358,7 +358,7 @@ struct HadithFavoritesView: View {
                 LazyVStack(spacing: 14) {
                     if hadiths.isEmpty {
                         ContentUnavailableView(loc("لا أحاديث محفوظة"), systemImage: "heart",
-                                               description: Text(loc("اضغط القلب على أي حديث ليبقى هنا.")))
+                                               description: Text(loc("اضغط على القلب في أي حديث ليُحفظ هنا.")))
                             .padding(.top, 40)
                     } else {
                         countPill(hadithCountText(hadiths.count)).padding(.top, 4)
@@ -775,7 +775,7 @@ struct SharhCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? loc("طيّ الشرح") : loc("عرض الشرح"))
+                .accessibilityLabel(expanded ? loc("إخفاء الشرح") : loc("عرض الشرح"))
 
                 if expanded {
                     Text(sharh.text)

@@ -53,7 +53,7 @@ struct ReadingSettingsView: View {
                     SettingsDivider()
                     SettingsRow(icon: "arrow.down.left.and.arrow.up.right", tint: Theme.accent(for: "noon"),
                                 title: loc("الصفحة كاملة على الشاشة"),
-                                subtitle: loc("تصغير الخط تلقائيًّا حتى تظهر الصفحة بلا تمرير")) {
+                                subtitle: loc("تصغير الخط تلقائيًّا حتى تظهر الصفحة بدون تمرير")) {
                         Toggle("", isOn: Binding(get: { store.fitPage }, set: { store.fitPage = $0 }))
                             .labelsHidden()
                             .accessibilityLabel(loc("الصفحة كاملة على الشاشة"))
@@ -64,7 +64,7 @@ struct ReadingSettingsView: View {
                 // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة.
                 SettingsRow(icon: "moon.fill", tint: Theme.accent(for: "night"),
                             title: loc("ليلي تلقائيًّا"),
-                            subtitle: loc("بين العشاء والفجر بحساب مواقيتك")) {
+                            subtitle: loc("بين العشاء والفجر حسب مواقيتك")) {
                     Toggle("", isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 }))
                         .labelsHidden()
                         .accessibilityLabel(loc("ليلي تلقائيًّا"))
@@ -81,7 +81,7 @@ struct ReadingSettingsView: View {
                 SettingsDivider()
                 // وضع الحفظ: يخفي بعض الكلمات فيُسمّع القارئ نفسه، والنقر على الآية يكشفها.
                 chipsBlock(icon: "eye.slash.fill", tint: Theme.accent(for: "hifz"), title: loc("وضع الحفظ"),
-                           footnote: loc("المخفيّ يظهر بالنقر على آيته — ومع التكرار الصوتي يصير الحفظ تدريبًا.")) {
+                           footnote: loc("اضغط على الآية لإظهار المخفي منها. ومع التكرار الصوتي يصبح الحفظ أسهل.")) {
                     ForEach(HifzHide.allCases) { h in
                         chip(icon: h.icon, title: h.title, on: store.hifzHide == h) {
                             store.hifzHide = h

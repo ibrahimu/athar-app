@@ -184,7 +184,7 @@ struct PrayerLogView: View {
         .pressable()
         .disabled(!enabled)
         .accessibilityLabel(enabled ? s.title : loc("لم يحن وقتها"))
-        .accessibilityHint(enabled ? loc("انقر لتغيير الحالة") : "")
+        .accessibilityHint(enabled ? loc("اضغط لتغيير الحالة") : "")
     }
 
     /// اليوم لا تُسجَّل صلاة لم يدخل وقتها بعد؛ والأيام الماضية كلها مفتوحة.
@@ -416,7 +416,7 @@ struct PrayerLogView: View {
 
     private var note: some View {
         VStack(alignment: .leading, spacing: 6) {
-            noteLine(loc("السجل عونٌ شخصي على المحاسبة، لا حكم ولا رقيب — وما يُكتب يبقى على جهازك."))
+            noteLine(loc("السجل وسيلة شخصية لمتابعة صلاتك، وما تسجّله يبقى على جهازك."))
             noteLine(loc("تُعدّ الفجر والعشاء كسائر الصلوات، وتسجيل «فائتة» يضيفها إلى الفوائت تلقائيًا."))
         }
         .padding(.horizontal, 6)

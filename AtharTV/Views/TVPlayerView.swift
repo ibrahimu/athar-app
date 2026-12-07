@@ -215,12 +215,12 @@ struct TVPlayerView: View {
                         .foregroundStyle(Theme.inkFaint)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(loc("لا شيء يُسمَع الآن"))
+                    Text(loc("لا يوجد تشغيل الآن"))
                         .font(Theme.display(TVType.hero, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.leading)
                     Text(TVAudio.hasRadio
-                         ? loc("التشغيل يبدأ الإذاعة، والرجوع يعود إلى المجلس لاختيار قارئ.")
+                         ? loc("زرّ التشغيل يبدأ الإذاعة، وزرّ الرجوع يعيدك لاختيار قارئ.")
                          : loc("زرّ التشغيل يكمل التلاوة من حيث توقّفت، وزرّ الرجوع يعيدك لاختيار قارئ."))
                         .font(Theme.display(TVType.body, weight: .regular))
                         .foregroundStyle(Theme.inkSoft)

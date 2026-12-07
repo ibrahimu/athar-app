@@ -48,8 +48,8 @@ private enum FridayForm: String, CaseIterable, Identifiable {
     var isTransparent: Bool { self == .sticker || self == .plaqueSticker }
     var hint: String? {
         switch self {
-        case .sticker:       return loc("نصٌّ بلا خلفية، يُحفظ PNG شفّافًا — ألصقه فوق صورتك في سناب أو إكس.")
-        case .plaqueSticker: return loc("اللوحة بلا خلفية، تُحفظ PNG شفّافًا — ضعها فوق صورتك في سناب أو إكس.")
+        case .sticker:       return loc("نص بدون خلفية يُحفظ بصيغة PNG شفافة. ضعه فوق صورتك في سناب أو إكس.")
+        case .plaqueSticker: return loc("لوحة بدون خلفية تُحفظ بصيغة PNG شفافة. ضعها فوق صورتك في سناب أو إكس.")
         default:             return nil
         }
     }
@@ -203,7 +203,7 @@ struct FridayShareSheet: View {
                 HStack(spacing: 12) {
                     IconChip(icon: "sparkles", tint: Theme.gold, size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(loc("بطاقة من جمعتك"))
+                        Text(loc("شارك بطاقة الجمعة"))
                             .font(Theme.display(18, weight: .bold))
                             .foregroundStyle(Theme.ink)
                         Text(loc("اختر بطاقة وأرسلها كما هي، أو صمّمها بلونك وخطّك."))

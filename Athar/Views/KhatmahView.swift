@@ -40,7 +40,7 @@ struct KhatmahView: View {
             store.refreshKhatmahPlanDayBase()
         }
         // رفض الإذن لا يُترك صامتًا: التذكير يرتدّ موقوفًا ونقول له لماذا، كما في الورد.
-        .alert(loc("الإشعارات موقوفة"), isPresented: $permissionDenied) {
+        .alert(loc("الإشعارات متوقفة"), isPresented: $permissionDenied) {
             Button(loc("فتح الإعدادات")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
@@ -154,7 +154,7 @@ struct KhatmahView: View {
                 Task { await Reminders.rescheduleKhatmah(store: store) }
                 Haptics.done(enabled: store.hapticsEnabled)
             } label: {
-                Text(loc("ابدأ التحدي"))
+                Text(loc("ابدأ الختمة"))
                     .font(Theme.display(17, weight: .semibold))
                     .gradientButton(Theme.gradient(for: "green"), glow: Theme.accent)
             }
@@ -252,7 +252,7 @@ struct KhatmahView: View {
     /// سطر الحلقة الثالث حين يكون للختمة موعد — بقيّةُ الطريق لا ما مضى منه.
     private var planDaysLine: String {
         store.khatmahPlanOverdue
-            ? loc("انقضى موعد ختمك")
+            ? loc("انتهى موعد ختمتك")
             : AtharStore.daysLeftText(store.khatmahPlanDaysLeft)
     }
 
@@ -538,10 +538,10 @@ struct KhatmahView: View {
 
     private var planSubtitle: String {
         guard store.khatmahPlanActive, let target = store.khatmahTargetDate else {
-            return loc("وزّع ما بقي على الأيام حتى تاريخٍ تختاره")
+            return loc("وزّع ما بقي على الأيام حتى تاريخ تختاره")
         }
         return store.khatmahPlanOverdue
-            ? loc("انقضى موعدك — اختر تاريخًا جديدًا")
+            ? loc("انتهى الموعد — اختر تاريخًا جديدًا")
             : loc("تختم يوم %1$@ — %2$@", AtharStore.khatmahDateText(target),
                   AtharStore.daysLeftText(store.khatmahPlanDaysLeft))
     }
@@ -684,11 +684,11 @@ struct KhatmahView: View {
     /// «إنهاء التحدي» يمحو الصفحات المقروءة أيضًا ولا يمكن استرجاعها،
     /// فيُستأذن قبله كما في «تصفير كل الإحصائيات».
     private var cancelButton: some View {
-        Button(loc("إنهاء التحدي")) { confirmEnd = true }
+        Button(loc("إنهاء الختمة")) { confirmEnd = true }
             .font(Theme.display(13))
             .foregroundStyle(Theme.inkFaint)
             .padding(.top, 4)
-            .confirmationDialog(loc("إنهاء التحدي؟"), isPresented: $confirmEnd, titleVisibility: .visible) {
+            .confirmationDialog(loc("إنهاء الختمة؟"), isPresented: $confirmEnd, titleVisibility: .visible) {
                 Button(loc("إنهاء وحذف التقدّم"), role: .destructive) {
                     store.cancelKhatmah()
                     // الموعد وتذكيره يذهبان معها: تنبيهُ ورد لختمةٍ حُذفت نداءٌ في الفراغ.

@@ -331,7 +331,7 @@ struct TafsirSheet: View {
                 .font(Theme.display(15, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
             Text(Tafsir.isAvailable(edition)
-                 ? loc("جرّب الكتاب الآخر أو آيةً مجاورة.")
+                 ? loc("جرّب التفسير الآخر أو آية مجاورة.")
                  : loc("نصوص هذا الكتاب غير مضمّنة في هذه النسخة."))
                 .font(Theme.display(12))
                 .foregroundStyle(Theme.inkFaint)
@@ -382,7 +382,7 @@ private struct TafsirTextCard: View {
                         .font(Theme.display(12, weight: .semibold))
                     Spacer(minLength: 0)
                     if entry.coversRange {
-                        Text(loc("شرحٌ للآيات مجتمعةً"))
+                        Text(loc("شرح للآيات مجتمعة"))
                             .font(Theme.display(11))
                             .foregroundStyle(faint)
                     }

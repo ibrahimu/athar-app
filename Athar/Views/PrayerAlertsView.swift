@@ -13,7 +13,7 @@ struct PrayerAlertsView: View {
             VStack(spacing: 18) {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "info.circle.fill").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
-                    Text(loc("يسري على تنبيه دخول الوقت. «اتّبع العام» يأخذ دقائق التنبيه القبلي من الإعداد العام."))
+                    Text(loc("يُطبَّق على تنبيه دخول الوقت. خيار «حسب الإعداد العام» يأخذ دقائق التنبيه المسبق من الإعداد العام."))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
@@ -37,7 +37,7 @@ struct PrayerAlertsView: View {
         .scrollIndicators(.hidden)
         .modifier(PaperTopEdge())
         .background { AtharBackground() }
-        .confirmationDialog(loc("إعادة الفرائض الخمس إلى الإعداد العام؟"),
+        .confirmationDialog(loc("إعادة الصلوات الخمس إلى الإعداد العام؟"),
                             isPresented: $confirmResetAll, titleVisibility: .visible) {
             Button(loc("إعادة الكل"), role: .destructive) {
                 for p in prayers { store.setPrayerPrefs(AtharStore.PrayerAlertPrefs(), for: p) }
@@ -46,7 +46,7 @@ struct PrayerAlertsView: View {
             }
             Button(loc("cancel"), role: .cancel) {}
         } message: {
-            Text(loc("يُمحى ما خصّصته لكل فريضة من صوتٍ وتنبيهٍ قبليّ، ولا رجوع."))
+            Text(loc("سيُحذف ما خصّصته لكل صلاة من صوت وتنبيه مسبق، ولا يمكن التراجع."))
         }
         .navigationTitle(loc("تخصيص كل صلاة"))
         .navigationBarTitleDisplayMode(.inline)
@@ -74,10 +74,10 @@ struct PrayerAlertsView: View {
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 SettingsDivider()
                 HStack(spacing: 8) {
-                    Text(loc("تنبيه قبلي")).font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
+                    Text(loc("تنبيه مسبق")).font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
                     Spacer()
                     Picker("", selection: Binding(get: { prefs.preMinutes ?? -1 }, set: { v in var n = prefs; n.preMinutes = v < 0 ? nil : v; save(n, p) })) {
-                        Text(loc("اتّبع العام")).tag(-1)
+                        Text(loc("حسب الإعداد العام")).tag(-1)
                         ForEach(preChoices, id: \.self) { m in Text(m == 0 ? loc("بدون") : loc("قبل %1$@ د", m.counterText)).tag(m) }
                     }
                     .pickerStyle(.menu).tint(color)

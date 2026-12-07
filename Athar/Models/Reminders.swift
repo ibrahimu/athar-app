@@ -341,7 +341,7 @@ enum Reminders {
             if let target = store.khatmahTargetDate {
                 content.subtitle = loc("الختم يوم %1$@", AtharStore.khatmahDateText(target))
             }
-            content.body = loc("%1$@ اليوم تبلغ بك ختمتك في موعدها.", AtharStore.pagesText(share))
+            content.body = loc("%1$@ اليوم وتختم في موعدك.", AtharStore.pagesText(share))
             content.sound = .default
 
             var comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
@@ -428,7 +428,7 @@ enum Reminders {
                 if let fajr = times[.fajr] {
                     // بعد الفجر بنصف ساعة: أوّل النهار، وسورةُ الكهف تحتاج مهلةً.
                     moments.append((id: "dawn", at: fajr.addingTimeInterval(1800),
-                                    subtitle: loc("أوّل جمعتك"),
+                                    subtitle: loc("صباح الجمعة"),
                                     body: loc("اقرأ سورة الكهف، وأكثِر من الصلاة على النبي ﷺ.")))
                 }
                 if let dhuhr = times[.dhuhr] {
@@ -440,7 +440,7 @@ enum Reminders {
                     // آخرُ ساعةٍ من النهار — وهي أرجى ساعات الجمعة للدعاء.
                     moments.append((id: "saah", at: maghrib.addingTimeInterval(-3600),
                                     subtitle: loc("آخر ساعة من النهار"),
-                                    body: loc("تحيَّن ساعة الإجابة، وادعُ بما أهمّك.")))
+                                    body: loc("اغتنم ساعة الإجابة، وادعُ بما تحب.")))
                 }
 
                 var any = false
@@ -608,7 +608,7 @@ enum Reminders {
     static func sendTestNotification(store: AtharStore) async -> Bool {
         let content = UNMutableNotificationContent()
         content.title = loc("تنبيه تجربة")
-        content.body = loc("هذه تجربة من أثر — ليست وقت صلاة. وصولها يعني أن التنبيهات تصلك.")
+        content.body = loc("هذا تنبيه تجريبي من أثر وليس وقت صلاة. وصوله يعني أن التنبيهات تعمل.")
         content.sound = store.athanAlerts ? athanSound(store) : .default
         // التجربة تصل كما يصل الأذان نفسه، فيرى صاحبها ما سيراه فعلًا لا نموذجًا منه.
         content.interruptionLevel = store.athanBreaksFocus ? .timeSensitive : .active
@@ -838,7 +838,7 @@ enum IqamahChoice: Int, CaseIterable, Identifiable, SettingsChoice {
         }
     }
     var shortTitle: String { title }
-    var detail: String { self == .off ? loc("لا تنبيه للإقامة") : loc("تنبيه بنغمة النظام بعد الأذان بهذه المدة — اضبطه على عادة مسجدك") }
+    var detail: String { self == .off ? loc("لا تنبيه للإقامة") : loc("تنبيه بنغمة النظام بعد الأذان بهذه المدة. اضبطه حسب مسجدك.") }
     static func from(minutes: Int) -> IqamahChoice { allCases.min { abs($0.rawValue - minutes) < abs($1.rawValue - minutes) } ?? .off }
 }
 
@@ -870,7 +870,7 @@ enum PreAthanChoice: Int, CaseIterable, SettingsChoice {
     var detail: String {
         self == .off
             ? loc("تنبيه دخول الوقت فقط")
-            : loc("تنبيه هادئ بنغمة النظام يسبق الأذان، للوضوء والتهيّؤ")
+            : loc("تنبيه هادئ بنغمة النظام قبل الأذان، لتتوضأ وتستعد")
     }
 
     /// يطابق الدقائق المخزَّنة بأقرب خيار، فلا تنكسر القائمة لو تغيّرت القيمة من خارجها.

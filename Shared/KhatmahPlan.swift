@@ -172,7 +172,7 @@ extension AtharStore {
     /// «بقي يومان» و«بقيت 5 أيام» و«بقي 21 يومًا» — العدد يقود صيغته وفعله.
     static func daysLeftText(_ n: Int) -> String {
         switch n {
-        case ...1:   return loc("بقي اليوم وحده")
+        case ...1:   return loc("بقي اليوم فقط")
         case 2:      return loc("بقي يومان")
         case 3...10: return loc("بقيت %1$@ أيام", n.counterText)
         default:     return loc("بقي %1$@ يومًا", n.counterText)

@@ -66,7 +66,7 @@ struct OnboardingView: View {
                 actions
             }
         }
-        .alert(loc("الإشعارات موقوفة"), isPresented: $denied) {
+        .alert(loc("الإشعارات متوقفة"), isPresented: $denied) {
             Button(loc("فتح الإعدادات")) { openSystemSettings() }
             // «لاحقًا» تُكمل إلى الخطوة التالية لا تُنهي التدفّق: رفض الإشعارات لا يعني رفض الباقي.
             Button(loc("later"), role: .cancel) { advance() }
@@ -202,7 +202,7 @@ struct OnboardingView: View {
                         loc("التلاوة والبث المباشر"), loc("تلاوات لقرّاء مختارين وبثّ مباشر"))
                 SettingsDivider()
                 feature("applewatch", Theme.accent(for: "night"),
-                        loc("الساعة والودجات"), loc("المواقيت والأذكار على معصمك وشاشتك الرئيسية"))
+                        loc("الساعة والويدجت"), loc("المواقيت والأذكار على معصمك وشاشتك الرئيسية"))
             }
         }
     }
@@ -319,7 +319,7 @@ struct OnboardingView: View {
                      loc("لم يُطلب إذن الإشعارات بعد؛ فعّل الأذان لاحقًا من الإعدادات ← الصلاة."))
             } else {
                 hint("bell.slash.fill",
-                     loc("الإشعارات موقوفة؛ اسمح بها من إعدادات الجهاز ليصلك الأذان."),
+                     loc("الإشعارات متوقفة. اسمح بها من إعدادات الجهاز ليصلك الأذان."),
                      action: (loc("فتح الإعدادات"), openSystemSettings))
             }
 
@@ -530,7 +530,7 @@ struct OnboardingView: View {
                 .accessibilityLabel(loc("أيقونة التطبيق"))
 
                 if iconMode == .theme {
-                    Text(loc("تلبس أيقونتك لون الطابع الذي اخترته — وتتبعه كلّما بدّلته."))
+                    Text(loc("تأخذ أيقونة التطبيق اللون الذي اخترته، وتتغيّر معه كلما غيّرته."))
                         .font(Theme.display(11))
                         .foregroundStyle(Theme.inkFaint)
                         .multilineTextAlignment(.center)

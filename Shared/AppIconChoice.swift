@@ -63,7 +63,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 enum AppIconMode: String, CaseIterable, Identifiable {
     case theme, custom
     var id: String { rawValue }
-    var title: String { self == .theme ? loc("تتبع الطابع") : loc("مستقلة") }
+    var title: String { self == .theme ? loc("تتبع لون التطبيق") : loc("مستقلة") }
 }
 
 extension AtharStore {

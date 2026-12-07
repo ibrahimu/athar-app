@@ -212,7 +212,7 @@ struct ProgressWidgetView: View {
         .frame(width: size, height: size)
         // رقمٌ عارٍ في حلقة: لولا هذا لقرأه الصوتُ «7» لا يدري السامعُ سبعةَ ماذا.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("تتابعك"))
+        .accessibilityLabel(loc("أيام متتالية"))
         .accessibilityValue(streakCaption(entry.streak))
     }
 
@@ -278,7 +278,7 @@ struct AtharProgressWidget: Widget {
                 .widgetURL(URL(string: "athar://open/tasbih"))
         }
         .configurationDisplayName("أثري")
-        .description("تتابعك اليومي ومجموع أذكارك، ومسبحةٌ تعدّ من مكانها.")
+        .description("أيامك المتتالية ومجموع أذكارك، مع مسبحة تعدّ من الويدجت مباشرة.")
         .supportedFamilies([
             .systemSmall, .systemMedium,
             .accessoryInline, .accessoryCircular, .accessoryRectangular
@@ -301,7 +301,7 @@ private func streakDays(_ n: Int) -> String {
 /// عنوان التتابع في الودجة الكبيرة، بالصفة موافقةً للعدد.
 private func streakCaption(_ n: Int) -> String {
     switch n {
-    case 0:      return loc("ابدأ تتابعك اليوم")
+    case 0:      return loc("ابدأ سلسلتك اليوم")
     case 1:      return loc("يوم واحد متتابع")
     case 2:      return loc("يومان متتابعان")
     case 3...10: return loc("%1$@ أيام متتابعة", n.counterText)

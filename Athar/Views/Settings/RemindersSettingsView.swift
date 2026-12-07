@@ -59,7 +59,7 @@ struct RemindersSettingsView: View {
         .navigationTitle(loc("التذكيرات"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .alert(loc("الإشعارات موقوفة"), isPresented: $permissionDenied) {
+        .alert(loc("الإشعارات متوقفة"), isPresented: $permissionDenied) {
             Button(loc("فتح الإعدادات")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
@@ -311,7 +311,7 @@ private enum IstighfarInterval: Int, CaseIterable, SettingsChoice {
 
     var shortTitle: String { title }
 
-    var detail: String { loc("من الثامنة صباحًا حتى التاسعة مساءً — بلا إزعاج ليلي") }
+    var detail: String { loc("من الثامنة صباحًا حتى التاسعة مساءً — بدون إزعاج في الليل") }
 
     /// يطابق الساعات المخزَّنة بأقرب خيار، فلا تنكسر القائمة لو تغيّرت القيمة من خارجها.
     static func from(hours: Int) -> IstighfarInterval {

@@ -75,17 +75,17 @@ struct DhikrSessionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onDisappear { stopSound() }
-        .confirmationDialog(loc("إعادة عدّ هذا الباب؟"), isPresented: $confirmReset, titleVisibility: .visible) {
+        .confirmationDialog(loc("إعادة عدّ هذا القسم؟"), isPresented: $confirmReset, titleVisibility: .visible) {
             Button(loc("إعادة العدّ"), role: .destructive) { resetCounts() }
             Button(loc("cancel"), role: .cancel) {}
         } message: {
-            Text(loc("يُصفَّر عدّ اليوم في هذا الباب وحده، ولا يمسّ إحصاءك ولا تتابعك."))
+            Text(loc("يُصفَّر عدّ اليوم في هذا القسم فقط، ولا تتأثر إحصاءاتك ولا أيامك المتتالية."))
         }
         // تلاوة الآيات تُجلب من الشبكة ولا تُنزَّل، فالفشل واردٌ ويُقال بدل أن يُبتلع.
         .alert(loc("تعذّر تشغيل التلاوة"), isPresented: $recitationFailed) {
             Button(loc("حسنًا"), role: .cancel) {}
         } message: {
-            Text(loc("تلاوة الآيات تحتاج اتصالًا بالإنترنت. وعدّ الذكر باقٍ لك بالضغط."))
+            Text(loc("تلاوة الآيات تحتاج اتصالًا بالإنترنت. يمكنك متابعة العدّ بالضغط."))
         }
         .toolbar {
             // قراءة الذكر بصوت الجهاز وعدّه تلقائيًّا — لمن يداه مشغولتان.

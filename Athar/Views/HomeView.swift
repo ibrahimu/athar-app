@@ -346,7 +346,7 @@ struct HomeView: View {
                     NavigationLink { KhatmahView() } label: {
                         HStack(spacing: 10) {
                             IconChip(icon: "books.vertical.fill", tint: color, size: .sm)
-                            Text(store.khatmahActive ? loc("ختمتك جارية — تابع") : loc("ابدأ ختمة رمضان: جزء كل يوم"))
+                            Text(store.khatmahActive ? loc("ختمتك مستمرة — تابع القراءة") : loc("ابدأ ختمة رمضان: جزء كل يوم"))
                                 .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
                             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(color)

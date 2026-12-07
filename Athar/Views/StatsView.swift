@@ -69,7 +69,7 @@ struct StatsView: View {
             tile("book.closed.fill", Theme.gold, stats.pages, loc("صفحة من المصحف"))
             tile("checkmark.circle.fill", Theme.accent(for: "green"), stats.prayersOnTime, loc("صلاة في وقتها"))
             tile("sun.max.fill", Theme.accent(for: "dusk"), stats.kahfFridays, loc("جمعة قرأت فيها الكهف"))
-            tile("flame.fill", Theme.accent(for: "dawn"), stats.bestDayDhikr, loc("أعلى يوم ذكرًا"))
+            tile("flame.fill", Theme.accent(for: "dawn"), stats.bestDayDhikr, loc("أكثر أيامك ذكرًا"))
             tile("calendar", Theme.accent(for: "night"), stats.activeDays, loc("يوم نشط"))
         }
     }

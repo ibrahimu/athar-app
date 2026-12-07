@@ -145,7 +145,7 @@ struct SunanView: View {
             legendItem(filled: true, text: loc("راتبة مؤكّدة"))
             legendItem(filled: false, text: loc("مستحبّة"))
             Spacer()
-            Text(loc("انقر أي رقم لتفصيله")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+            Text(loc("اضغط على أي رقم لعرض تفاصيله")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
         }
         .padding(.horizontal, 4)
     }

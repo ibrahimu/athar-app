@@ -22,9 +22,9 @@ final class TasmiEngine: NSObject, ObservableObject {
 
     func requestAuthorization() async -> Bool {
         let speech = await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) } }
-        guard speech == .authorized else { authorized = false; error = "لم يُسمح بالتعرّف على الكلام — من إعدادات الجهاز ← أثر."; return false }
+        guard speech == .authorized else { authorized = false; error = "التعرّف على الكلام غير مسموح. فعّله من إعدادات الجهاز ← أثر."; return false }
         let mic = await AVAudioApplication.requestRecordPermission()
-        guard mic else { authorized = false; error = "لم يُسمح بالميكروفون."; return false }
+        guard mic else { authorized = false; error = "الميكروفون غير مسموح. فعّله من إعدادات الجهاز ← أثر."; return false }
         authorized = true
         return true
     }

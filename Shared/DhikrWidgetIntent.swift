@@ -15,11 +15,11 @@ enum DhikrSectionChoice: String, AppEnum {
     case auto
     case morning, evening, sleep, waking, prayer, distress, istighfar, salawat, tasbih, daily, travel
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation { "باب الأذكار" }
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "قسم الأذكار" }
 
     static var caseDisplayRepresentations: [DhikrSectionChoice: DisplayRepresentation] = [
         .auto:      DisplayRepresentation(title: "يتبع الوقت",
-                                          subtitle: "ذكر يتبدّل مع مضيّ اليوم من الأبواب كلّها",
+                                          subtitle: "ذكر يتغيّر على مدار اليوم من كل الأقسام",
                                           image: .init(systemName: "clock")),
         .morning:   DisplayRepresentation(title: "أذكار الصباح", image: .init(systemName: "sunrise.fill")),
         .evening:   DisplayRepresentation(title: "أذكار المساء", image: .init(systemName: "moon.stars.fill")),
@@ -44,7 +44,7 @@ enum DhikrSectionChoice: String, AppEnum {
 /// تصل بلا إعداد محفوظ، فتقع على «يتبع الوقت» وتبقى كما عهدها صاحبها.
 struct DhikrWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource { "ذِكر" }
-    static var description: IntentDescription { IntentDescription("اختر باب الأذكار الذي تعرضه الودجة.") }
+    static var description: IntentDescription { IntentDescription("اختر قسم الأذكار الذي يعرضه الويدجت.") }
 
     @Parameter(title: "القسم", default: .auto)
     var section: DhikrSectionChoice

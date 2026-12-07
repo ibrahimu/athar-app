@@ -185,7 +185,7 @@ struct GlobalSearchView: View {
                     .buttonStyle(.plain)
                 }
                 if open, bucket.beyondDepth > 0 {
-                    Text(loc("ومثلها %1$@ — ضيّق كلمة البحث لتصل إليها.", bucket.beyondDepth.counterText))
+                    Text(loc("و%1$@ نتيجة أخرى — اكتب كلمة أدقّ لتصل إليها.", bucket.beyondDepth.counterText))
                         .font(Theme.display(11))
                         .foregroundStyle(Theme.inkFaint)
                         .padding(.horizontal, 8)
@@ -313,11 +313,11 @@ struct GlobalSearchView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 13) {
                     IconChip(icon: "magnifyingglass", tint: Theme.accent(for: "sea"), size: .lg)
-                    Text(loc("بحثٌ واحد يمرّ على كل شيء"))
+                    Text(loc("بحث واحد في كل شيء"))
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
                 }
-                Text(loc("الآيات والأحاديث والأذكار وأسماء الله الحسنى والأحكام وأسماء السور والأقسام. حرفان يكفيان، ولا يضرّك تشكيلٌ ولا صورةُ همزة."))
+                Text(loc("الآيات والأحاديث والأذكار وأسماء الله الحسنى والأحكام وأسماء السور والأقسام. يكفي حرفان، ولا يهمّ التشكيل ولا شكل الهمزة."))
                     .font(Theme.display(13))
                     .foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

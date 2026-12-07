@@ -326,7 +326,7 @@ struct SunnahWidget: Widget {
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.75) }
         }
         .configurationDisplayName("الراتبة القادمة")
-        .description("رواتب الصلاة القادمة قبلها وبعدها — ويتبدّل مع كل صلاة.")
+        .description("رواتب الصلاة القادمة قبلها وبعدها، ويتغيّر مع كل صلاة.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryInline, .accessoryRectangular, .accessoryCircular])
     }
 }

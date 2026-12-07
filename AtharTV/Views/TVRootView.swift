@@ -44,7 +44,7 @@ struct TVThemePicker: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: TVMetric.gridGap), count: 6)
 
     var body: some View {
-        TVScreen(title: loc("اختر لونك"), subtitle: loc("يمكنك تبديله من الإعدادات متى شئت.")) {
+        TVScreen(title: loc("اختر لونك"), subtitle: loc("يمكنك تغييره من الإعدادات في أي وقت.")) {
             LazyVGrid(columns: columns, spacing: TVMetric.gridGap) {
                 ForEach(AppTheme.allCases) { theme in
                     Button {

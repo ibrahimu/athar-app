@@ -253,7 +253,7 @@ struct WatchTasbihPage: View {
                 WKInterfaceDevice.current().play(.retry)
             })
             .accessibilityLabel("عدّ — الحالي \(String(count))")
-            .accessibilityHint("انقر أو أدر التاج الرقمي لتعدّ، وضغطة مطوّلة للتصفير")
+            .accessibilityHint("اضغط أو أدر التاج الرقمي للعدّ، واضغط مطوّلًا للتصفير")
 
             // ولا يُعرض «ذكر آخر» على قائمةٍ لا ثاني فيها — زرٌّ لا ينقل شيئًا.
             if Self.phrases.count > 1 {

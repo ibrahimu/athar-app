@@ -109,7 +109,7 @@ struct NextPrayerComplication: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("الصلاة القادمة")
-        .description("اسم الصلاة القادمة ووقتها والعدّ إليها على واجهة الساعة.")
+        .description("اسم الصلاة القادمة ووقتها والوقت المتبقي لها على واجهة الساعة.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }

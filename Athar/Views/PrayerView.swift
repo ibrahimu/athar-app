@@ -424,7 +424,7 @@ struct PrayerView: View {
             Haptics.tap(enabled: store.hapticsEnabled)
         }
         .accessibilityAddTraits(entered ? .isButton : [])
-        .accessibilityHint(entered ? loc("انقر لمعرفة كم مضى على الأذان") : "")
+        .accessibilityHint(entered ? loc("اضغط لمعرفة كم مضى على الأذان") : "")
         .animation(Motion.smooth, value: isNext)
     }
 
@@ -582,8 +582,8 @@ struct PrayerView: View {
                 HStack(spacing: 10) {
                     IconChip(icon: "airplane", tint: Theme.accent(for: "gold"), size: .sm)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(loc("يبدو أنك في بلدٍ آخر")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                        Text(loc("تغيّرت المنطقة الزمنية. أنحدّث موقعك لتُضبط المواقيت؟")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                        Text(loc("يبدو أنك في بلد آخر")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text(loc("تغيّرت المنطقة الزمنية. هل تريد تحديث موقعك لضبط المواقيت؟")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -696,7 +696,7 @@ struct PrayerView: View {
                 Button { showSecondPicker = true } label: {
                     AtharLinkRow(icon: "globe.asia.australia.fill", tint: Theme.accent(for: "sea"),
                                  title: loc("مدينة أخرى"),
-                                 subtitle: loc("مواقيت بلدٍ ثانٍ لمسافر أو لأهلك — بتوقيته"))
+                                 subtitle: loc("مواقيت مدينة ثانية بتوقيتها، لك في السفر أو لأهلك"))
                 }
                 .pressable()
             }
@@ -926,7 +926,7 @@ struct LocationPickerView: View {
                         if !secondary { deviceLocationCard }
                         // الوعد يطابق ما يفعله الكود: CLGeocoder نداءٌ شبكيّ يحمل الإحداثيات إلى Apple
                         // لاستخراج اسم المدينة وحده — والحساب نفسه على الجهاز.
-                        Text(loc("المواقيت تُحسب على جهازك ولا تُرسل إلى خادم لنا. ولاستخراج اسم مدينتك وحده يُسلَّم الموقع إلى خدمة الخرائط في Apple."))
+                        Text(loc("المواقيت تُحسب على جهازك ولا تُرسل إلى أي خادم. ولمعرفة اسم مدينتك فقط يُرسل الموقع إلى خدمة الخرائط من Apple."))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkFaint)
                             .fixedSize(horizontal: false, vertical: true)

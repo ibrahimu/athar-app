@@ -166,7 +166,7 @@ struct FridayWidget: Widget {
                 .widgetURL(URL(string: "athar://open/friday"))
         }
         .configurationDisplayName("الجمعة")
-        .description("سنن الجمعة وحصيلتُها وساعةُ الإجابة، وكم بقي عليها سائرَ الأسبوع.")
+        .description("سنن الجمعة وما أتممته منها وساعة الإجابة، وكم بقي على الجمعة في باقي الأسبوع.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryInline, .accessoryCircular, .accessoryRectangular])
     }
 }

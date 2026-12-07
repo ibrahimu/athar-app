@@ -186,8 +186,8 @@ struct StoryDesignerView: View {
             .accessibilityLabel(loc("الشكل"))
             if design.isTransparent {
                 Text(design.isSticker
-                     ? loc("نصّ وحده بلا خلفية — يُحفظ PNG شفّافًا، فأضفه ملصقًا فوق صورتك.")
-                     : loc("اللوحة وحدها بلا خلفية — يُحفظ PNG شفّافًا، فضعه فوق صورتك."))
+                     ? loc("نص بدون خلفية يُحفظ بصيغة PNG شفافة. أضفه ملصقًا فوق صورتك.")
+                     : loc("لوحة بدون خلفية تُحفظ بصيغة PNG شفافة. ضعها فوق صورتك."))
                     .font(Theme.display(11))
                     .foregroundStyle(Theme.inkFaint)
                     .frame(maxWidth: .infinity, alignment: .leading)

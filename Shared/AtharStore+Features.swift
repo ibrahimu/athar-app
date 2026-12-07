@@ -273,7 +273,7 @@ enum AyahSoundMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .none:   return "بلا صوت"
+        case .none:   return "بدون صوت"
         case .recite: return "تلاوة الآية"
         case .tafsir: return "قراءة التفسير"
         }
@@ -281,9 +281,9 @@ enum AyahSoundMode: String, CaseIterable, Identifiable {
     var shortTitle: String { title }
     var detail: String {
         switch self {
-        case .none:   return "تفتح ورقة التفسير صامتة، وتشغّل ما تريد بيدك"
+        case .none:   return "يُفتح التفسير بدون صوت، وتشغّل ما تريده بنفسك"
         case .recite: return "تُتلى الآية بصوت القارئ المختار عند فتحها (من الإنترنت)"
-        case .tafsir: return "يُقرأ التفسير بصوت الجهاز العربي — بلا إنترنت"
+        case .tafsir: return "يُقرأ التفسير بصوت الجهاز العربي — بدون إنترنت"
         }
     }
     var icon: String {

@@ -51,7 +51,7 @@ struct WirdView: View {
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         // رفض الإذن لا يُترك صامتًا: التذكير يرتدّ موقوفًا ونقول له لماذا، كما في الإعدادات.
-        .alert(loc("الإشعارات موقوفة"), isPresented: $permissionDenied) {
+        .alert(loc("الإشعارات متوقفة"), isPresented: $permissionDenied) {
             Button(loc("فتح الإعدادات")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)

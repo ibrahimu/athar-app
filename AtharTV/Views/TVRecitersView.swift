@@ -34,7 +34,7 @@ struct TVRecitersView: View {
     private static let aspect: CGFloat = 1.3
 
     var body: some View {
-        TVScreen(title: chosen == nil ? loc("القرّاء") : loc("ماذا نسمع؟"),
+        TVScreen(title: chosen == nil ? loc("القرّاء") : loc("ماذا تريد أن تسمع؟"),
                  subtitle: chosen?.name,
                  onBack: canGoBack ? back : nil,
                  backFocused: focus == .back) {
@@ -109,7 +109,7 @@ struct TVRecitersView: View {
     @ViewBuilder private func what(for reciter: Reciter) -> some View {
         HStack(spacing: TVMetric.gridGap) {
             if let resume = audio.resumable {
-                whatTile("continue", loc("الاستمرار"), Quran.surah(resume)?.name,
+                whatTile("continue", loc("متابعة"), Quran.surah(resume)?.name,
                          "play.circle", 0) { audio.play(surah: resume) }
             }
             whatTile("baqarah", Quran.surah(2)?.name ?? "", loc("أطول سورة"),

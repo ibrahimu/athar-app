@@ -56,7 +56,7 @@ struct PrayerOffsetsView: View {
             }
             Button(loc("cancel"), role: .cancel) {}
         } message: {
-            Text(loc("تُمحى الدقائق التي ضبطتها للفرائض كلّها، ولا رجوع."))
+            Text(loc("ستُحذف الدقائق التي ضبطتها لكل الصلوات، ولا يمكن التراجع."))
         }
         .navigationTitle(loc("ضبط المواقيت"))
         .navigationBarTitleDisplayMode(.inline)

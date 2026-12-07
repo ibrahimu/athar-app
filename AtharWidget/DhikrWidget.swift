@@ -186,7 +186,7 @@ struct DhikrWidget: Widget {
                 .widgetURL(entry.url)
         }
         .configurationDisplayName("ذِكر")
-        .description("ذكر يتجدّد على مدار اليوم — من الأبواب كلّها أو من بابٍ تختاره.")
+        .description("ذكر يتجدّد على مدار اليوم — من كل الأقسام أو من قسم تختاره.")
         .supportedFamilies([
             .systemSmall, .systemMedium, .systemLarge,
             .accessoryInline, .accessoryCircular, .accessoryRectangular

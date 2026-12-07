@@ -76,7 +76,7 @@ struct KhatmahWidgetView: View {
                     Text("ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 } else {
-                    Text("ابدأ تحدي الختم").font(.system(size: 13))
+                    Text("ابدأ ختمتك").font(.system(size: 13))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,7 +128,7 @@ struct KhatmahWidgetView: View {
                             .font(.system(size: 12)).foregroundStyle(entry.moment.tint)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     } else {
-                        Text("ابدأ تحدي الختم وتابع تقدّمك")
+                        Text("ابدأ ختمتك وتابع تقدّمك")
                             .font(.system(size: 12)).foregroundStyle(entry.moment.inkSoft)
                             .lineLimit(2).minimumScaleFactor(0.8)
                     }

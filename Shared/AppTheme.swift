@@ -38,7 +38,7 @@ enum AppTheme: String, CaseIterable, Identifiable, Codable {
     var shortTitle: String { title }
     var detail: String {
         switch self {
-        case .green:    return "الطابع الأصلي — أخضر المصحف"
+        case .green:    return "اللون الأصلي — أخضر المصحف"
         case .sand:     return "دافئ يميل إلى الورق القديم"
         case .sea:      return "أزرق هادئ يريح العين"
         case .rose:     return "وردي خافت ناعم"
@@ -160,7 +160,7 @@ enum BackgroundPattern: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .stars:   return "نجمات ثمانية محفورة على الورق"
         case .plain:   return "ورق صافٍ بلا نقش"
-        case .waves:   return "حلقات أثر القطرة الهادئة"
+        case .waves:   return "حلقات كأثر قطرة ماء"
         case .lattice: return "تعريشة هندسية متشابكة"
         case .dots:    return "نقاط ناعمة منتظمة"
         case .scales:  return "حراشف مقوّسة — زخرفة إسلامية"

@@ -12,7 +12,7 @@ enum CountTapArea: String, CaseIterable, Identifiable {
     var shortTitle: String { title }
     var detail: String {
         self == .screen
-            ? "اضغط أي مكان في الشاشة ليزيد العدّ — أسهل للإبهام"
+            ? "اضغط في أي مكان من الشاشة ليزيد العدّ — أسهل بيد واحدة"
             : "لا يزيد العدّ إلا بالضغط على الدائرة نفسها"
     }
 }

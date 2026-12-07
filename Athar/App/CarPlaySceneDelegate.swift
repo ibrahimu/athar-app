@@ -180,7 +180,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // سورٌ للطريق — وما يسعه السقفُ بعد صفّي المتابعة والإذاعة.
         let picks = CarPlayMenu.favourites.compactMap { Quran.surah($0) }.map { surahItem($0) }
         if !picks.isEmpty {
-            sections.append(CPListSection(items: picks, header: "سورٌ للطريق", sectionIndexTitle: nil))
+            sections.append(CPListSection(items: picks, header: "سور للطريق", sectionIndexTitle: nil))
         }
         return build(sections.map { (header: $0.header ?? "", items: ($0.items as? [CPListItem]) ?? []) })
     }
@@ -232,7 +232,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func surahItem(_ su: Surah) -> CPListItem {
         let has = disk.surahs(Recitation.shared.reciterId).contains(su.id)
         let item = CPListItem(text: "\(su.id.counterText). سورة \(su.name)",
-                              detailText: has ? "محمَّلة — تعمل بلا شبكة" : su.ayahCount.ayahCountText)
+                              detailText: has ? "محمّلة — تعمل بدون إنترنت" : su.ayahCount.ayahCountText)
         item.isPlaying = Recitation.shared.surah == su.id && Recitation.shared.isPlaying
         item.playingIndicatorLocation = .trailing
         item.handler = { [weak self] _, done in
@@ -260,7 +260,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let items = disk.surahs(id).sorted().compactMap { Quran.surah($0) }.map { surahItem($0) }
         guard !items.isEmpty else {
             let empty = CPListItem(text: "لم تنزّل شيئًا بعد",
-                                   detailText: "نزّل سورًا من التطبيق لتسمعها في الطريق بلا شبكة")
+                                   detailText: "نزّل سورًا من التطبيق لتسمعها في الطريق بدون إنترنت")
             empty.handler = { _, done in done() }
             return [CPListSection(items: [empty])]
         }

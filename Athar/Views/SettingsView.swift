@@ -342,7 +342,7 @@ struct SettingsView: View {
                 NavigationLink { DataSettingsView() } label: {
                     SettingsRow(icon: "externaldrive.fill.badge.icloud", tint: Theme.accent(for: "sea"),
                                 title: loc("المزامنة والنسخ والإحصاء"),
-                                subtitle: store.cloudSyncEnabled ? loc("مزامنة iCloud مفعّلة") : loc("تصدير واستيراد، وأرقامك وتصفيرها")) {
+                                subtitle: store.cloudSyncEnabled ? loc("مزامنة iCloud مفعّلة") : loc("التصدير والاستيراد، وإحصاءاتك وتصفيرها")) {
                         chevron
                     }
                 }
@@ -376,7 +376,7 @@ struct SettingsView: View {
                 NavigationLink { SourcesView() } label: {
                     SettingsRow(icon: "checkmark.seal.fill", tint: Theme.accent(for: "green"),
                                 title: loc("المصادر والحقوق"),
-                                subtitle: loc("نصوصٌ موثّقة ومراجَعة — اطّلع على مصدر كل ما في التطبيق")) {
+                                subtitle: loc("نصوص موثّقة ومراجَعة — اطّلع على مصدر كل ما في التطبيق")) {
                         chevron
                     }
                 }
@@ -394,7 +394,7 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 SettingsDivider()
                 ShareLink(item: Self.appStoreURL,
-                          message: Text(loc("تطبيق أثر — أذكار وأوقات الصلاة ومسبحة. مجاني بلا إعلانات، ويعمل بلا إنترنت."))) {
+                          message: Text(loc("تطبيق أثر — أذكار وأوقات الصلاة ومسبحة. مجاني بدون إعلانات، ويعمل بدون إنترنت."))) {
                     // يفتح ورقة المشاركة لا شاشة، والرقاقة تحمل رمز المشاركة أصلًا؛ فلا سهم.
                     SettingsRow(icon: "square.and.arrow.up.fill", tint: Theme.accent,
                                 title: loc("rowShare"), subtitle: loc("مَن دلَّ على خيرٍ فله مثل أجر فاعله"))

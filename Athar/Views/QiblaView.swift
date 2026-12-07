@@ -376,7 +376,7 @@ struct QiblaView: View {
                 Text(loc("أنت عند الكعبة"))
                     .font(Theme.display(22, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                Text(loc("استقبل البيت مباشرة — لا حاجة إلى بوصلة."))
+                Text(loc("استقبل الكعبة مباشرة — لا تحتاج إلى بوصلة."))
                     .font(Theme.display(14))
                     .foregroundStyle(Theme.inkSoft)
                     .multilineTextAlignment(.center)
@@ -421,7 +421,7 @@ struct QiblaView: View {
     private var calibrationNote: some View {
         // الرقم بالأرقام الغربية عمدًا: رسم ٨ العربي حرف عُلويّ (^)، لا ثمانية الحركة المطلوبة.
         note("dot.circle.and.hand.point.up.left.fill",
-             loc("البوصلة تحتاج معايرة — حرّك الجهاز على هيئة الرقم 8 في الهواء، وابتعد عن المعادن والمغانط."),
+             loc("البوصلة تحتاج معايرة — حرّك الجهاز على شكل الرقم 8 في الهواء، وابتعد عن المعادن والمغناطيس."),
              color: Theme.gold)
     }
 
@@ -444,7 +444,7 @@ struct QiblaView: View {
     }
 
     private var accuracyNote: some View {
-        Text(loc("الاتجاه محسوب بالدائرة العظمى إلى الكعبة من موقعك المحدَّد. دقّته تتبع دقّة موقعك ودقّة بوصلة جهازك."))
+        Text(loc("الاتجاه محسوب بالدائرة العظمى إلى الكعبة من موقعك المحدَّد، ودقّته تعتمد على دقّة موقعك وبوصلة جهازك."))
             .font(Theme.display(11))
             .foregroundStyle(Theme.inkFaint)
             .multilineTextAlignment(.center)

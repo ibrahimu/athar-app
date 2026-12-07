@@ -168,7 +168,7 @@ struct RecitationView: View {
                     Text(loc("اختر سورة لتبدأ"))
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
-                    Text(loc("تُشغَّل من الشبكة، أو من تنزيلك فتعمل بلا إنترنت."))
+                    Text(loc("تُشغَّل من الإنترنت، أو من السور التي نزّلتها فتعمل بدون إنترنت."))
                         .font(Theme.display(12))
                         .foregroundStyle(Theme.inkFaint)
                         .multilineTextAlignment(.center)
@@ -366,8 +366,8 @@ struct RecitationView: View {
             HStack(spacing: 9) {
                 ProgressView().controlSize(.small)
                 Text(queueStopped
-                     ? loc("يُكمل ما بدأ: %1$@", surahCountText(pendingHere, genitive: true))
-                     : loc("يجري تنزيل %1$@…", surahCountText(pendingHere, genitive: true)))
+                     ? loc("إكمال التنزيل: %1$@", surahCountText(pendingHere, genitive: true))
+                     : loc("جارٍ تنزيل %1$@…", surahCountText(pendingHere, genitive: true)))
                     .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                 Spacer(minLength: 4)
                 // ما بدأ من المهامّ يُكمل، فالزرّ يقول ذلك ويُعطَّل بعده بدل أن يبقى
@@ -489,7 +489,7 @@ struct RecitationView: View {
             description: Text(!query.isEmpty
                               ? (onlyDownloaded ? loc("لا سورة محمَّلة بهذا الاسم — جرّب «الكل».")
                                  : loc("جرّب اسم سورة أخرى."))
-                              : (onlyDownloaded ? loc("نزّل سورةً لتسمعها بلا إنترنت.")
+                              : (onlyDownloaded ? loc("نزّل سورة لتسمعها بدون إنترنت.")
                                  : loc("جرّب اسم سورة أخرى."))))
             .padding(.top, 30)
     }
@@ -540,7 +540,7 @@ struct RecitationView: View {
         VStack(spacing: 6) {
             Rectangle().fill(Theme.hairline.opacity(0.6))
                 .frame(height: 0.7).padding(.horizontal, 50).padding(.top, 10)
-            Text(loc("التلاوات من MP3Quran.net — متاحة للعموم، برواية حفص عن عاصم."))
+            Text(loc("التلاوات من موقع MP3Quran.net، متاحة للجميع، برواية حفص عن عاصم."))
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)
                 .multilineTextAlignment(.center)
@@ -624,7 +624,7 @@ struct PlayerView: View {
                 }
                 Button(loc("cancel"), role: .cancel) {}
             } message: {
-                Text(loc("تبقى السورة تُتلى بثًّا من الشبكة."))
+                Text(loc("ستبقى السورة متاحة للاستماع عبر الإنترنت."))
             }
         }
         .onReceive(ticker) { tick = $0 }
@@ -770,7 +770,7 @@ struct PlayerView: View {
                 }
                 .accessibilityLabel(loc("إلغاء التنزيل"))
             case .waiting:
-                optionCell(icon: "xmark.circle", label: loc("ينتظر"), on: true) {
+                optionCell(icon: "xmark.circle", label: loc("في الانتظار"), on: true) {
                     audio.cancel(surah: s)
                 }
                 .accessibilityLabel(loc("إلغاء التنزيل"))
@@ -884,7 +884,7 @@ struct PlayerView: View {
         HStack(spacing: 9) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 13)).foregroundStyle(Theme.danger)
-            Text(loc("تعذّر التشغيل. تحقّق من الاتصال، أو نزّل السورة لتعمل بلا إنترنت."))
+            Text(loc("تعذّر التشغيل. تحقّق من الاتصال، أو نزّل السورة لتعمل بدون إنترنت."))
                 .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -910,7 +910,7 @@ struct SleepTimerSheet: View {
                 AtharBackground(tint: Theme.accent, motif: false)
                 ScrollView {
                     VStack(spacing: 12) {
-                        Text(loc("تتوقّف التلاوة وحدها، فتنام على ذِكر."))
+                        Text(loc("تتوقف التلاوة تلقائيًا، فتنام على ذكر الله."))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkFaint)
                             .multilineTextAlignment(.center)
@@ -965,7 +965,7 @@ struct SpeedSheet: View {
             ZStack {
                 AtharBackground(tint: Theme.accent, motif: false)
                 VStack(spacing: 14) {
-                    Text(loc("الإبطاء يعين على الحفظ والترديد."))
+                    Text(loc("السرعة الأبطأ تساعد على الحفظ والترديد."))
                         .font(Theme.display(12))
                         .foregroundStyle(Theme.inkFaint)
                         .padding(.top, 6)
@@ -1023,7 +1023,7 @@ struct ReciterPicker: View {
                                 if i < RecitationLibrary.reciters.count - 1 { SettingsDivider(inset: 46) }
                             }
                         }
-                        Text(loc("التلاوات من موقع MP3Quran.net، متاحة للعموم بلا مقابل، برواية حفص عن عاصم."))
+                        Text(loc("التلاوات من موقع MP3Quran.net، متاحة للجميع مجانًا، برواية حفص عن عاصم."))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkFaint)
                             .multilineTextAlignment(.center)

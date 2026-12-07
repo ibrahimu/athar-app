@@ -46,7 +46,7 @@ struct TasmiView: View {
                     Text(loc("%1$@ · الآية %2$@", Quran.surah(current.surah)?.name ?? "", current.ayah.counterText))
                         .font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
                     Text(refs.count > 1 ? loc("%1$@ من %2$@ آيات", (index + 1).counterText, refs.count.counterText)
-                                        : (engine.onDevice ? loc("التعرّف على الجهاز — بلا إنترنت") : loc("التعرّف عبر خدمة Apple")))
+                                        : (engine.onDevice ? loc("التعرّف على الجهاز — بدون إنترنت") : loc("التعرّف عبر خدمة Apple")))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                 }
                 Spacer()
@@ -138,7 +138,7 @@ struct TasmiView: View {
         return AtharCard(padding: 16, tint: pct >= 90 ? Theme.success : (pct >= 60 ? Theme.gold : Theme.danger)) {
             VStack(spacing: 8) {
                 Text("\(pct.counterText)٪").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
-                Text(pct >= 90 ? loc("ما شاء الله — حفظٌ متقن") : (pct >= 60 ? loc("قريب — راجع ما احمرّ") : loc("أعد الحفظ ثم سمّع مرة أخرى")))
+                Text(pct >= 90 ? loc("ما شاء الله — حفظ متقن") : (pct >= 60 ? loc("قريب — راجع الكلمات الحمراء") : loc("أعد الحفظ ثم سمّع مرة أخرى")))
                     .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(engine.transcript).font(Theme.display(12)).foregroundStyle(Theme.inkFaint).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -156,7 +156,7 @@ struct TasmiView: View {
     }
 
     private var footer: some View {
-        Text(loc("التعرّف على الكلام تقريبي؛ الحكم الأخير لأذنك وأذن معلّمك. لا يُحفظ صوتك ولا يُرسل إلا حين لا يدعم الجهاز التعرّف المحلي."))
+        Text(loc("التعرّف على الكلام تقريبي، والحكم الأخير لك ولمعلّمك. لا يُحفظ صوتك، ولا يُرسل إلا إذا كان جهازك لا يدعم التعرّف المحلي."))
             .font(Theme.display(11)).foregroundStyle(Theme.inkFaint).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
 }

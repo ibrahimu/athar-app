@@ -84,7 +84,7 @@ struct DhikrComplication: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("ذكر")
-        .description("ذكرٌ يتجدّد كل نصف ساعة على واجهة الساعة.")
+        .description("ذكر يتجدّد كل نصف ساعة على واجهة الساعة.")
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }

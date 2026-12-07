@@ -7,7 +7,7 @@ import Foundation
 /// عبر `pendingTab`، لأن الطلب قد يصل قبل أن يُرسم الجذر عند الإقلاع البارد.
 struct StartTasbihIntent: AppIntent {
     static var title: LocalizedStringResource { "ابدأ التسبيح" }
-    static var description: IntentDescription { IntentDescription("يفتح المسبحة لتبدأ عدّك.") }
+    static var description: IntentDescription { IntentDescription("يفتح المسبحة لتبدأ التسبيح.") }
     static var openAppWhenRun: Bool { true }
 
     @MainActor
@@ -76,7 +76,7 @@ struct LogPrayerIntent: AppIntent {
 /// «أين ختمتي»: يجيب «سيري» بلا فتح التطبيق — الجواب من التخزين المحلي وحده.
 struct KhatmahPositionIntent: AppIntent {
     static var title: LocalizedStringResource { "أين ختمتي" }
-    static var description: IntentDescription { IntentDescription("يخبرك أين بلغت في ختمتك: السورة والصفحة والنسبة.") }
+    static var description: IntentDescription { IntentDescription("يخبرك أين وصلت في ختمتك: السورة والصفحة والنسبة.") }
     static var openAppWhenRun: Bool { false }
 
     @MainActor

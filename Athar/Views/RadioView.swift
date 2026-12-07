@@ -196,7 +196,7 @@ struct LiveSleepRow: View {
                 } label: {
                     SettingsRow(icon: "moon.zzz.fill", tint: tint,
                                 title: loc("مؤقّت النوم"),
-                                subtitle: loc("يتوقّف البثّ وحده في الوقت الذي تختاره")) {
+                                subtitle: loc("يتوقف البث تلقائيًا في الوقت الذي تختاره")) {
                         HStack(spacing: 7) {
                             SettingsValue(text: radio.sleep.isOn ? loc("مفعَّل") : loc("مطفأ"))
                             Image(systemName: "chevron.forward")
@@ -265,7 +265,7 @@ struct LiveSleepTimerSheet: View {
                 AtharBackground(tint: Theme.accent, motif: false)
                 ScrollView {
                     VStack(spacing: 12) {
-                        Text(loc("يتوقّف البثّ وحده، فتنام على ذِكر."))
+                        Text(loc("يتوقف البث تلقائيًا، فتنام على ذكر الله."))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkFaint)
                             .multilineTextAlignment(.center)

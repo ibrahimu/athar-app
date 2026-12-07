@@ -95,7 +95,7 @@ struct MadinahPageView: View {
 
     private func ayahLabel(_ ref: AyahRef) -> String {
         let base = loc("%1$@ — الآية %2$@", Quran.text(ref) ?? "", ref.ayah.counterText)
-        return noted.contains(ref) ? loc("%1$@ · لك تدبّر هنا", base) : base
+        return noted.contains(ref) ? loc("%1$@ · لديك تدبّر هنا", base) : base
     }
 
     /// لون شريط الآية: المنقورة أولًا، ثم الجارية في التلاوة، ثم تظليل القارئ.

@@ -301,7 +301,7 @@ struct HifzView: View {
             Text(loc("استرجعها كاملة من حفظك"))
                 .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
         case .revealed:
-            Text(loc("لا بأس — اقرأها مرة أخرى، وستعود عليك قريبًا"))
+            Text(loc("لا بأس — اقرأها مرة أخرى، وسنعيدها عليك قريبًا"))
                 .font(Theme.display(13)).foregroundStyle(stageAccent(.revealed))
         }
     }
@@ -334,7 +334,7 @@ struct HifzView: View {
                         sessionStumbled += 1
                         stage = .revealed
                     } label: {
-                        Label(loc("علقت"), systemImage: "arrow.counterclockwise")
+                        Label(loc("نسيتها"), systemImage: "arrow.counterclockwise")
                             .font(Theme.display(16, weight: .semibold))
                             .softButton(Theme.gold)
                     }
@@ -397,7 +397,7 @@ struct HifzView: View {
                 .font(Theme.display(22, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .appearStagger(1)
-            Text(loc("اختر سورة أو مدى من الآيات، ونلقّنك إياها بالتكرار ثم التلميح ثم الاسترجاع.\nوما تعثّرت فيه يعود عليك حتى يثبت."))
+            Text(loc("اختر سورة أو مجموعة آيات، ونساعدك على حفظها بالتكرار ثم التلميح ثم الاسترجاع.\nوما تتعثّر فيه نعيده عليك حتى يثبت."))
                 .font(Theme.display(14))
                 .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)
@@ -438,7 +438,7 @@ struct HifzView: View {
                 .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
             Text(loc("ثبت %1$@ · تعثّر %2$@", sessionPassed.counterText, sessionStumbled.counterText))
                 .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-            Text(loc("المتعثّر يعود عليك اليوم، وما ثبت يعود بعد أيام."))
+            Text(loc("ما تعثّرت فيه نعيده اليوم، وما ثبت نعيده بعد أيام."))
                 .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
                 .multilineTextAlignment(.center).padding(.horizontal, 40)
             // «تحديث» كان يعيد التحميل فيسقط في شاشة البداية؛ الخروج بزر الرجوع،

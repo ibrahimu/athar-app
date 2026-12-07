@@ -121,7 +121,7 @@ struct FridayView: View {
     /// مزاج اليوم: تهنئةٌ يومَها، وتنبيهٌ لطيف لمن فتحها قبل موعدها.
     private var mood: String {
         switch daysToFriday {
-        case 0:  return progress.isComplete ? loc("تمّت سننُ جمعتك") : loc("جمعة مباركة")
+        case 0:  return progress.isComplete ? loc("أتممت سنن الجمعة") : loc("جمعة مباركة")
         case 1:  return loc("غدًا الجمعة")
         default: return loc("استعدّ لجمعتك")
         }
@@ -149,7 +149,7 @@ struct FridayView: View {
                     if i < FridaySunan.count - 1 { SettingsDivider(inset: 0) }
                 }
             }
-            Text(loc("انقر السنّة لتعليمها، ورمزَ الاقتباس لدليلها"))
+            Text(loc("اضغط على السنّة لتعليمها، وعلى رمز الاقتباس لعرض دليلها"))
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)
                 .padding(.horizontal, 4)
@@ -184,7 +184,7 @@ struct FridayView: View {
                                 .font(Theme.display(16, weight: done ? .semibold : .regular))
                                 .foregroundStyle(Theme.ink)
                                 .multilineTextAlignment(.leading)
-                            Text(ledgerLed && done ? loc("سجّلها لك المصحف") : s.detail)
+                            Text(ledgerLed && done ? loc("سُجّلت تلقائيًا من المصحف") : s.detail)
                                 .font(Theme.display(12))
                                 .foregroundStyle(Theme.inkFaint)
                                 .multilineTextAlignment(.leading)
@@ -202,7 +202,7 @@ struct FridayView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(s.title)
-                .accessibilityValue(done ? loc("أُدّيت") : loc("لم تُؤدَّ"))
+                .accessibilityValue(done ? loc("تمّت") : loc("لم تتم"))
                 .accessibilityHint(ledgerLed ? loc("اضغط مرّتين لفتح السورة") : loc("اضغط مرّتين للتعليم"))
                 .accessibilityAddTraits(done ? .isSelected : [])
 
@@ -278,8 +278,8 @@ struct FridayView: View {
                             Text(kahfRead ? loc("قرأتها اليوم") : loc("لم تُقرأ بعد"))
                                 .font(Theme.display(17, weight: .bold))
                                 .foregroundStyle(Theme.ink)
-                            Text(kahfRead ? loc("تقبّل الله — أُثبتت في إحصائك")
-                                          : loc("افتحها كما تحبّ: صفحةً كالمصحف أو آيةً آية"))
+                            Text(kahfRead ? loc("تقبّل الله — أُضيفت إلى إحصاءاتك")
+                                          : loc("افتحها كما تحب: صفحة كالمصحف أو آية آية"))
                                 .font(Theme.display(12))
                                 .foregroundStyle(Theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -391,7 +391,7 @@ struct FridayView: View {
                             NavigationLink { DhikrSessionView(category: category) } label: {
                                 HStack(spacing: 10) {
                                     IconChip(icon: category.icon, tint: Theme.accent, size: .sm)
-                                    Text(loc("صيغ الصلاة عليه ﷺ بتخريجها"))
+                                    Text(loc("صيغ الصلاة على النبي ﷺ مع تخريجها"))
                                         .font(Theme.display(14, weight: .semibold))
                                         .foregroundStyle(Theme.ink)
                                         .multilineTextAlignment(.leading)
@@ -414,7 +414,7 @@ struct FridayView: View {
                 }
                 Button(loc("cancel"), role: .cancel) {}
             } message: {
-                Text(loc("يُصفَّر عدّ اليوم وحده، ولا يمسّ إحصاءك."))
+                Text(loc("يُصفَّر عدّ اليوم فقط، ولا تتأثر إحصاءاتك."))
             }
         }
     }
@@ -429,7 +429,7 @@ struct FridayView: View {
     }
 
     private var footer: some View {
-        Text(loc("تُطوى علامات هذه الصفحة وتُستأنف مع الجمعة القادمة"))
+        Text(loc("تُمسح علامات هذه الصفحة وتبدأ من جديد في الجمعة القادمة"))
             .font(Theme.display(11))
             .foregroundStyle(Theme.inkFaint)
             .multilineTextAlignment(.center)

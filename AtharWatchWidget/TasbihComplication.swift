@@ -73,7 +73,7 @@ struct TasbihComplication: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("عدّاد المسبحة")
-        .description("ما سُبّح اليوم ونصيبه من هدفه على واجهة الساعة.")
+        .description("تسبيح اليوم ونسبته من الهدف على واجهة الساعة.")
         .supportedFamilies([.accessoryCircular, .accessoryInline])
     }
 }
