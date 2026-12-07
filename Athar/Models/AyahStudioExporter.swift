@@ -106,7 +106,8 @@ enum AyahStudioExporter {
             var waited = 0
             while !input.isReadyForMoreMediaData {
                 if writer.status == .failed || waited > 4000 { throw abort(writer.error ?? Failure.writer) }
-                try await Task.sleep(nanoseconds: 2_000_000)
+                // الإلغاء أثناء الانتظار يمرّ بالتنظيف نفسه: لا ملفَّ ناقصًا يبقى ولا رسالة خطأ.
+                do { try await Task.sleep(nanoseconds: 2_000_000) } catch { throw abort(Failure.cancelled) }
                 waited += 1
             }
             guard let pool = adaptor.pixelBufferPool else { throw abort(Failure.writer) }

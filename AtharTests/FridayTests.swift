@@ -79,6 +79,24 @@ final class FridayTests: XCTestCase {
         XCTAssertFalse(store.ledger(for: thursday).kahf, "تُكتب في دفتر الجمعة لا الخميس")
     }
 
+    func testKahfWindowClosesAtFridayMaghrib() {
+        let store = freshStore()
+        let evening = day(2026, 12, 11, hour: 22)
+        XCTAssertNil(store.kahfFriday(at: evening), "بغروب شمس الجمعة دخل ليل السبت")
+        XCTAssertTrue(store.kahfWindowClosed(at: evening))
+        store.noteKahfReadIfDue(at: evening)
+        XCTAssertFalse(store.isKahfRead(on: evening))
+        XCTAssertFalse(store.kahfWindowClosed(at: friday), "ظهر الجمعة وقتها قائم")
+        XCTAssertFalse(store.kahfWindowClosed(at: thursday))
+        XCTAssertFalse(store.kahfWindowClosed(at: saturday))
+    }
+
+    func testKahfReadEarlierStaysReadAfterMaghrib() {
+        let store = freshStore()
+        store.noteKahfReadIfDue(at: friday)
+        XCTAssertTrue(store.isKahfRead(on: day(2026, 12, 11, hour: 22)), "ما قُرئ في وقته يبقى مقروءًا مساءً")
+    }
+
     func testKahfReadBeforeThursdayMaghribDoesNotCount() {
         let store = freshStore()
         let morning = day(2026, 12, 10, hour: 9)

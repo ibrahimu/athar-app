@@ -462,6 +462,8 @@ struct AyahStudioView: View {
                     share = StoryShareItem(payload: url)
                 } catch AyahStudioExporter.Failure.cancelled {
                     // أُلغي بيد صاحبه — لا رسالة.
+                } catch is CancellationError {
+                    // كذلك.
                 } catch {
                     failed = true
                 }

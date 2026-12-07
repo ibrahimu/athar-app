@@ -26,6 +26,24 @@ final class GivingTests: XCTestCase {
         XCTAssertEqual(cal.component(.weekday, from: day(2026, 1, 3)), 7, "العدّ يبدأ من سبت")
     }
 
+    /// تقويم الجهاز الهجري لا يغيّر الاختيار: كان المرجع «2026/1/3» يُقرأ فيه يومًا آخر
+    /// فيتكرّر بابٌ يومين ويسقط بابٌ من الدورة.
+    func testPickIsTheSameUnderAHijriDeviceCalendar() {
+        var hijri = Calendar(identifier: .islamicUmmAlQura)
+        hijri.timeZone = cal.timeZone
+        var previous: String?
+        for offset in 0..<60 {
+            let date = cal.date(byAdding: .day, value: offset, to: day(2026, 12, 5))!
+            let a = Giving.pick(on: date, calendar: cal)
+            let b = Giving.pick(on: date, calendar: hijri)
+            XCTAssertEqual(a.id, b.id, "اليوم \(offset)")
+            if !Giving.isFriday(date, calendar: hijri), let previous, previous != Giving.general.id {
+                XCTAssertNotEqual(b.id, previous, "لا يتكرّر الباب في يومين متتاليين")
+            }
+            previous = b.id
+        }
+    }
+
     func testFridayIsAlwaysGeneralSadaqah() {
         // 11 ديسمبر 2026 جمعة.
         XCTAssertEqual(cal.component(.weekday, from: day(2026, 12, 11)), 6)

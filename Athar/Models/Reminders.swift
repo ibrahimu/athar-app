@@ -526,6 +526,7 @@ enum Reminders {
         var friday = DateComponents()
         friday.weekday = 6
         friday.hour = GivingReminder.hour
+        friday.minute = 0
         collect(UNNotificationRequest(
             identifier: "\(givingPrefix)friday",
             content: quiet(title: loc("صدقة الجمعة"), body: loc("تصدّق اليوم ولو بالقليل عبر منصة إحسان.")),
@@ -543,11 +544,12 @@ enum Reminders {
             let door = Giving.pick(on: day, calendar: cal)
             let body = door.service.map { loc("اليوم: %1$@، عبر «%2$@» في منصة إحسان.", door.title, $0) }
                 ?? loc("اليوم: %1$@، عبر منصة إحسان.", door.title)
+            var comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+            comps.calendar = cal   // كما في pinned: المكوّنات تُطابَق بتقويم استخراجها
             collect(UNNotificationRequest(
                 identifier: "\(givingPrefix)day.\(offset)",
                 content: quiet(title: loc("اختيار أثر للعطاء"), body: body),
-                trigger: UNCalendarNotificationTrigger(
-                    dateMatching: cal.dateComponents([.year, .month, .day, .hour, .minute], from: at), repeats: false)))
+                trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
             scheduled += 1
         }
     }

@@ -144,20 +144,29 @@ extension AtharStore {
         return cal.date(byAdding: .day, value: daysUntilFriday(date), to: date) ?? date
     }
 
-    /// الجمعة التي تُحتسب لها قراءةُ الكهف الآن: يومُها، أو ليلتُها من مغرب الخميس —
+    /// الجمعة التي تُحتسب لها قراءةُ الكهف الآن: من مغرب الخميس إلى مغرب الجمعة —
     /// فليلة الجمعة تبدأ بغروب شمس الخميس، ومن قرأها فيها لا يُسأل عنها صباحًا كأنه لم
-    /// يقرأ. وفي غير ذلك لا شيء. المغرب بمواقيت صاحبه، وإن تعذّرت فالسادسة مساءً.
+    /// يقرأ؛ وبغروب شمس الجمعة يدخل ليلُ السبت فينتهي وقتها بالقاعدة نفسها. وفي غير
+    /// ذلك لا شيء. المغرب بمواقيت صاحبه، وإن تعذّرت فالسادسة مساءً.
     func kahfFriday(at now: Date = Date()) -> Date? {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = .current
-        switch cal.component(.weekday, from: now) {
-        case 6: return now
-        case 5:
-            let maghrib = prayerTimes(for: now)?[.maghrib]
+        func maghrib() -> Date {
+            prayerTimes(for: now)?[.maghrib]
                 ?? cal.date(bySettingHour: 18, minute: 0, second: 0, of: now) ?? now
-            return now >= maghrib ? cal.date(byAdding: .day, value: 1, to: now) : nil
+        }
+        switch cal.component(.weekday, from: now) {
+        case 6: return now < maghrib() ? now : nil
+        case 5: return now >= maghrib() ? cal.date(byAdding: .day, value: 1, to: now) : nil
         default: return nil
         }
+    }
+
+    /// جمعةٌ غربت شمسُها ولم تُقرأ فيها الكهف: يُقال لصاحبها إن وقتها انتهى، لا «لم تُقرأ بعد».
+    func kahfWindowClosed(at now: Date = Date()) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        return cal.component(.weekday, from: now) == 6 && kahfFriday(at: now) == nil
     }
 
     /// تُكتب القراءة في دفتر يوم الجمعة نفسه ولو كانت في ليلته، فتُعدّ جمعةً واحدة في

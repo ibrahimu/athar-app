@@ -92,10 +92,13 @@ enum Giving {
     /// الواحد، ويُحسب بلا شبكة.
     static func pick(on date: Date = Date(), calendar: Calendar = .current) -> GivingDoor {
         if isFriday(date, calendar: calendar) { return general }
-        // 3 يناير 2026 سبت: أول أسبوعٍ يبدأ منه العدّ.
-        guard let reference = calendar.date(from: DateComponents(year: 2026, month: 1, day: 3)),
-              let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: reference),
-                                                 to: calendar.startOfDay(for: date)).day
+        // 3 يناير 2026 سبت: أول أسبوعٍ يبدأ منه العدّ. والعدّ ميلاديٌّ صراحةً: تقويم الجهاز
+        // قد يكون هجريًّا، فتُقرأ «2026/1/3» فيه يومًا آخر ليس سبتًا ويختلّ الدوران.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        guard let reference = gregorian.date(from: DateComponents(year: 2026, month: 1, day: 3)),
+              let days = gregorian.dateComponents([.day], from: gregorian.startOfDay(for: reference),
+                                                  to: gregorian.startOfDay(for: date)).day
         else { return debt }
         let weeks = Int((Double(days) / 7).rounded(.down))
         let inWeek = days - weeks * 7            // 0 السبت … 5 الخميس، و6 الجمعة خرجت قبل

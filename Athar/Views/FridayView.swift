@@ -23,6 +23,7 @@ struct FridayView: View {
 
     private var progress: FridayProgress { store.fridayProgress }
     private var kahfRead: Bool { store.isKahfRead() }
+    private var kahfClosed: Bool { store.kahfWindowClosed() }
     private var daysToFriday: Int { AtharStore.daysUntilFriday(now) }
 
     var body: some View {
@@ -275,11 +276,13 @@ struct FridayView: View {
                         IconChip(icon: kahfRead ? "checkmark.seal.fill" : "book.closed.fill",
                                  tint: tint, size: .lg)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(kahfRead ? loc("قرأتها لهذه الجمعة") : loc("لم تُقرأ بعد"))
+                            Text(kahfRead ? loc("قرأتها لهذه الجمعة")
+                                 : (kahfClosed ? loc("انتهى وقتها لهذه الجمعة") : loc("لم تُقرأ بعد")))
                                 .font(Theme.display(17, weight: .bold))
                                 .foregroundStyle(Theme.ink)
                             Text(kahfRead ? loc("تقبّل الله — أُضيفت إلى إحصاءاتك")
-                                          : loc("افتحها كما تحب: صفحة كالمصحف أو آية آية"))
+                                 : (kahfClosed ? loc("وقتها من مغرب الخميس إلى مغرب الجمعة. اقرأها متى شئت، وتُحتسب لك في الجمعة القادمة من ليلتها.")
+                                               : loc("افتحها كما تحب: صفحة كالمصحف أو آية آية")))
                                 .font(Theme.display(12))
                                 .foregroundStyle(Theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
