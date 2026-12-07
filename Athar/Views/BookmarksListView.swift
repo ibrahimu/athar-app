@@ -57,6 +57,9 @@ struct BookmarksListView: View {
                                 .opacity(0)
                             AtharCard(padding: 14) { BookmarkRow(ref: ref) }
                         }
+                        // الرابط الخفيّ لا يراه قارئ الشاشة: الصفّ عنصرٌ واحد يُقرأ زرًّا يفتح موضعه.
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets(top: 5, leading: Theme.gutter, bottom: 5, trailing: Theme.gutter))

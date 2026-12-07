@@ -98,8 +98,10 @@ struct TafsirSheet: View {
                 .scrollIndicators(.hidden)
                 .task { resolve() }
                 // لا صوت يتيم بعد إغلاق الورقة. أمّا اللوحة الجانبية فتُبنى من جديد مع كل آية
-                // أو صفحة، فلو أوقفت الصوت لقطعت التلاوة لحظة بدئها؛ والقارئ يوقفه عند الخروج.
-                .onDisappear { if !inline { ayahAudio.stop(); speaker.stop() } }
+                // أو صفحة، فلو أوقفت التلاوة لقطعتها لحظة بدئها؛ والقارئ يوقفها عند الخروج.
+                // وقراءةُ التفسير غيرُ ذلك: هي لآيةِ هذه اللوحة، فإذا تبدّلت الآية أو أُخفيت
+                // اللوحة سكتت — وإلا بقي تفسيرُ آيةٍ يُقرأ تحت آيةٍ أخرى بلا زرٍّ يوقفه.
+                .onDisappear { speaker.stop(); if !inline { ayahAudio.stop() } }
                 .onChange(of: edition) { _, _ in resolve() }
                 .onChange(of: current) { _, _ in
                     resolve()

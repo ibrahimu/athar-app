@@ -38,11 +38,16 @@ extension RamadanPreferences {
     ///   يسبق الحساب أو يتأخر عنه يومًا أو يومين، وما بَعُد فمن رمضانَ مضى.
     /// - ذيلُ الشهر المضبوط باليد: إعلانٌ تأخّر يومًا يجعل آخرَ صيامه أولَ شوّال
     ///   الحسابي وقد انتقل الحساب إلى السنة التالية؛ فيبقى ضبطُه حتى ينقضي شهرُه.
-    func manual(year: Int, computedStart: Date, now: Date = Date()) -> (start: Date?, length: Int?) {
+    /// - `previousStart`: بداية رمضانَ السنة السابقة محسوبةً — مرساةُ من ضبط العدّة وحدها
+    ///   (حُسب تسعةً وعشرين وأُعلن ثلاثين، وهي أشيع صور الاختلاف): بلا مرساةٍ كان ضبطُه
+    ///   يسقط صبيحةَ يومه الثلاثين فتقفز الإمساكية إلى رمضان السنة التالية وهو صائم.
+    func manual(year: Int, computedStart: Date, previousStart: Date? = nil,
+                now: Date = Date()) -> (start: Date?, length: Int?) {
         if let hijriYear {
             if hijriYear == year { return (start, length) }
-            if hijriYear == year - 1, let start,
-               now < start.addingTimeInterval(Double(length ?? 30) * 86400) { return (start, length) }
+            if hijriYear == year - 1, start != nil || length != nil,
+               let anchor = start ?? previousStart,
+               now < anchor.addingTimeInterval(Double(length ?? 30) * 86400) { return (anchor, length) }
             return (nil, nil)
         }
         guard let start, abs(start.timeIntervalSince(computedStart)) <= 3 * 86400 else { return (nil, nil) }
@@ -50,8 +55,8 @@ extension RamadanPreferences {
     }
 
     /// قبل كل ضبطٍ جديد: ما بقي من سنةٍ مضت يُمحى فلا يُنسب إلى هذه، والقائمُ يُوسَم بسنته.
-    mutating func claim(year: Int, computedStart: Date, now: Date = Date()) {
-        let valid = manual(year: year, computedStart: computedStart, now: now)
+    mutating func claim(year: Int, computedStart: Date, previousStart: Date? = nil, now: Date = Date()) {
+        let valid = manual(year: year, computedStart: computedStart, previousStart: previousStart, now: now)
         if valid.start == nil, valid.length == nil {
             start = nil; length = nil; hijriYear = year
         } else if hijriYear == nil {
@@ -72,10 +77,13 @@ enum RamadanCalendar {
         return (parts.year ?? 1448) + ((parts.month ?? 1) > 9 ? 1 : 0)
     }
     static func start(now: Date, zone: TimeZone, offset: Int) -> Date {
+        start(year: year(now: now, zone: zone, offset: offset), zone: zone, offset: offset) ?? now
+    }
+    /// بداية رمضانَ سنةٍ بعينها (ظهرَ يومه الأول بساعة المكان، مُزاحًا بتعديل صاحبه).
+    static func start(year: Int, zone: TimeZone, offset: Int) -> Date? {
         var c = Calendar(identifier: .islamicUmmAlQura)
         c.timeZone = zone
-        let year = year(now: now, zone: zone, offset: offset)
-        let first = c.date(from: DateComponents(year: year, month: 9, day: 1, hour: 12)) ?? now
+        guard let first = c.date(from: DateComponents(year: year, month: 9, day: 1, hour: 12)) else { return nil }
         return c.date(byAdding: .day, value: -offset, to: first) ?? first
     }
     static func dates(start: Date, count: Int, zone: TimeZone) -> [Date] {
@@ -106,25 +114,43 @@ extension AtharStore {
 
     private var ramadanYear: Int { RamadanCalendar.year(now: Date(), zone: placeTimeZone, offset: hijriOffset) }
     private var ramadanComputedStart: Date { RamadanCalendar.start(now: Date(), zone: placeTimeZone, offset: hijriOffset) }
+    private var ramadanPreviousStart: Date? {
+        RamadanCalendar.start(year: ramadanYear - 1, zone: placeTimeZone, offset: hijriOffset)
+    }
 
     /// ضبطُ صاحبه لرمضانَ هذه السنة إن وُجد — مصدرٌ واحد للشاشة ولورقة الضبط.
     var ramadanManual: (start: Date?, length: Int?) {
-        ramadanPreferences.manual(year: ramadanYear, computedStart: ramadanComputedStart)
+        ramadanPreferences.manual(year: ramadanYear, computedStart: ramadanComputedStart,
+                                  previousStart: ramadanPreviousStart)
     }
     var ramadanStart: Date { ramadanManual.start ?? ramadanComputedStart }
+    /// عدّة الشهر «حسب التقويم» تُقاس من يومٍ في وسطه لا من أوله: بدايةٌ أُعلنت قبل
+    /// الحساب بيومٍ تقع في آخر شعبان، فكانت العدّة عدّةَ شعبان لا رمضان.
     var ramadanLength: Int {
-        ramadanManual.length ?? RamadanCalendar.length(start: ramadanStart, zone: placeTimeZone, offset: hijriOffset)
+        ramadanManual.length ?? RamadanCalendar.length(start: ramadanStart.addingTimeInterval(15 * 86400),
+                                                       zone: placeTimeZone, offset: hijriOffset)
+    }
+
+    /// أهذا اليوم من أيام صيام رمضانَ كما ضبطه صاحبه (أو كما حُسب)؟ مصدرٌ واحد لبطاقة
+    /// «اليوم» وللإمساكية: من أُعلن له الشهر ثلاثين لا يسقط عنه عدُّ إمساك يومه الثلاثين،
+    /// ومن أُعلن له تسعةً وعشرين لا يُعدّ له إمساكٌ ليلةَ عيده.
+    func isRamadanDay(_ date: Date) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = placeTimeZone
+        guard let day = cal.dateComponents([.day], from: cal.startOfDay(for: ramadanStart),
+                                           to: cal.startOfDay(for: date)).day else { return false }
+        return (0..<ramadanLength).contains(day)
     }
 
     func setRamadanManual(start: Date) {
         var p = ramadanPreferences
-        p.claim(year: ramadanYear, computedStart: ramadanComputedStart)
+        p.claim(year: ramadanYear, computedStart: ramadanComputedStart, previousStart: ramadanPreviousStart)
         p.start = start
         ramadanPreferences = p
     }
     func setRamadanManual(length: Int?) {
         var p = ramadanPreferences
-        p.claim(year: ramadanYear, computedStart: ramadanComputedStart)
+        p.claim(year: ramadanYear, computedStart: ramadanComputedStart, previousStart: ramadanPreviousStart)
         p.length = length
         ramadanPreferences = p
     }

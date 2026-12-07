@@ -44,10 +44,10 @@ struct RootView: View {
             if !inside, fontKey != store.uiFont { fontKey = store.uiFont }
         }
         // تبديل التبويب مغادرةٌ للإعدادات حيثما كانت (جذرَ تبويبها أو مدفوعةً في مكدّس):
-        // يُطبَّق الخط المؤجَّل، والعلم يتبع التبويب الجديد لا ترتيبَ onAppear معه —
-        // لو سبق ظهورُ الإعدادات هذا المعالجَ لأنزل علمًا رُفع للتوّ.
-        .onChange(of: selection) { _, tab in
-            store.inSettings = tab == .settings
+        // يُنزَل العلم ويُطبَّق الخط المؤجَّل. ولا ضرر إن عاد إليها والعلم نازل: رقاقةُ
+        // الخط ترفعه لحظةَ التبديل.
+        .onChange(of: selection) { _, _ in
+            store.inSettings = false
             if fontKey != store.uiFont { fontKey = store.uiFont }
         }
         // والغطاءان (قسمٌ فتحه «سيري»، ووجهةٌ فتحها رابط أو بحث iOS) ليسا داخل التبويبات،

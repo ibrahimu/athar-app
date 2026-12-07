@@ -52,6 +52,68 @@ final class RamadanManualStartTests: XCTestCase {
         XCTAssertNil(p.manual(year: 1448, computedStart: next, now: lastDay.addingTimeInterval(2 * 86400)).start)
     }
 
+    /// من ضبط العدّة وحدها (حُسب تسعةً وعشرين وأُعلن ثلاثين): يبقى ضبطُه يومَه الثلاثين
+    /// مربوطًا ببداية رمضانه المحسوبة، ثم يسقط؛ ومن لم يضبط شيئًا لا ذيلَ له.
+    func testALengthSetAloneOutlivesTheComputedMonth() throws {
+        let start1448 = try XCTUnwrap(RamadanCalendar.start(year: 1448, zone: zone, offset: 0))
+        XCTAssertEqual(RamadanCalendar.length(start: start1448.addingTimeInterval(15 * 86400), zone: zone, offset: 0), 29)
+        let thirtieth = start1448.addingTimeInterval(29 * 86400)            // أول شوّال الحسابي
+        XCTAssertEqual(RamadanCalendar.year(now: thirtieth, zone: zone, offset: 0), 1449)
+        let next = RamadanCalendar.start(now: thirtieth, zone: zone, offset: 0)
+
+        var p = RamadanPreferences()
+        p.hijriYear = 1448
+        p.length = 30
+        let tail = p.manual(year: 1449, computedStart: next, previousStart: start1448, now: thirtieth)
+        XCTAssertEqual(tail.start, start1448)
+        XCTAssertEqual(tail.length, 30)
+        let after = p.manual(year: 1449, computedStart: next, previousStart: start1448,
+                             now: thirtieth.addingTimeInterval(86400))
+        XCTAssertNil(after.start)
+        XCTAssertNil(after.length)
+
+        var untouched = RamadanPreferences()
+        untouched.hijriYear = 1448
+        let none = untouched.manual(year: 1449, computedStart: next, previousStart: start1448, now: thirtieth)
+        XCTAssertNil(none.start)
+        XCTAssertNil(none.length)
+    }
+
+    /// بدايةٌ أُعلنت قبل الحساب بيوم تقع في آخر شعبان: العدّة «حسب التقويم» عدّةُ رمضان لا شعبان.
+    func testTheCalendarLengthIsRamadansEvenForAnEarlyStart() {
+        let name = "athar.tests.ramadan.length.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = AtharStore(defaults: defaults)
+        let computed = RamadanCalendar.start(now: Date(), zone: store.placeTimeZone, offset: store.hijriOffset)
+        let ramadans = RamadanCalendar.length(start: computed.addingTimeInterval(5 * 86400),
+                                              zone: store.placeTimeZone, offset: store.hijriOffset)
+        XCTAssertEqual(store.ramadanLength, ramadans)
+        store.setRamadanManual(start: computed.addingTimeInterval(-86400))
+        XCTAssertEqual(store.ramadanLength, ramadans)
+    }
+
+    /// «أهذا اليوم من رمضان؟» بضبط صاحبه: بطاقة «اليوم» وعدُّ الإمساك يتبعانه لا الحسابَ وحده.
+    func testRamadanDaysFollowTheManualWindow() {
+        let name = "athar.tests.ramadan.window.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = AtharStore(defaults: defaults)
+        let computed = RamadanCalendar.start(now: Date(), zone: store.placeTimeZone, offset: store.hijriOffset)
+        XCTAssertTrue(store.isRamadanDay(computed))
+        XCTAssertFalse(store.isRamadanDay(computed.addingTimeInterval(-86400)))
+
+        let late = computed.addingTimeInterval(86400)
+        store.setRamadanManual(start: late)
+        store.setRamadanManual(length: 29)
+        XCTAssertFalse(store.isRamadanDay(computed))
+        XCTAssertTrue(store.isRamadanDay(late))
+        XCTAssertTrue(store.isRamadanDay(late.addingTimeInterval(28 * 86400)))
+        XCTAssertFalse(store.isRamadanDay(late.addingTimeInterval(29 * 86400)))      // ليلةُ عيده لا إمساك بعدها
+        store.setRamadanManual(length: 30)
+        XCTAssertTrue(store.isRamadanDay(late.addingTimeInterval(29 * 86400)))       // ومن أُعلن له ثلاثون يصوم الثلاثين
+    }
+
     /// ضبطٌ من نسخةٍ سابقة بلا سنة: القريبُ من البداية المحسوبة يُقبل، والبعيدُ من رمضان مضى.
     func testALegacyStartIsKeptOnlyNearTheComputedStart() {
         let computed1448 = RamadanCalendar.start(now: day(2026, 12, 8), zone: zone, offset: 0)

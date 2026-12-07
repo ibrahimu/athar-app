@@ -47,11 +47,14 @@ struct SettingsView: View {
         .navigationTitle(loc("settings"))
         .navigationBarTitleDisplayMode(.inline)
         // ما دامت الإعدادات (أو صفحةٌ من صفحاتها) معروضةً يُؤجَّل تبديل الخط: تطبيقُه
-        // يعيد بناء التبويب فيطوي مكدّسه. وهذه الشاشة ترفع العلم ولا تُنزله أبدًا:
-        // لا شيء فيها يميّز إغلاقَها من دفع صفحةٍ فرعية فوقها (onDisappear يقع في
-        // الحالين، وisPresented جُرِّب فطُوي المكدّس عند فتح «المظهر»). يُنزله من
-        // يستضيفها حين يعود هو إلى الواجهة — انظر `settingsHost()`.
-        .onAppear { store.inSettings = true }
+        // يعيد بناء التبويب فيطوي مكدّسه. واختفاؤها وحده لا يعني إغلاقها: يقع أيضًا حين
+        // تُدفع فوقها صفحةٌ فرعية (وisPresented جُرِّب فطُوي المكدّس عند فتح «المظهر»).
+        // فيُنزَل العلم حين تختفي ومستضيفُها ظاهر — انظر `settingsHost()` للوجه الآخر.
+        .onAppear { store.settingsOnScreen = true; store.inSettings = true }
+        .onDisappear {
+            store.settingsOnScreen = false
+            if store.settingsHostVisible, store.inSettings { store.inSettings = false }
+        }
     }
 
     /// طبقات ضوئية ناعمة فوق الخلفية: توهّج لوني علوي، بركة ذهبية سفلية،
@@ -148,6 +151,9 @@ struct SettingsView: View {
     private func fontChip(_ font: AppFont) -> some View {
         let on = store.uiFont == font
         return Button {
+            // العلم يُرفع لحظةَ التبديل نفسها: الخط لا يُبدَّل إلا من هنا، فلا يتوقف
+            // التأجيل على ترتيب onAppear مع تبديل تبويبٍ أو إغلاق غطاءٍ سبق فأنزله.
+            store.inSettings = true
             withAnimation(Motion.gentle) { store.uiFont = font }
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
@@ -518,10 +524,16 @@ struct SettingsView: View {
 }
 
 extension View {
-    /// شاشةٌ تُفتح منها «الإعدادات» (اليوم، الأقسام): ظهورها من جديد يعني أن المستخدم
-    /// غادر الإعدادات وكلَّ ما دُفع فوقها — فيُنزَل العلم ويُطبَّق الخط المؤجَّل.
-    /// المستضيف أصدق شاهدٍ على المغادرة: لا يظهر ما دام فوقه شيء من صفحات الإعدادات.
+    /// الشاشة التي تُفتح منها «الإعدادات» («اليوم»). ظهورُها وحده ليس مغادرة: سحبةُ
+    /// الرجوع تُظهرها من أول لمسة ثم قد تُلغى والإعدادات باقية — فلو أُنزل العلم هنا
+    /// لطُبِّق الخط في منتصف السحبة وطُوي المكدّس. فتُسجَّل ظاهرةً فحسب، والعلم يُنزله
+    /// اختفاءُ الإعدادات نفسها وهي ظاهرة (اكتمل الرجوع). والاستثناء: الإعدادات ليست
+    /// على الواجهة أصلًا (قفزةٌ إلى الجذر من صفحةٍ أعمق) فلا اختفاءَ يُنتظر.
     func settingsHost(_ store: AtharStore) -> some View {
-        onAppear { if store.inSettings { store.inSettings = false } }
+        onAppear {
+            store.settingsHostVisible = true
+            if !store.settingsOnScreen, store.inSettings { store.inSettings = false }
+        }
+        .onDisappear { store.settingsHostVisible = false }
     }
 }

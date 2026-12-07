@@ -185,8 +185,11 @@ extension AtharStore {
         ledger(for: Self.fridayDate(day)).kahf
     }
 
-    var fridayProgress: FridayProgress {
-        FridayProgress(done: FridaySunan.all.filter { isFridaySunnahDone($0.id) }.count,
+    var fridayProgress: FridayProgress { fridayProgress(on: Date()) }
+
+    /// حصيلةُ جمعةِ يومٍ بعينه — لمن يعرف «اليوم» بساعة غير ساعة الجهاز (ودجة الجمعة).
+    func fridayProgress(on day: Date) -> FridayProgress {
+        FridayProgress(done: FridaySunan.all.filter { isFridaySunnahDone($0.id, on: day) }.count,
                        total: FridaySunan.count)
     }
 

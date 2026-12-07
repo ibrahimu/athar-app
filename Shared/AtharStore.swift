@@ -23,6 +23,11 @@ final class AtharStore: ObservableObject {
     /// كلّه (RootView يبدّل هويّته) فيطوي مكدّسه ويقذف المستخدم إلى جذره — فيُؤجَّل
     /// التبديل حتى يغادرها. ولا يُحفظ: حالةُ عرضٍ لا تفضيل يُستعاد.
     @Published var inSettings = false
+    /// شاهدان على مغادرة الإعدادات لا يراقبهما أحد: جذرُها على الواجهة (ظهر ولم يختفِ)،
+    /// ومستضيفُها ظاهرٌ أو آخذٌ في الظهور. باجتماعهما يُعرف أنها أُغلقت فعلًا — لا دُفعت
+    /// فوقها صفحة (فالمستضيف غائب)، ولا بدأت سحبةُ رجوعٍ ثم أُلغيت (فهي لم تختفِ).
+    var settingsOnScreen = false
+    var settingsHostVisible = false
 
     static let appGroup = "group.com.ibrahim.athar"
     static let shared = AtharStore()

@@ -146,7 +146,7 @@ struct HomeView: View {
         case .dailyHadith: if let h = HadithLibrary.daily(for: now) { hadithCard(h) }
         case .occasion:    if let next = Occasions.upcoming(from: now, limit: 1).first { occasionCard(next) }
         case .friday:      if Calendar.current.component(.weekday, from: now) == 6 { fridayCard }
-        case .ramadan:     if Occasions.hijriComponents(now).month == 9 { ramadanCard }
+        case .ramadan:     if store.isRamadanDay(now) { ramadanCard }
         case .quickGrid:   quickGrid
         case .sections:    moreSections
         case .sadaqah:     sadaqahCard
@@ -299,9 +299,10 @@ struct HomeView: View {
         // بعد المغرب ينقضي فجرُ اليوم فيسقط العدّ كلّه — وتلك ساعاتُ السحور التي
         // يُسأل فيها «كم بقي على الإمساك». فيُقرأ فجرُ الغد كما تفعل «الصلاة القادمة».
         // وليلةُ العيد لا إمساك بعدها: فجرُ الغد لا يُعدّ إليه إلا والغدُ من رمضان،
-        // وإلا قيل لصاحبه «الإمساك بعد…» صبيحةَ يومٍ يحرم صومه.
+        // وإلا قيل لصاحبه «الإمساك بعد…» صبيحةَ يومٍ يحرم صومه. و«من رمضان» بضبط
+        // صاحبه لا بالحساب وحده: من أُعلن له الشهر ثلاثين يُعدّ له إمساكُ الثلاثين.
         let tomorrowFajr = Calendar.current.date(byAdding: .day, value: 1, to: now)
-            .flatMap { Occasions.hijriComponents($0).month == 9 ? store.prayerTimes(for: $0)?[.fajr] : nil }
+            .flatMap { store.isRamadanDay($0) ? store.prayerTimes(for: $0)?[.fajr] : nil }
         let target: (label: String, date: Date)? = {
             if let f = fajr, f > now { return (loc("الإمساك"), f) }
             if let m = maghrib, m > now { return (loc("الإفطار"), m) }

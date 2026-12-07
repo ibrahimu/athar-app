@@ -11,9 +11,25 @@ final class TafsirSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     /// النطق الجاري: إلغاء السابق يصل بعد بدء الجديد فلا يجوز أن يطفئه.
     private var currentUtterance: AVSpeechUtterance?
 
+    private var audioObserver: NSObjectProtocol?
+
     private override init() {
         super.init()
         synth.delegate = self
+        // صوتٌ واحد في التطبيق: المشغّلات تُسكت بعضها عند البدء ولا تعرف هذا القارئ،
+        // فكانت تلاوةُ الآية تبدأ فوق تفسيرٍ يُقرأ. نسمع إعلانها ونسكت (ونحن لا نعلنه).
+        audioObserver = NotificationCenter.default.addObserver(
+            forName: .atharAudioStarted, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.yield() }
+        }
+    }
+
+    /// صوتٌ آخر للتطبيق بدأ: نسكت ولا نمسّ الجلسة — من بدأ يملكها.
+    private func yield() {
+        guard speaking || synth.isSpeaking else { return }
+        synth.stopSpeaking(at: .immediate)
+        speaking = false
     }
 
     /// أفضل صوت عربي متاح على الجهاز (المحسَّن إن وُجد).
@@ -49,7 +65,8 @@ final class TafsirSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         guard speaking || synth.isSpeaking else { return }
         synth.stopSpeaking(at: .immediate)
         speaking = false
-        if !Recitation.shared.isPlaying {
+        // الجلسة مشتركة: لا تُطفأ تحت تلاوةٍ أو آيةٍ أو بثٍّ ما زال يعمل (كما في didFinish).
+        if !Recitation.shared.isPlaying, !AyahAudio.shared.isPlaying, !RadioPlayer.shared.isPlaying {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }

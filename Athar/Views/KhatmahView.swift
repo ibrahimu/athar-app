@@ -297,6 +297,13 @@ struct KhatmahView: View {
 
     private var wardWindow: (base: Int, upper: Int) {
         let base = planLeadsToday ? store.khatmahPlanDayBasePages : store.khatmahDayBasePages
+        // متقدّمٌ على التحدّي: دخل يومَه وقد جاوز هدفَه. وردُ يومه إذن نصيبُ هذا اليوم
+        // من الجدول وقد قُرئ؛ وكان يُعرض له صفحةُ الغد «وردَ اليوم» مكتملًا بـ«قرأت ١ من ١»
+        // وهو لم يقرأ اليوم شيئًا. (مع الموعد لا يقع: هدفُه أساسُ يومه زائدًا نصيبَه.)
+        if !planLeadsToday, base >= todayTarget, store.khatmahPagesPerDay > 0 {
+            let scheduled = max(0, todayTarget - store.khatmahPagesPerDay)
+            return (scheduled, max(scheduled + 1, todayTarget))
+        }
         return (base, max(base + 1, todayTarget))
     }
 

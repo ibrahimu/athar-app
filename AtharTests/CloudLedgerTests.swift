@@ -212,4 +212,50 @@ final class CloudLedgerTests: XCTestCase {
         a.pull([favorites])
         XCTAssertEqual(favoritesOf(a), ["h1", "h7"])
     }
+
+    /// جهازٌ لم يُزامَن قطّ وفيه ما رُفع قديمًا من جهازٍ آخر: لقاؤه الأول اتحادٌ لا يمحو
+    /// ما بيده، وحضورُه إعادةٌ أحدثُ من ذلك الرفع فتبلغ الجهازَ الآخر.
+    func testFirstSyncKeepsWhatTheDeviceHasOverAnOldCloudRemoval() {
+        let cloud = Cloud()
+        let a = Device(cloud: cloud)
+        a.defaults.set(["h1", "h2"], forKey: favorites)
+        a.push()
+        a.defaults.set(["h1"], forKey: favorites)
+        a.push()
+        XCTAssertEqual(favoritesOf(a), ["h1"])
+
+        let suite = "athar.tests.ledger.fresh.\(UUID().uuidString)"
+        let fresh = UserDefaults(suiteName: suite)!
+        defer { fresh.removePersistentDomain(forName: suite) }
+        fresh.set(["h2", "h7"], forKey: favorites)
+        let sync = CloudKV(kv: cloud, notifications: NotificationCenter())
+        sync.start(defaults: fresh) {}
+        defer { sync.stop() }
+        XCTAssertEqual(Set(fresh.stringArray(forKey: favorites) ?? []), ["h1", "h2", "h7"])
+        sync.push(from: fresh)
+        a.pull([favorites])
+        XCTAssertEqual(favoritesOf(a), ["h1", "h2", "h7"])
+    }
+
+    /// رفعٌ في الجلسة لم يُدفع بعد، ثم استيرادُ نسخةٍ ليس فيها المرفوع: لا تعيده السحابة.
+    /// وما حملته النسخةُ ممّا رُفع يعود ويبقى.
+    func testAnUnpushedRemovalSurvivesAnImportThatLacksIt() throws {
+        let cloud = Cloud()
+        let a = Device(cloud: cloud)
+        a.defaults.set(["h1", "h2", "h3"], forKey: favorites)
+        a.push()
+        a.defaults.set(["h1"], forKey: favorites)                 // رفع h2 و h3 ولم يدفع
+
+        let from = "athar.tests.ledger.backup.\(UUID().uuidString)"
+        let backup = UserDefaults(suiteName: from)!
+        defer { backup.removePersistentDomain(forName: from) }
+        backup.set(["h1", "h3", "h9"], forKey: favorites)         // النسخة: فيها h3 وليس فيها h2
+        let url = try DataExport.export(from: backup, suite: from)
+        DataExport.apply(try DataExport.inspect(url), into: a.defaults)
+
+        a.pull([favorites])
+        XCTAssertEqual(favoritesOf(a), ["h1", "h3", "h9"])
+        a.push()
+        XCTAssertEqual(Set(cloud.values[favorites] as? [String] ?? []), ["h1", "h3", "h9"])
+    }
 }

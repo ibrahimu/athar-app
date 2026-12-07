@@ -62,7 +62,11 @@ struct FridayProvider: TimelineProvider {
         let friday = AtharStore.isFriday(now, calendar: calendar)
         let times = store.prayerTimes(for: now)
         let maghrib = friday ? times?[.maghrib] : nil
-        let progress = store.fridayProgress
+        // الدفتر يُكتب بساعة الجهاز، و«الجمعة» هنا بساعة المكان: إن افترقتا (جهازٌ سبق
+        // إلى السبت والمكانُ ما زال في جمعته) قُرئت حصيلةُ الجمعة القادمة صفرًا تحت
+        // «جمعة مباركة». فتُقرأ بظهيرة جمعة المكان: لحظةٌ تقع في الجمعة نفسها عند الجهاز.
+        let progressDay = friday ? (calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now) ?? now) : now
+        let progress = store.fridayProgress(on: progressDay)
         return FridayEntry(date: now,
                            isFriday: friday,
                            daysAway: AtharStore.daysUntilFriday(now, calendar: calendar),

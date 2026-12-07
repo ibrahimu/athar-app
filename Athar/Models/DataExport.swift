@@ -127,6 +127,7 @@ enum DataExport {
         var notes = NoteArchive.load(defaults)
         notes.merge(NoteArchive.decode(preview.values[NoteArchive.key] as? Data))
         notes.importLegacy(preview.values[NoteArchive.legacyKey] as? Data)
+        noteUnpushedChanges(in: defaults)
         for (key, value) in preview.values where key != NoteArchive.key && key != NoteArchive.legacyKey {
             defaults.set(value, forKey: key)
         }
@@ -154,6 +155,25 @@ enum DataExport {
             defaults.removeObject(forKey: "athar.cityId")
             defaults.removeObject(forKey: "athar.placeTimeZone")
             defaults.set(true, forKey: "athar.usesDeviceLocation")
+        }
+    }
+
+    /// ما رفعه صاحبه في هذه الجلسة ولم يُدفع بعد لا يُعرف إلا بفرق الحاضر عن لقطة آخر
+    /// مزامنة — واللقطةُ تُزال بعد الاستيراد. فيُقيَّد الفرقُ في السجلّين قبل أن تُكتب
+    /// النسخة، وإلا أعادت السحابةُ المرفوعَ في أول سحب. وما حملته النسخةُ منه يُعيده
+    /// `settleSync` بشاهدٍ أحدث.
+    private static func noteUnpushedChanges(in defaults: UserDefaults) {
+        let now = Date().timeIntervalSince1970
+        for key in CloudKV.unionKeys {
+            guard let snapshot = defaults.object(forKey: CloudKV.snapshotKey(key)) else { continue }
+            let removedKey = RemovalLedger.key(for: key), readdedKey = RemovalLedger.readdedKey(for: key)
+            let hadRemoved = RemovalLedger.decode(defaults.object(forKey: removedKey))
+            let hadReadded = RemovalLedger.decode(defaults.object(forKey: readdedKey))
+            var removed = hadRemoved, readded = hadReadded
+            RemovalLedger.note(before: CloudKV.ids(key, snapshot), now: CloudKV.ids(key, defaults.object(forKey: key)),
+                               removed: &removed, readded: &readded, at: now)
+            if removed != hadRemoved, let data = RemovalLedger.encode(removed) { defaults.set(data, forKey: removedKey) }
+            if readded != hadReadded, let data = RemovalLedger.encode(readded) { defaults.set(data, forKey: readdedKey) }
         }
     }
 

@@ -294,15 +294,17 @@ final class CloudKV {
 
     /// يضمّ سجلَّي المفتاح (الرفع والإعادة) بما في السحابة، ويقيّد فيهما ما تبدّل محليًّا
     /// منذ لقطة آخر مزامنة، ويحفظهما — وفي السحابة أيضًا إن طُلب — ويردّ المرفوعَ فعلًا.
-    /// وبلا لقطةٍ لا يُعرف ما تبدّل: أوّلُ مزامنة، وما بعد استيراد نسخة، اتحادٌ خالص.
+    /// وبلا لقطةٍ لا يُعرف ما تبدّل: أوّلُ مزامنة، وما بعد استيراد نسخة، اتحادٌ خالص —
+    /// فالحاضرُ في الجهاز حاضرٌ بيد صاحبه، وما كان له منه شاهدُ رفعٍ قديمٌ في السحابة
+    /// يُقيَّد مُعادًا؛ وإلا طرحه اللقاءُ الأول وهو لم يرفعه من هذا الجهاز قطّ.
     private func noteLocalChanges(_ key: String, in defaults: UserDefaults, upload: Bool) -> Set<String> {
         let removedKey = RemovalLedger.key(for: key), readdedKey = RemovalLedger.readdedKey(for: key)
         var removed = RemovalLedger.merged(defaults.object(forKey: removedKey), kv.object(forKey: removedKey))
         var readded = RemovalLedger.merged(defaults.object(forKey: readdedKey), kv.object(forKey: readdedKey))
-        if let snapshot = defaults.object(forKey: Self.snapshotKey(key)) {
-            RemovalLedger.note(before: Self.ids(key, snapshot), now: Self.ids(key, defaults.object(forKey: key)),
-                               removed: &removed, readded: &readded, at: Date().timeIntervalSince1970)
-        }
+        let snapshot = defaults.object(forKey: Self.snapshotKey(key))
+        RemovalLedger.note(before: snapshot.map { Self.ids(key, $0) } ?? [],
+                           now: Self.ids(key, defaults.object(forKey: key)),
+                           removed: &removed, readded: &readded, at: Date().timeIntervalSince1970)
         for (ledgerKey, ledger) in [(removedKey, removed), (readdedKey, readded)] {
             // سجلٌّ فارغ لم يكن له مفتاحٌ لا يُنشأ له مفتاح.
             if ledger.isEmpty, defaults.object(forKey: ledgerKey) == nil, kv.object(forKey: ledgerKey) == nil { continue }
