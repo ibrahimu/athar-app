@@ -3,10 +3,15 @@ import Foundation
 /// التبويبات المتاحة في الشريط السفلي. المستخدم يختار أيّها يظهر وبأي ترتيب،
 /// وكل قسم في التطبيق تبويبٌ محتمل — فمن أراد «الختمة» أو «الحديث» أسفل الشاشة وضعه.
 enum AppTab: String, CaseIterable, Identifiable, Codable {
-    // «live» و«radio» بعد «prayer» مباشرة، و«phrases» بعد «hadith»: ترتيب الحالات هو ترتيب
-    // البلاطات داخل مجموعات شاشة «الأقسام»، لا ترتيب إضافتها للتطبيق.
-    case home, mushaf, adhkar, prayer, live, radio, tasbih, hajj, qibla, hifz, recitation,
-         khatmah, wird, hadith, phrases, names, ahkam, prayerLog, calendar, zakat, giving, wallet, sunan, friday, ramadan, settings
+    // ترتيب الحالات هو ترتيب البلاطات داخل كل عائلة في شاشة «الأقسام» (ومنه قائمة
+    // المخفيّ في محرّر الشريط)، لا ترتيب إضافتها للتطبيق: الحالات مصفوفةٌ عائلةً عائلة
+    // كما في `group`، وفي كل عائلة الأكثرُ طلبًا أولًا — المصحف قبل الحفظ، والصلاة قبل البثّ.
+    // القيم الخام هي المحفوظة عند المستخدم، فالترتيب يتبدّل ولا يتبدّل اسمٌ منها.
+    case home,
+         mushaf, khatmah, wird, recitation, radio, hifz,
+         prayer, qibla, prayerLog, sunan, friday, ramadan, hajj, live,
+         adhkar, tasbih, names, hadith, ahkam, phrases,
+         calendar, zakat, giving, wallet, settings
 
     var id: String { rawValue }
 
@@ -26,8 +31,9 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
 
     var group: Group {
         switch self {
-        case .mushaf, .recitation, .khatmah, .wird, .hifz: return .quran
-        case .prayer, .live, .radio, .qibla, .prayerLog, .hajj, .sunan, .friday, .ramadan: return .worship
+        // «إذاعة القرآن» مع القرآن: هي تلاوةٌ متّصلة، لا بثٌّ من الحرمين كـ«البث المباشر».
+        case .mushaf, .recitation, .khatmah, .wird, .hifz, .radio: return .quran
+        case .prayer, .live, .qibla, .prayerLog, .hajj, .sunan, .friday, .ramadan: return .worship
         case .adhkar, .tasbih, .hadith, .phrases, .names, .ahkam:       return .knowledge
         case .calendar, .zakat, .giving, .wallet, .home, .settings:  return .tools
         }
@@ -88,7 +94,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .zakat:      return "banknote.fill"
         case .giving:     return "heart.fill"
         case .wallet:     return "wallet.pass.fill"
-        case .sunan:      return "rays"
+        case .sunan:      return "repeat.circle.fill"   // تتكرّر مع كل صلاة — و«rays» كانت شمسَ الجمعة نفسها
         case .friday:     return "sun.max.fill"
         case .ramadan:    return "moon.stars.fill"
         case .settings:   return "gearshape.fill"
@@ -170,6 +176,21 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
 
     static let defaultOrder: [AppTab] = [.home, .mushaf, .adhkar, .prayer, .tasbih]
     static let maxVisible = 5
+
+    /// أولويّة «أقسام أخرى» في «اليوم»: ما يُقترح على من لم يجده في الشريط — لا ترتيب
+    /// الحالات، وإلا رأى الجديدُ «البث المباشر» و«الحج» قبل القبلة والختمة. الأقسام
+    /// كلّها فيها مرّةً واحدة، فمن أخرج من الشريط قسمًا وجده هنا ولم يضِع عنه.
+    static let suggested: [AppTab] = [.mushaf, .prayer, .adhkar, .tasbih,
+                                      .qibla, .khatmah, .hadith, .prayerLog, .wird, .hifz, .names, .calendar,
+                                      .recitation, .sunan, .friday, .giving, .zakat, .ahkam, .phrases, .wallet,
+                                      .hajj, .ramadan, .radio, .live]
+
+    /// بلاطات «أقسام أخرى»: أوّل ما في `suggested` ممّا ليس في الشريط ولا له بطاقةٌ
+    /// ظاهرة في «اليوم» الآن — فلا تُعرض الإذاعة مرّتين، بطاقةً وبلاطةً تحتها.
+    static func moreSections(visibleTabs: [AppTab], shownCards: [HomeCard], limit: Int = 4) -> [AppTab] {
+        let covered = Set(shownCards.compactMap(\.section))
+        return Array(suggested.filter { !visibleTabs.contains($0) && !covered.contains($0) }.prefix(limit))
+    }
 }
 
 // MARK: - بطاقات شاشة «اليوم»
@@ -186,14 +207,15 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
         case .prayer:      return loc("الصلاة القادمة")
         case .radio:       return loc("إذاعة القرآن")
         case .continueReading: return loc("تابع القراءة")
-        case .stats:       return loc("إحصاءاتي")
-        case .suggestion:  return loc("وقتها الآن")
+        case .stats:       return loc("إحصاءاتك")
+        // في المحرّر وحده يُقرأ العنوان بلا البطاقة، فيُذكر فيه أنها أذكار.
+        case .suggestion:  return loc("أذكار الوقت (وقتها الآن)")
         case .dailyDhikr:  return loc("ذكر اليوم")
         case .dailyHadith: return loc("حديث اليوم")
         case .occasion:    return loc("المناسبة القادمة")
         case .friday:      return loc("الجمعة (تظهر يوم الجمعة)")
         case .ramadan:     return loc("رمضان (يظهر في الشهر)")
-        case .quickGrid:   return loc("ابدأ الآن")
+        case .quickGrid:   return loc("أبواب الأذكار (ابدأ الآن)")
         case .sections:    return loc("أقسام أخرى")
         case .sadaqah:     return loc("العطاء")
         }
@@ -217,11 +239,41 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    // «الإذاعة» بعد الصلاة مباشرة: زرّ تشغيل في متناول اليد من أول الشاشة.
+    /// القسم الذي تمثّله البطاقة — فإن ظهرت لم يُقترح قسمُها ثانيةً في «أقسام أخرى».
+    var section: AppTab? {
+        switch self {
+        case .prayer:    return .prayer
+        case .radio:     return .radio
+        case .sadaqah:   return .giving
+        case .friday:    return .friday
+        case .ramadan:   return .ramadan
+        case .quickGrid: return .adhkar
+        default:         return nil
+        }
+    }
+
+    // «الإذاعة» بعد الصلاة مباشرة: زرّ تشغيل في متناول اليد من أول الشاشة، وهي ما
+    // يُفتح له التطبيقُ كثيرًا فلا تُزاح عن موضعها لأجل غيرها.
     // و«تابع القراءة» بعد بطاقتَي الموسم: من فتح التطبيق وله موضعٌ وقف عنده أمسِ
     // فحاجته إليه قبل أرقامه، ولا تظهر البطاقة أصلًا لمن لم يقرأ بعد.
-    static let defaultOrder: [HomeCard] = [.prayer, .radio, .ramadan, .friday, .continueReading, .stats, .suggestion,
-                                           .sadaqah, .dailyDhikr, .dailyHadith, .occasion, .quickGrid, .sections]
+    // ثم أذكارُ الوقت وأبوابها: هي ما يُفتح له التطبيق أكثرَ شيء، فتسبق الإحصاءات
+    // والمناسبة — الأرقامُ تُطالَع، والذكرُ يُعمَل.
+    static let defaultOrder: [HomeCard] = [.prayer, .radio, .ramadan, .friday, .continueReading, .suggestion, .quickGrid,
+                                           .sadaqah, .dailyDhikr, .dailyHadith, .stats, .occasion, .sections]
+
+    /// ترتيبُ صاحبه كما خزّنه، وكلُّ بطاقةٍ لم يعرفها مخزونُه (أُضيفت بعده) ولم يُخفها
+    /// صراحةً تُدرج بعد أقرب سابقاتها في الترتيب الافتراضي — لا في الذيل بعد «أقسام
+    /// أخرى»، ولا تُسقط بطاقة أبدًا.
+    static func merged(stored: [HomeCard], hidden: Set<String>) -> [HomeCard] {
+        var result: [HomeCard] = []
+        for card in stored where !result.contains(card) { result.append(card) }
+        for (i, card) in defaultOrder.enumerated() where !result.contains(card) && !hidden.contains(card.rawValue) {
+            let anchor = defaultOrder[..<i].last { result.contains($0) }
+            let at = anchor.flatMap { result.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+            result.insert(card, at: at)
+        }
+        return result
+    }
 }
 
 extension AtharStore {
@@ -266,11 +318,7 @@ extension AtharStore {
             guard let raw = defaults.stringArray(forKey: TKey.homeCards) else { return HomeCard.defaultOrder }
             let known = raw.compactMap(HomeCard.init(rawValue:))
             let hidden = Set(defaults.stringArray(forKey: TKey.homeCards + ".hidden") ?? [])
-            var result = known
-            for card in HomeCard.defaultOrder where !result.contains(card) && !hidden.contains(card.rawValue) {
-                result.append(card)
-            }
-            return result
+            return HomeCard.merged(stored: known, hidden: hidden)
         }
         set {
             defaults.set(newValue.map(\.rawValue), forKey: TKey.homeCards)

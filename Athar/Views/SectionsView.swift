@@ -35,7 +35,8 @@ struct SectionsView: View {
                     }
 
                     VStack(spacing: 10) {
-                        NavigationLink { AppearanceView() } label: {
+                        // تُفتح على محرّر الشريط نفسه، لا على أوّل «المظهر» وهو في ثامن مجموعاته.
+                        NavigationLink { AppearanceView(focus: .tabBar) } label: {
                             AtharLinkRow(icon: "square.grid.2x2",
                                          title: loc("ترتيب الشريط السفلي"),
                                          subtitle: loc("اختر الأقسام الخمسة التي تظهر أسفل الشاشة. أي قسم هنا يمكن إضافته إلى الشريط"))

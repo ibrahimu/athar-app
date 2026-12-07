@@ -241,7 +241,9 @@ struct HomeView: View {
                     IconChip(icon: o.icon, tint: color, size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(o.title).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
-                        Text("\(when) · \(o.day.counterText) \(o.isMonthly ? loc("من كل شهر") : Occasions.monthName(o.month))")
+                        // `verbatim`: الاستيفاء في نصٍّ حرفيّ يصير مفتاح ترجمة تعزل SwiftUI قيمَه،
+                        // فينقلب السطر يسارًا ويتبدّل ترتيب مقاطعه.
+                        Text(verbatim: "\(when) · \(o.day.counterText) \(o.isMonthly ? loc("من كل شهر") : Occasions.monthName(o.month))")
                             .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                     }
                     Spacer(minLength: 6)
@@ -669,8 +671,9 @@ struct HomeView: View {
     /// الأقسام التي لا يسعها الشريط السفلي (خمسة فقط) — تبقى في متناول اليد هنا.
     @ViewBuilder
     private var moreSections: some View {
-        // أربع بلاطات فقط — الأقسام صارت سبعة عشر، وتمامها في شاشة «الأقسام» من الرأس.
-        let off = Array(AppTab.sections.filter { !store.visibleTabs.contains($0) }.prefix(4))
+        // أربع بلاطات فقط — وتمام الأقسام في شاشة «الأقسام» من الرأس. تُختار بأولويّة
+        // `AppTab.suggested`، ويُترك منها ما له بطاقةٌ ظاهرة هنا الآن.
+        let off = AppTab.moreSections(visibleTabs: store.visibleTabs, shownCards: shownCards)
         if !off.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 NavigationLink { SectionsView(onOpenTab: onOpenTab) } label: {
@@ -689,6 +692,18 @@ struct HomeView: View {
                     }
                 }
                 .id(themeKey)    // الشبكة الكسولة تخبّئ بلاطاتها؛ المفتاح يعيد بناءها مع الثيم
+            }
+        }
+    }
+
+    /// البطاقات المرسومة فعلًا الآن: الجمعة ورمضان في المخزون طوال السنة، ولا تظهران
+    /// إلا في يومهما — فلا يُترك قسمُهما من «أقسام أخرى» في غير أوانهما.
+    private var shownCards: [HomeCard] {
+        store.homeCards.filter { card in
+            switch card {
+            case .friday:  return Calendar.current.component(.weekday, from: now) == 6
+            case .ramadan: return store.isRamadanDay(now)
+            default:       return true
             }
         }
     }

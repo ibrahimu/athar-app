@@ -12,8 +12,8 @@ struct AppearanceView: View {
     @State private var appIcon: AppIconChoice = .original
     @State private var iconFailed = false
 
-    /// ما تُفتح عليه الشاشة: «الأقسام» تفتحها على بطاقات اليوم مباشرة.
-    enum Focus { case none, homeCards }
+    /// ما تُفتح عليه الشاشة: «الأقسام» تفتحها على بطاقات اليوم أو على الشريط السفلي مباشرة.
+    enum Focus { case none, homeCards, tabBar }
     var focus: Focus = .none
 
     var body: some View {
@@ -23,16 +23,21 @@ struct AppearanceView: View {
                 if !AppConfig.arabicOnly { languagePicker }
                 if focus == .homeCards {
                     homeCards.id("homeCards")
-                    tabBar
+                    tabBar.id("tabBar")
+                } else if focus == .tabBar {
+                    tabBar.id("tabBar")
+                    homeCards.id("homeCards")
                 } else {
+                    // ما يُرى داخل التطبيق أولًا (الإضاءة واللون والخلفية ورموز الأقسام)،
+                    // ثم ما يُرى خارجه (أيقونته والويدجت)، ثم ترتيب الشريط والبطاقات.
                     lightingPicker
                     themes
                     fridayDress
+                    backgroundPicker
+                    iconStylePicker
                     appIconPicker
                     widgetPalettePicker
-                    iconStylePicker
-                    backgroundPicker
-                    tabBar
+                    tabBar.id("tabBar")
                     homeCards.id("homeCards")
                 }
             }
@@ -48,12 +53,14 @@ struct AppearanceView: View {
         .background { AtharBackground() }
         .onAppear {
             if focus == .homeCards { proxy.scrollTo("homeCards", anchor: .top) }
+            if focus == .tabBar { proxy.scrollTo("tabBar", anchor: .top) }
             // لا نخزّن الأيقونة عندنا: نسأل النظام عنها كلّما فُتحت الشاشة، فلو
             // بدّلها المستخدم من موضع آخر وجد الطوق على ما يراه لا على ما نذكره.
             appIcon = AppIconManager.current
         }
         }
-        .navigationTitle(focus == .homeCards ? loc("شاشة اليوم") : loc("appearance"))
+        .navigationTitle(focus == .homeCards ? loc("شاشة اليوم")
+                         : focus == .tabBar ? loc("bottomBar") : loc("appearance"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
     }
@@ -493,8 +500,6 @@ struct AppearanceView: View {
         }
     }
 
-    // MARK: لون الأيقونات
-
     // MARK: الإضاءة
 
     /// فاتح أو داكن أو حسب الجهاز. المفتاح نفسه الذي في جذر الإعدادات — الموضعان
@@ -543,9 +548,13 @@ struct AppearanceView: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
+    // MARK: ألوان رموز الأقسام
+
+    /// لا «لون الأيقونات»: كان يُحسب لونَ «أيقونة التطبيق» على الشاشة الرئيسية،
+    /// وإنما هو لون الرموز الصغيرة داخل التطبيق.
     private var iconStylePicker: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("لون الأيقونات"), tint: Theme.accent(for: "calm"))
+            SettingsGroupTitle(text: loc("ألوان رموز الأقسام"), tint: Theme.accent(for: "calm"))
             HStack(spacing: 10) {
                 // ألوان صريحة (لا تمرّ بـaccent(for:) حتى لا تتأثر بالوضع الحالي)
                 let multi: [Color] = [
@@ -558,7 +567,7 @@ struct AppearanceView: View {
                                 colors: Array(repeating: Theme.accent, count: 4))
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(loc("لون الأيقونات"))
+            .accessibilityLabel(loc("ألوان رموز الأقسام"))
         }
     }
 
@@ -708,7 +717,7 @@ struct AppearanceView: View {
                             .background(Circle().fill(Theme.accentSoft))
 
                         if editing {
-                            Text("\((i + 1).counterText)")
+                            Text(verbatim: (i + 1).counterText)
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                                 .foregroundStyle(Theme.inkFaint)
                                 .frame(width: 18)
@@ -747,37 +756,55 @@ struct AppearanceView: View {
                 SettingsGroupTitle(text: store.visibleTabs.count >= AppTab.maxVisible
                                    ? loc("مخفية — أخفِ تبويبًا لتضيف غيره")
                                    : loc("أضِف إلى الشريط"))
-                SettingsCard {
-                    ForEach(Array(store.hiddenTabs.enumerated()), id: \.element) { i, tab in
-                        Button { add(tab) } label: {
-                            HStack(spacing: 12) {
-                                TabGlyph(tab: tab, size: 14)
-                                    .foregroundStyle(Theme.inkFaint)
-                                    .frame(width: 32, height: 32)
-                                    .background(Circle().fill(Theme.surfaceAlt))
-                                Text(tab.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
-                                Spacer()
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.system(size: 18))
-                                    // المعطَّل «حاضر لكن خامل»: hairline لون الفواصل الشعرية ويكاد يختفي في رمز بحجم ١٨.
-                                    .foregroundStyle(store.visibleTabs.count >= AppTab.maxVisible
-                                                     ? Theme.inkFaint : Theme.accent)
+                // بعائلات شاشة «الأقسام» نفسها، فيجد القسمَ هنا حيث عرفه هناك.
+                ForEach(AppTab.Group.allCases) { g in
+                    let tabs = store.hiddenTabs.filter { $0.group == g }
+                    if !tabs.isEmpty {
+                        Text(g.title)
+                            .font(Theme.display(11, weight: .semibold))
+                            .foregroundStyle(Theme.inkFaint)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4).padding(.top, 2)
+                            .accessibilityAddTraits(.isHeader)
+                        SettingsCard {
+                            ForEach(Array(tabs.enumerated()), id: \.element) { i, tab in
+                                hiddenTabRow(tab)
+                                if i < tabs.count - 1 { SettingsDivider() }
                             }
-                            .padding(.horizontal, 14).padding(.vertical, 10)
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        .disabled(store.visibleTabs.count >= AppTab.maxVisible)
-                        if i < store.hiddenTabs.count - 1 { SettingsDivider() }
                     }
                 }
             }
 
-            Text("\(store.visibleTabs.count.counterText) من \(AppTab.maxVisible.counterText) تبويبات")
+            Text(loc("%1$@ من %2$@ تبويبات", store.visibleTabs.count.counterText, AppTab.maxVisible.counterText))
                 .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 2)
         }
+    }
+
+    private func hiddenTabRow(_ tab: AppTab) -> some View {
+        Button { add(tab) } label: {
+            HStack(spacing: 12) {
+                TabGlyph(tab: tab, size: 14)
+                    .foregroundStyle(Theme.inkFaint)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(Theme.surfaceAlt))
+                Text(tab.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
+                Spacer()
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 18))
+                    // المعطَّل «حاضر لكن خامل»: hairline لون الفواصل الشعرية ويكاد يختفي في رمز بحجم ١٨.
+                    .foregroundStyle(store.visibleTabs.count >= AppTab.maxVisible
+                                     ? Theme.inkFaint : Theme.accent)
+                    .modifier(AddHitArea())
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(store.visibleTabs.count >= AppTab.maxVisible)
+        .accessibilityLabel(loc("إضافة %1$@", tab.title))
     }
 
     // MARK: بطاقات شاشة اليوم
@@ -840,7 +867,7 @@ struct AppearanceView: View {
                     HStack(spacing: 12) {
                         IconChip(icon: card.icon, tint: Theme.accent, size: .sm)
                         if editingCards {
-                            Text("\((i + 1).counterText)")
+                            Text(verbatim: (i + 1).counterText)
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                                 .foregroundStyle(Theme.inkFaint)
                                 .frame(width: 18)
@@ -885,6 +912,7 @@ struct AppearanceView: View {
                                 Image(systemName: "plus.circle.fill")
                                     .font(.system(size: 18))
                                     .foregroundStyle(Theme.accent)
+                                    .modifier(AddHitArea())
                             }
                             .padding(.horizontal, 14).padding(.vertical, 10)
                             .contentShape(Rectangle())
@@ -952,6 +980,17 @@ struct AppearanceView: View {
 }
 
 
+
+/// زرّ «+» بإطار ٤٤×٤٤ للمس، ملتصقٌ بطرفه كما كان فلا يتزحزح الرمز، وبحشوةٍ سالبة
+/// فلا يطول الصفّ عن ارتفاعه (رقاقة ٣٢ + ١٠ فوق وتحت).
+private struct AddHitArea: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(width: 44, height: 44, alignment: .trailing)
+            .contentShape(Rectangle())
+            .padding(.vertical, -6)
+    }
+}
 
 /// خيارات «لون الويدجت» في قائمة الاختيار الموحّدة.
 extension AtharStyle.WidgetPalette: SettingsChoice {}
