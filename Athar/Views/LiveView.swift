@@ -33,6 +33,7 @@ struct LiveView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("البث المباشر"))
         .navigationBarTitleDisplayMode(.inline)
@@ -223,6 +224,9 @@ private struct LiveVideoCard: View {
         gate.engaged = false   // مشغّل جديد لم تُلمَس شاشته بعد
         unavailable = false
         if let id = await LiveSource.resolveLiveVideoId(channel: channel), let u = LiveSource.embedURL(videoId: id) { embed = u }
+        // تعذّر استخراج المعرّف لا يعني أن البثّ منقطع: تضمين القناة يعمل لبعض القنوات،
+        // فيُجرَّب أولًا، وإن أبلغ المشغّل بخطأ حلّ البديل العربي محلّه.
+        else if let u = source.embedURL { embed = u }
         else { unavailable = true }
     }
 

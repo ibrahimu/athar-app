@@ -71,6 +71,7 @@ struct AdhkarIndexView: View {
                     .padding(.bottom, 32)
                     .readableWidth(wide ? 1000 : 680)
                 }
+                .modifier(PaperTopEdge())
             }
             .navigationTitle(loc("الأذكار"))
             // كل شاشات التطبيق بعنوان مضمَّن، والمصحف يجمعه مع البحث بالشكل نفسه.

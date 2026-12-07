@@ -23,6 +23,7 @@ struct KhatmahView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("الختمة"))
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)

@@ -35,6 +35,7 @@ struct AthanSoundPicker: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("صوت الأذان"))
         .navigationBarTitleDisplayMode(.inline)

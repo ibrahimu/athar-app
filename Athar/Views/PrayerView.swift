@@ -96,6 +96,7 @@ struct PrayerView: View {
                     .padding(.bottom, 30)
                     .readableWidth(wide ? 1000 : 680)
                 }
+                .modifier(PaperTopEdge())
             }
             .navigationTitle(loc("الصلاة"))
             .navigationBarTitleDisplayMode(.inline)
@@ -727,7 +728,7 @@ struct PrayerView: View {
             }
             .pressable()
             NavigationLink { SunanView() } label: {
-                AtharLinkRow(icon: "rays", tint: Theme.accent(for: "dawn"),
+                AtharLinkRow(icon: AppTab.sunan.icon, tint: Theme.accent(for: "dawn"),
                              title: loc("السنن الرواتب"),
                              subtitle: loc("ما قبل كل فريضة وما بعدها، والوتر والضحى — بدليلها"))
             }
@@ -972,6 +973,7 @@ struct LocationPickerView: View {
                     .readableWidth(560)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
             }
             .searchable(text: $query, prompt: loc("ابحث عن مدينة"))
             .navigationTitle(loc("الموقع"))

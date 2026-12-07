@@ -49,6 +49,7 @@ struct GlobalSearchView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
             .scrollDismissesKeyboard(.interactively)
             // البحث يمسح المصحف كلّه ومئات الأحاديث ويجرّد تشكيلها — لو جرى في الخيط
             // الرئيسي مع كل حرف لتقطّعت الكتابة. فيُمهَل ربع ثانية ويُلغى بالحرف التالي،

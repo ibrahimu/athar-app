@@ -64,6 +64,7 @@ struct HadithView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
             .scrollDismissesKeyboard(.interactively)
         }
         .searchable(text: $query, prompt: loc("ابحث في الأحاديث"))
@@ -293,6 +294,7 @@ struct HadithBookView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(book.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -344,6 +346,7 @@ struct HadithChapterView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(chapter.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -381,6 +384,7 @@ struct HadithFavoritesView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .animation(Motion.smooth, value: store.hadithFavorites)
         .navigationTitle(loc("المحفوظة"))
@@ -544,6 +548,7 @@ struct HadithDetailView: View {
                     .readableWidth(620)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
             }
         }
         .navigationTitle(current.bookTitle)

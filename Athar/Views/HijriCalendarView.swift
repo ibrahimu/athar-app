@@ -45,6 +45,7 @@ struct HijriCalendarView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .onReceive(dayTicker) { _ in
             let t = Calendar.current.startOfDay(for: Date())

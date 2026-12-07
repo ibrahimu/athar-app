@@ -54,6 +54,7 @@ struct WalletCardsView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
             // ورقة النظام لمراجعة البطاقات على المُمرِّر، وورقة المعاينة على الحاوية:
             // ورقتان على عنصر واحد تتنازعان العرض. الورقة مربوطة بطلب لا يُنشأ إلا
             // بمتحكّم حقيقي، فلا تُعرض أبدًا فارغة. التالي من طابور المراجعة يُعرض من
@@ -326,6 +327,7 @@ struct WalletCardSheet: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
             .navigationTitle(card.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

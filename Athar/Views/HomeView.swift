@@ -49,6 +49,7 @@ struct HomeView: View {
                     // فبهذا لا يستطيع عنصرٌ في بطاقةٍ أن يوسّع الصفحةَ كلَّها.
                     .containerRelativeFrame(.horizontal)
                 }
+                .modifier(PaperTopEdge())
             }
             // طلب الرابط قد يسبق ظهور الشاشة (إقلاع بارد) وقد يأتي وهي قائمة — يُستهلك في الحالين.
             .navigationDestination(isPresented: $openFriday) { FridayView() }

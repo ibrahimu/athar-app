@@ -35,6 +35,7 @@ struct RadioView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("إذاعة القرآن"))
         .navigationBarTitleDisplayMode(.inline)
@@ -302,6 +303,7 @@ struct LiveSleepTimerSheet: View {
                     .readableWidth(520)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
             }
             .navigationTitle(loc("مؤقّت النوم"))
             .navigationBarTitleDisplayMode(.inline)

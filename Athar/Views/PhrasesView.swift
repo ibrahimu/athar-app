@@ -71,6 +71,7 @@ struct PhrasesView: View {
             .readableWidth(620)
         }
         .scrollIndicators(.hidden)
+        .modifier(PaperTopEdge())
         .background { AtharBackground(tint: tint, secondary: Theme.gold) }
         .navigationTitle("عبارات")
         .navigationBarTitleDisplayMode(.inline)
@@ -97,7 +98,7 @@ struct PhrasesView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("استوديو الآيات")
                             .font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
-                        Text("آية بخط المصحف على صورتك، ثابتة أو متحركة، جاهزة للمشاركة")
+                        Text("آية بخط المصحف على صورتك: صورة ثابتة، أو مقطع مع التلاوة")
                             .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }

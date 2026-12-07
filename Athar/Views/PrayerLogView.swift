@@ -44,6 +44,7 @@ struct PrayerLogView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .onAppear(perform: reload)
         .onChange(of: selectedDay) { _, _ in reload() }

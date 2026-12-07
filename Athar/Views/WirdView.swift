@@ -46,6 +46,7 @@ struct WirdView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("الورد اليومي"))
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)

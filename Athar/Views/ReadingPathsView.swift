@@ -79,6 +79,7 @@ struct ReadingPathsView: View {
                 }
             }.padding(Theme.gutter).readableWidth(620)
         }
+        .modifier(PaperTopEdge())
         .background { AtharBackground(tint: Theme.accent) }
         .tint(Theme.accent)
         .onAppear { store.prepareReadingPaths() }
@@ -117,6 +118,7 @@ struct ReadingPathsView: View {
                             .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
                     }.padding(Theme.gutter).readableWidth(620)
                 }
+                .modifier(PaperTopEdge())
                 .background { AtharBackground(tint: Theme.accent) }
                 .foregroundStyle(Theme.ink)
                 .navigationBarTitleDisplayMode(.inline)

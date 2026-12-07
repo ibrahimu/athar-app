@@ -46,6 +46,7 @@ struct NamesView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
             .scrollDismissesKeyboard(.interactively)
         }
         .navigationTitle(loc("الأسماء الحسنى"))
@@ -263,6 +264,7 @@ struct NameDetailView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(current.name)
         .navigationBarTitleDisplayMode(.inline)

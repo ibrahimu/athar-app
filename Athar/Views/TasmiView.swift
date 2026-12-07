@@ -30,6 +30,7 @@ struct TasmiView: View {
                 }
                 .padding(.horizontal, Theme.gutter).padding(.top, 8).padding(.bottom, 32).readableWidth(560)
             }
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("التسميع"))
         .navigationBarTitleDisplayMode(.inline)

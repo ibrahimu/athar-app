@@ -57,6 +57,7 @@ struct SectionsView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("الأقسام"))
         .navigationBarTitleDisplayMode(.inline)

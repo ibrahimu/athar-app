@@ -29,6 +29,7 @@ struct SunanView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("السنن الرواتب"))
         .navigationBarTitleDisplayMode(.inline)
@@ -47,7 +48,7 @@ struct SunanView: View {
         AtharCard(padding: 18, elevation: .e2, tint: tint) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    IconChip(icon: "rays", tint: tint, size: .lg)
+                    IconChip(icon: AppTab.sunan.icon, tint: tint, size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(loc("%1$@ ركعة في اليوم والليلة", SunanLibrary.muakkadahCount.counterText))
                             .font(Theme.display(18, weight: .bold))

@@ -96,6 +96,7 @@ struct RecitationView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .overlay(alignment: .bottom) {
             // شريط التبويب مخفيّ هنا، فكانت صفوف القائمة تمرّ تحت الشريط وتظهر كاملةً في
@@ -589,6 +590,7 @@ struct PlayerView: View {
                         .readableWidth(480)
                     }
                     .scrollIndicators(.hidden)
+                    .modifier(PaperTopEdge())
                 } else {
                     ContentUnavailableView(loc("لا تلاوة الآن"), systemImage: "waveform",
                                            description: Text(loc("اختر سورة من قائمة التلاوة.")))
@@ -944,6 +946,7 @@ struct SleepTimerSheet: View {
                     .readableWidth(520)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
             }
             .navigationTitle(loc("مؤقّت النوم"))
             .navigationBarTitleDisplayMode(.inline)
@@ -1036,6 +1039,7 @@ struct ReciterPicker: View {
                     .readableWidth(560)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
             }
             .navigationTitle(loc("اختر القارئ"))
             .navigationBarTitleDisplayMode(.inline)

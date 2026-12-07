@@ -204,6 +204,7 @@ struct AyahNoteEditor: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         // القلم أوّل ما يُطلب هنا؛ ولوحة المفاتيح لا ترتفع إن طُلب التركيز قبل
         // استقرار الورقة، فتُمهَل لحظة ثم يُنقر الحقل من تلقائه.

@@ -44,6 +44,7 @@ struct FridayView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("الجمعة"))
         .navigationBarTitleDisplayMode(.inline)

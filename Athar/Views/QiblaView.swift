@@ -105,6 +105,7 @@ struct QiblaView: View {
                 .padding(.bottom, 30)
                 .readableWidth(520)
             }
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("القبلة"))
         .navigationBarTitleDisplayMode(.inline)

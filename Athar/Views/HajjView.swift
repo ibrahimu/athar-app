@@ -31,6 +31,7 @@ struct HajjView: View {
                     .readableWidth(560)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
             }
             .navigationTitle(loc("الحج والعمرة"))
             .navigationBarTitleDisplayMode(.inline)
@@ -156,6 +157,7 @@ struct HajjGuideView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(guide.title)
         .navigationBarTitleDisplayMode(.inline)

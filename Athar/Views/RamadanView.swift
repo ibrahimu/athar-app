@@ -43,6 +43,7 @@ struct RamadanView: View {
             }
             .padding(Theme.gutter).readableWidth(620)
         }
+        .modifier(PaperTopEdge())
         .background {
             AtharBackground(tint: Theme.accent, motif: false)
                 .overlay { PaperMotif(tint: Theme.accent, pattern: preferences.pattern).opacity(0.45).allowsHitTesting(false) }
@@ -260,6 +261,7 @@ struct RamadanTimetableView: View {
                 }
             }.padding(Theme.gutter).readableWidth(620)
         }
+        .modifier(PaperTopEdge())
         .background { AtharBackground(tint: Theme.accent) }
         .navigationTitle("إمساكية رمضان").navigationBarTitleDisplayMode(.inline)
         .environment(\.layoutDirection, .rightToLeft).environment(\.timeZone, store.placeTimeZone)

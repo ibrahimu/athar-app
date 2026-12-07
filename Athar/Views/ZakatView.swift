@@ -64,6 +64,7 @@ struct ZakatView: View {
                 .onTapGesture { focused = nil }
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
             .scrollDismissesKeyboard(.interactively)
         }
         .navigationTitle(loc("الزكاة"))

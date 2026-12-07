@@ -68,6 +68,7 @@ struct AhkamView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("الأحكام"))
         .navigationBarTitleDisplayMode(.inline)
@@ -191,6 +192,7 @@ struct AhkamTopicView: View {
                 .readableWidth(620)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(topic.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -307,6 +309,7 @@ struct AhkamItemView: View {
                     .readableWidth(620)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(PaperTopEdge())
                 .onChange(of: index) { _, _ in
                     withAnimation(Motion.smooth) { proxy.scrollTo("top", anchor: .top) }
                 }

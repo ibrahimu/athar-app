@@ -38,7 +38,7 @@ struct DataSettingsView: View {
         .navigationTitle(loc("بياناتك"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .confirmationDialog(loc("هل تريد تصفير كل الإحصائيات؟"), isPresented: $showResetConfirm, titleVisibility: .visible) {
+        .confirmationDialog(loc("هل تريد تصفير كل الإحصاءات؟"), isPresented: $showResetConfirm, titleVisibility: .visible) {
             Button(loc("تصفير"), role: .destructive) {
                 store.resetAllProgress()
                 WidgetCenter.shared.reloadAllTimelines()
@@ -274,6 +274,7 @@ private struct ImportConfirmSheet: View {
             .readableWidth(560)
         }
         .scrollIndicators(.hidden)
+        .modifier(PaperTopEdge())
         .background { AtharBackground(tint: tint) }
     }
 

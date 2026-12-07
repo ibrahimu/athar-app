@@ -43,7 +43,7 @@ struct SourcesView: View {
                     block(
                         icon: "waveform",
                         title: loc("التلاوة الصوتية"),
-                        body: loc("التلاوات من موقع **MP3Quran.net**، متاحة للعموم بلا مقابل ولا اشتراك، وكلها برواية حفص عن عاصم مرتّلة."),
+                        body: loc("تلاوات السور كاملةً من موقع **MP3Quran.net**، متاحة للعموم بلا مقابل ولا اشتراك، وكلها برواية حفص عن عاصم مرتّلة. والتلاوة آيةً آية في المصحف وفي استوديو الآيات من موقع **EveryAyah.com**."),
                         linkTitle: "mp3quran.net",
                         url: "https://mp3quran.net",
                         note: loc("لا يتصل التطبيق بالإنترنت إلا عند ضغط «تشغيل» أو «تنزيل». وما نزّلته يعمل بدون إنترنت."),
@@ -145,6 +145,7 @@ struct SourcesView: View {
                 .readableWidth(560)
             }
             .scrollIndicators(.hidden)
+            .modifier(PaperTopEdge())
         }
         .navigationTitle(loc("المصادر والحقوق"))
         .navigationBarTitleDisplayMode(.inline)
