@@ -297,7 +297,7 @@ struct FridayView: View {
                                 .lineSpacing(8)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(virtue.source)
+                            Text(Attribution.wrapped(virtue.source))
                                 .font(Theme.display(11))
                                 .foregroundStyle(Theme.inkFaint)
                         }
@@ -371,7 +371,7 @@ struct FridayView: View {
 
                         HStack(spacing: 10) {
                             if dhikr.hasReference {
-                                Text(dhikr.reference)
+                                Text(Attribution.wrapped(dhikr.reference))
                                     .font(Theme.display(11))
                                     .foregroundStyle(Theme.inkFaint)
                             }

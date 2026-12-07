@@ -74,6 +74,8 @@ struct QiblaView: View {
             AtharBackground()
             ScrollView {
                 VStack(spacing: 22) {
+                    // القبلةُ تتبع المكان: من فارق مدينتَه يُعرض عليه تحديثُها هنا أيضًا.
+                    PlaceMoveBanner()
                     if atKaaba {
                         atKaabaCard
                     } else if qiblaBearing == nil {

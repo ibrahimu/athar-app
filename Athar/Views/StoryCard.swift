@@ -90,7 +90,7 @@ struct StoryCard: View {
     private var paperAccent: Color { Color(hex: theme.accent.light) }
 
     private var text: String { phrase.text }
-    private var attribution: String { phrase.attribution }
+    private var attribution: String { Attribution.wrapped(phrase.attribution) }
     private var isPaper: Bool { design.layout == .paper }
     /// اللوحة ورقٌ كالورقة: حبرها داكن على كريمي، لا أبيض على تدرّج.
     private var onPaper: Bool { isPaper || design.isPlaque }

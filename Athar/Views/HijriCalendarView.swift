@@ -431,7 +431,7 @@ struct HijriCalendarView: View {
                                 .foregroundStyle(Theme.ink)
                                 .lineSpacing(7)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(o.evidenceSource)
+                            Text(Attribution.wrapped(o.evidenceSource))
                                 .font(Theme.display(11))
                                 .foregroundStyle(Theme.inkFaint)
                         }

@@ -96,7 +96,7 @@ enum Reminders {
             let cal = placeCalendar(store)
             for dayOffset in 0..<4 {
                 guard let day = cal.date(byAdding: .day, value: dayOffset, to: planningDate), let t = store.prayerTimes(for: day) else { continue }
-                for (prayer, id, title, body) in [(Prayer.fajr, morningId, loc("أذكار الصباح"), loc("﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ ﴾ — %1$@ · بعد الفجر أطيبُ وقتٍ لها.", reference(surah: 2, ayah: 152))),
+                for (prayer, id, title, body) in [(Prayer.fajr, morningId, loc("أذكار الصباح"), loc("﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ ﴾ (%1$@) · بعد الفجر أطيبُ وقتٍ لها.", reference(surah: 2, ayah: 152))),
                                                    (Prayer.asr, eveningId, loc("أذكار المساء"), loc("حصّن يومك قبل أن يغيب — أذكار المساء بانتظارك."))] {
                     guard let base = t[prayer] else { continue }
                     let fire = base.addingTimeInterval(20 * 60)
@@ -111,7 +111,7 @@ enum Reminders {
 
         add(id: morningId,
                   title: loc("أذكار الصباح"),
-                  body: loc("﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ ﴾ — %1$@ · دقيقتان تكفيك اليوم كله.", reference(surah: 2, ayah: 152)),
+                  body: loc("﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ ﴾ (%1$@) · دقيقتان تكفيك اليوم كله.", reference(surah: 2, ayah: 152)),
                   minutes: store.morningReminderMinutes)
 
         add(id: eveningId,
@@ -219,7 +219,7 @@ enum Reminders {
                 pre.subtitle = loc("%1$@ · %2$@", store.placeName, clockText(entry.date, store: store))
                 // «الصلاة على وقتها» متنٌ منقول، فيصل بتخريجه — ويسبقه كلامُنا بفاصلةٍ
                 // لا بشرطة، كي تبقى الشرطة علامةَ العزو وحدها في كل متن.
-                pre.body = loc("توضّأ على مهلٍ واستعدّ · «الصلاة على وقتها» أحبّ الأعمال إلى الله — %1$@", takhrij("r312"))
+                pre.body = loc("توضّأ على مهلٍ واستعدّ · «الصلاة على وقتها» أحبّ الأعمال إلى الله (%1$@)", takhrij("r312"))
                 pre.sound = .default
                 pre.interruptionLevel = store.athanBreaksFocus ? .timeSensitive : .active
                 let preRequest = UNNotificationRequest(
@@ -296,7 +296,7 @@ enum Reminders {
                   // لا يُكتب من الذاكرة: رُوجع في الموسوعة الحديثية (الدرر السنية)
                   // وموسوعة الأحاديث النبوية — متّفقٌ عليه من حديث عائشة رضي الله
                   // عنها (البخاري ٦٤٦٥، مسلم ٧٨٣). فيُعزى كما يُعزى في شاشة الورد.
-                  body: loc("%1$@ تكفيك اليوم — «أحبُّ الأعمال إلى الله أدومها» متفق عليه.", store.wirdTarget.ayahCountText),
+                  body: loc("%1$@ تكفيك اليوم · «أحبُّ الأعمال إلى الله أدومها» (متفق عليه)", store.wirdTarget.ayahCountText),
                   minutes: store.wirdReminderMinutes)
     }
 
@@ -400,7 +400,7 @@ enum Reminders {
             // في الموسوعة الحديثية (الدرر السنية) وموسوعة الأحاديث النبوية: متّفقٌ
             // عليه من حديث أبي هريرة رضي الله عنه. وهو العزو نفسه الذي تعرضه شاشة
             // الصلاة لهذا المتن، فاستوى ما يُقرأ في الشاشة وما يصل في التنبيه.
-            content.body = loc("«ينزل ربنا إلى السماء الدنيا حين يبقى ثلث الليل الآخر فيقول: من يدعوني فأستجيب له» متفق عليه")
+            content.body = loc("«ينزل ربنا إلى السماء الدنيا حين يبقى ثلث الليل الآخر فيقول: من يدعوني فأستجيب له» (متفق عليه)")
             content.sound = .default
             let r = UNNotificationRequest(identifier: "\(qiyamPrefix)\(day)", content: content,
                                           trigger: UNCalendarNotificationTrigger(dateMatching: pinned(q.lastThird, cal), repeats: false))
@@ -754,11 +754,11 @@ enum Reminders {
         return "\(name): \(ayah.counterText)"
     }
 
-    /// متنٌ منقول تتلوه نسبتُه بالشرطة نفسها التي يجري عليها متن الأذان. والنسبة
+    /// متنٌ منقول تتلوه نسبتُه بين قوسين (Attribution)، كما يجري عليه متن الأذان. والنسبة
     /// تلي المتن مباشرةً لا ذيلَ الجملة: سطر التنبيه يُقصّ من آخره، فلو تأخّرت
     /// لكانت أوّل ما يسقط. وإن غاب المصدر عن الحزمة خرج المتن وحده — ولا يُخترع له عزو.
     private static func cited(_ text: String, _ attribution: String) -> String {
-        attribution.isEmpty ? text : "\(text) — \(attribution)"
+        Attribution.cited(text, attribution)
     }
 
     /// متن تنبيه الأذان: آيات وأحاديث ثابتة بلفظها من المصحف المضمَّن والصحيحين
@@ -769,11 +769,11 @@ enum Reminders {
         switch prayer {
         case .fajr:
             return day.isMultiple(of: 2)
-                ? loc("«رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا» — رواه مسلم")
-                : loc("«مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ» — رواه البخاري")
+                ? loc("«رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا» (رواه مسلم)")
+                : loc("«مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ» (رواه البخاري)")
         case .asr:
             return day.isMultiple(of: 2)
-                ? loc("«مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ» — رواه البخاري")
+                ? loc("«مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ» (رواه البخاري)")
                 : loc("﴿حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ﴾ — البقرة: 238")
         default:
             // ﴿وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ﴾ لا تُدرج هنا: كانت في هذه الدورة فتظهر للمغرب
@@ -782,7 +782,7 @@ enum Reminders {
             let lines = [
                 loc("﴿وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ﴾ — طه: 14"),
                 loc("﴿إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ﴾ — العنكبوت: 45"),
-                loc("«مَثَلُ الصَّلَوَاتِ الْخَمْسِ كَمَثَلِ نَهَرٍ جَارٍ غَمْرٍ عَلَى بَابِ أَحَدِكُمْ يَغْتَسِلُ مِنْهُ كُلَّ يَوْمٍ خَمْسَ مَرَّاتٍ» — رواه مسلم"),
+                loc("«مَثَلُ الصَّلَوَاتِ الْخَمْسِ كَمَثَلِ نَهَرٍ جَارٍ غَمْرٍ عَلَى بَابِ أَحَدِكُمْ يَغْتَسِلُ مِنْهُ كُلَّ يَوْمٍ خَمْسَ مَرَّاتٍ» (رواه مسلم)"),
             ]
             return lines[day % lines.count]
         }

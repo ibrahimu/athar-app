@@ -8,7 +8,8 @@ final class UpdateCheckTests: XCTestCase {
 
     func testUpdateNotificationUsesAtharIdentityWithoutUrgencyOrSound() {
         let content = UpdateCheck.notificationContent(version: "1.7")
-        XCTAssertEqual(content.title, "جديد أثر")
+        XCTAssertEqual(content.title, "يوجد تحديث جديد لأثر")
+        XCTAssertTrue(content.body.contains("تصحيح الأخطاء"))
         XCTAssertTrue(content.body.contains("1.7"))
         XCTAssertEqual(content.categoryIdentifier, NotificationDelegate.updateCategory)
         XCTAssertEqual(content.interruptionLevel, .passive)

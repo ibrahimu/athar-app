@@ -28,9 +28,10 @@ final class ReminderAttributionTests: XCTestCase {
         return String(text[start.upperBound..<end.lowerBound])
     }
 
-    /// ما بعد آخر شرطة: العزو يجيء بها في كل متن.
+    /// ما بين آخر قوسين، بقوسيه: العزو يجيء بهما في آخر كل متن.
     private func attribution(of body: String) -> String {
-        String(body.split(separator: "—").last ?? "").trimmingCharacters(in: .whitespaces)
+        guard let open = body.range(of: "(", options: .backwards) else { return "" }
+        return String(body[open.lowerBound...]).trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: - الآيات
@@ -85,7 +86,7 @@ final class ReminderAttributionTests: XCTestCase {
         let hadith = try XCTUnwrap(HadithLibrary.hadith(id: "r312"))
 
         XCTAssertFalse(hadith.source.isEmpty, "تخريج r312 غاب عن البيانات، فلا شيء يُلحق بالمتن")
-        XCTAssertEqual(attribution(of: pre.content.body), hadith.source, pre.content.body)
+        XCTAssertEqual(attribution(of: pre.content.body), Attribution.wrapped(hadith.source), pre.content.body)
         let quoted = try XCTUnwrap(fragment(in: pre.content.body, between: "«", and: "»"))
         XCTAssertTrue(hadith.text.hadithSearchKey.contains(quoted.hadithSearchKey),
                       "المتن الواصل ليس من الحديث الذي عُزي إليه: \(quoted)")
@@ -104,7 +105,7 @@ final class ReminderAttributionTests: XCTestCase {
         let hadith = try XCTUnwrap(HadithLibrary.hadith(id: "r1256"))
 
         XCTAssertFalse(hadith.source.isEmpty)
-        XCTAssertTrue(monday.content.body.hasSuffix("— \(hadith.source)"), monday.content.body)
+        XCTAssertTrue(monday.content.body.hasSuffix(Attribution.wrapped(hadith.source)), monday.content.body)
         let quoted = try XCTUnwrap(fragment(in: monday.content.body, between: "«", and: "»"))
         XCTAssertTrue(hadith.text.hadithSearchKey.contains(quoted.hadithSearchKey),
                       "المتن الواصل ليس من الحديث الذي عُزي إليه: \(quoted)")
@@ -126,11 +127,11 @@ final class ReminderAttributionTests: XCTestCase {
         XCTAssertFalse(bodies.isEmpty)
 
         let hud = try XCTUnwrap(Quran.surah(11))
-        var expected = Set(["\(hud.name): \(90.counterText)"])
+        var expected = Set([Attribution.wrapped("\(hud.name): \(90.counterText)")])
         for id in ["m17", "i05", "sl02"] {
             let dhikr = try XCTUnwrap(AdhkarLibrary.allItems.first { $0.id == id }, id)
             XCTAssertTrue(dhikr.hasReference, "مرجع \(id) غاب عن البيانات، فلا شيء يُلحق بفضيلته")
-            expected.insert(dhikr.reference)
+            expected.insert(Attribution.wrapped(dhikr.reference))
         }
 
         for body in bodies {

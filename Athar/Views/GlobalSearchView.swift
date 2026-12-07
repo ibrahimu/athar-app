@@ -108,7 +108,7 @@ struct GlobalSearchView: View {
                 resultCard(caption: hit.category.title,
                            tint: Theme.accent(for: hit.category.accent),
                            sacred: hit.dhikr.text,
-                           footnote: hit.dhikr.hasReference ? hit.dhikr.reference : nil)
+                           footnote: hit.dhikr.hasReference ? Attribution.wrapped(hit.dhikr.reference) : nil)
             }
             .pressable()
         }

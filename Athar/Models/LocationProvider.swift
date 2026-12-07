@@ -12,6 +12,9 @@ final class LocationProvider: NSObject, ObservableObject {
 
     private let manager = CLLocationManager()
     private let store: AtharStore
+    /// سؤالٌ تلقائيّ عند العودة إلى التطبيق (لا بضغطةٍ من صاحبه): يُقارَن ما وصل بالمحفوظ،
+    /// فيُحيّى من وصل مدينةً جديدة، ويُعرَض التحديثُ على من اختار مدينتَه بيده ثم فارقها.
+    private var automatic = false
 
     init(store: AtharStore) {
         self.store = store
@@ -27,13 +30,17 @@ final class LocationProvider: NSObject, ObservableObject {
     /// تحديثٌ تلقائي لمن اختار «موقع الجهاز»: كان الموقع لا يُطلب إلا بضغطةٍ من صاحبه،
     /// فمن سافر بقيت مواقيتُه على مدينته الأولى إلى أن ينتبه — والتطبيق يَعِد بأنّه
     /// يتبع موقعه. ولا يُسأل إلا كل نصف ساعة، وبإذنٍ قائم لا يُطلب من جديد.
+    ///
+    /// ومن اختار مدينتَه بيده يُسأل النظامُ له كذلك (إن كان الإذنُ قائمًا): لا يُبدَّل
+    /// موقعُه من ورائه، لكن إن وُجد بعيدًا عن مدينته عُرض عليه التحديثُ في لافتة —
+    /// «مرّات الناس إذا نقلت من مدينة لمدينة يحسبونه للحين على المدينة اللي قبل».
     static func refreshIfNeeded(store: AtharStore) {
-        guard store.usesDeviceLocation else { return }
         let status = CLLocationManager().authorizationStatus
         guard status == .authorizedWhenInUse || status == .authorizedAlways else { return }
-        if let last = lastAutoRefresh, Date().timeIntervalSince(last) < 30 * 60 { return }
+        if let last = lastAutoRefresh, Date().timeIntervalSince(last) < 10 * 60 { return }
         lastAutoRefresh = Date()
         let provider = LocationProvider(store: store)
+        provider.automatic = true
         autoProvider = provider
         provider.request()
     }
@@ -89,7 +96,23 @@ extension LocationProvider: CLLocationManagerDelegate {
         guard let location = locations.last else { return }
         Task { @MainActor in
             let name = await Self.placeName(for: location)
-            apply(location.coordinate, name: name)
+            guard automatic else { apply(location.coordinate, name: name); return }
+            let moved = PlaceWatcher.distanceKm(store.coordinate, location.coordinate)
+            if store.usesDeviceLocation {
+                let previous = store.placeName
+                apply(location.coordinate, name: name)
+                // مدينةٌ أخرى لا حيٌّ آخر: البُعدُ يتخطّى اتّساعَ المدينة، والاسمُ تبدّل.
+                if moved >= PlaceWatcher.cityKm, let name, name != previous {
+                    PlaceWatcher.shared.arrived(at: name, store: store)
+                }
+            } else {
+                isResolving = false
+                if moved >= PlaceWatcher.cityKm {
+                    PlaceWatcher.shared.suggest(name: name, coordinate: location.coordinate)
+                } else {
+                    PlaceWatcher.shared.clearSuggestion()
+                }
+            }
         }
     }
 
@@ -100,11 +123,42 @@ extension LocationProvider: CLLocationManagerDelegate {
         }
     }
 
+    /// اسمُ المكان بالعربية — أو لا شيء، فيكتب المخزنُ اسمَه الاحتياطي.
+    ///
+    /// الجيوكودر يُسأل بالعربية، لكنه لا يعرف لكل بلدةٍ اسمًا عربيًّا فيعيدها بلغة أهلها
+    /// (وصل صاحبَ التطبيق اسمُ مدينةٍ بالتايلندية). فلا يُقبل منه إلا ما كُتب بالعربية:
+    /// البلدة، ثم جدولُ مدن العالم بالاسم الإنجليزي (WorldCitiesAr)، ثم المحافظة
+    /// والمنطقة إن عُرِّبتا، ثم اسمُ البلد بالعربية من رمزه — ولا يظهر حرفٌ غيرُ عربيّ.
     private static func placeName(for location: CLLocation) async -> String? {
         let geocoder = CLGeocoder()
         let arabic = Locale(identifier: "ar")
         guard let placemark = try? await geocoder.reverseGeocodeLocation(location, preferredLocale: arabic).first
         else { return nil }
-        return placemark.locality ?? placemark.administrativeArea ?? placemark.country
+        if let city = placemark.locality, isArabic(city) { return city }
+        // البلدةُ بلا اسمٍ عربيّ عند Apple: تُسأل بالإنجليزية ويُعرَّب اسمُها من الجدول.
+        if let english = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "en_US")).first {
+            for candidate in [english.locality, english.subAdministrativeArea, english.administrativeArea] {
+                if let candidate, let known = WorldCitiesAr.name(forEnglish: candidate) { return known }
+            }
+        }
+        for wider in [placemark.subAdministrativeArea, placemark.administrativeArea] {
+            if let wider, isArabic(wider) { return wider }
+        }
+        if let code = placemark.isoCountryCode, let country = arabic.localizedString(forRegionCode: code) { return country }
+        if let country = placemark.country, isArabic(country) { return country }
+        return nil
+    }
+
+    /// عربيُّ الحروف: فيه حرفٌ عربيّ، وليس فيه حرفٌ من كتابةٍ أخرى (الأرقامُ والفواصل لا تُعدّ).
+    nonisolated static func isArabic(_ text: String) -> Bool {
+        var sawArabic = false
+        for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
+            let v = scalar.value
+            let arabic = (0x0600...0x06FF).contains(v) || (0x0750...0x077F).contains(v)
+                || (0x08A0...0x08FF).contains(v) || (0xFB50...0xFDFF).contains(v) || (0xFE70...0xFEFF).contains(v)
+            if !arabic { return false }
+            sawArabic = true
+        }
+        return sawArabic
     }
 }

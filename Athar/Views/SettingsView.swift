@@ -410,7 +410,7 @@ struct SettingsView: View {
                     } label: {
                         SettingsRow(icon: "arrow.down.circle.fill", tint: Theme.gold,
                                     title: loc("rowVersion"),
-                                    subtitle: loc("الإصدار %1$@ في المتجر — اضغط للتحديث", v)) {
+                                    subtitle: loc("الإصدار %1$@ في المتجر — حدّثه لتستفيد من تصحيح الأخطاء", v)) {
                             SettingsValue(text: appVersion)
                         }
                     }

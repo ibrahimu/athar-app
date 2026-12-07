@@ -317,6 +317,18 @@ struct PrayerTimes {
         ordered.last { $0.date <= now }
     }
 
+    /// «فترة الأذان»: نصفُ ساعةٍ بعد دخول الوقت تبقى فيها الشاشاتُ والودجاتُ على
+    /// «حان وقت …» ولا تقفز إلى الصلاة التالية. كانت تقفز في الثانية نفسها، فمن فتح
+    /// التطبيق عند الأذان رأى «العصر بعد ثلاث ساعات» والظهرُ لم يُصلَّ بعد.
+    static let athanWindow: TimeInterval = 30 * 60
+
+    /// الصلاةُ التي دخل وقتُها لتوّه وما زالت فترةُ أذانها قائمة. الشروقُ ليس صلاة.
+    func athanInProgress(at now: Date = Date()) -> (prayer: Prayer, date: Date)? {
+        guard let cur = ordered.last(where: { $0.prayer.isPrayer && $0.date <= now }),
+              now.timeIntervalSince(cur.date) < Self.athanWindow else { return nil }
+        return cur
+    }
+
     // MARK: Astronomy
 
     private static func rad(_ d: Double) -> Double { d * .pi / 180 }

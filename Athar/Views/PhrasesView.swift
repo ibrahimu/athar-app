@@ -9,6 +9,10 @@ struct PhrasesView: View {
     @State private var query = ""
     /// العبارة المفتوحة في مصمّم البطاقة (أو نصّ خاص فارغ يكتبه المستخدم).
     @State private var designing: Phrase?
+    /// موضعُ العبارة التي يُفتح عليها التصفّحُ بالسحب (PhrasePagerView).
+    @State private var reading: PagerStart?
+
+    private struct PagerStart: Identifiable, Hashable { let id: Int }
 
     private var tint: Color { Theme.accent(for: category?.accentKey ?? "gold") }
     private var direction: LayoutDirection {
@@ -33,12 +37,26 @@ struct PhrasesView: View {
                     Spacer()
                     Text("النصوص: \(phrases.count.counterText)")
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                    if !phrases.isEmpty {
+                        // واحدةً واحدة بالسحب — من أوّل القائمة، أو من أيّ بطاقةٍ بلمس نصّها.
+                        Button {
+                            Haptics.tap(enabled: store.hapticsEnabled)
+                            reading = PagerStart(id: 0)
+                        } label: {
+                            Label("تصفّح بالسحب", systemImage: "rectangle.portrait.on.rectangle.portrait.angled")
+                                .font(Theme.display(12, weight: .semibold)).foregroundStyle(tint)
+                                .padding(.horizontal, 12).frame(minHeight: 36)
+                                .background(Capsule().fill(tint.opacity(0.12)))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 if phrases.isEmpty {
                     ContentUnavailableView.search(text: query)
                 } else {
-                    ForEach(phrases) { phrase in
-                        PhraseCardView(phrase: phrase, fontScale: store.fontScale, haptics: store.hapticsEnabled) {
+                    ForEach(Array(phrases.enumerated()), id: \.element.id) { i, phrase in
+                        PhraseCardView(phrase: phrase, fontScale: store.fontScale, haptics: store.hapticsEnabled,
+                                       onOpen: { reading = PagerStart(id: i) }) {
                             designing = phrase
                         }
                     }
@@ -58,6 +76,9 @@ struct PhrasesView: View {
         .searchable(text: $query, prompt: "ابحث في النصوص والمصادر")
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
         .environment(\.layoutDirection, .rightToLeft)
+        .navigationDestination(item: $reading) { start in
+            PhrasePagerView(phrases: phrases, title: category?.title ?? "عبارات", index: start.id)
+        }
         // مصمّم البطاقة: يُفتح بالشكل المعتمد، فالمشاركة الفورية ضغطة واحدة، والتخصيص لمن أراد.
         .sheet(item: $designing) { phrase in
             StoryDesignerView(phrase: phrase)
@@ -151,6 +172,8 @@ private struct PhraseCardView: View {
     let phrase: Phrase
     let fontScale: Double
     let haptics: Bool
+    /// لمسُ النصّ يفتح التصفّحَ بالسحب على هذه العبارة.
+    var onOpen: () -> Void = {}
     let onImage: () -> Void
     @State private var copied = false
     @State private var copyGeneration = 0
@@ -176,11 +199,15 @@ private struct PhraseCardView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                     if !phrase.attribution.isEmpty {
-                        Text(phrase.attribution).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                        Text(Attribution.wrapped(phrase.attribution)).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(20)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onOpen)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("يفتح التصفّح بالسحب على هذه العبارة")
                 Rectangle().fill(Theme.hairline).frame(height: 0.5)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 0) { actions }

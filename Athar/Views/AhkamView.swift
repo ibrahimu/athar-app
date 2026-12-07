@@ -23,7 +23,7 @@ private func ahkamShareText(_ item: AhkamItem) -> String {
     }
     for ev in hadith {
         guard let text = ev.text, !text.isEmpty else { continue }
-        if let src = ev.source, !src.isEmpty { lines.append("«\(text)» — \(src)") }
+        if let src = ev.source, !src.isEmpty { lines.append(Attribution.cited("«\(text)»", src)) }
         else { lines.append("«\(text)»") }
     }
     if let fatwa = item.fatwa {
@@ -407,7 +407,7 @@ struct AhkamItemView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let source, !source.isEmpty {
-                    Text(source)
+                    Text(Attribution.wrapped(source))
                         .font(Theme.display(12, weight: .semibold))
                         .foregroundStyle(tint)
                 }

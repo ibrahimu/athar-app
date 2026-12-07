@@ -38,6 +38,11 @@ struct PrayerView: View {
         return (.fajr, fajr)
     }
 
+    /// الصلاةُ التي في «فترة أذانها» الآن — تتصدّر الشاشةَ بدل التي بعدها.
+    private var athanNow: (prayer: Prayer, date: Date)? { store.athanInProgress(at: now) }
+    /// ما يتصدّر الشاشة: ما حان لتوّه، وإلا القادمة.
+    private var featured: (prayer: Prayer, date: Date)? { athanNow ?? upcoming }
+
     /// الشاشةُ العريضة — اللوحُ، والهاتفُ المطويّ حين يُفتح. صنفُ الحجم لا
     /// اتجاهُ الشاشة: المطويُّ المفتوح قريبٌ من المربّع فلا «طوليّ» له ولا «عرضيّ».
     private var wide: Bool { sizeClass == .regular }
@@ -47,11 +52,12 @@ struct PrayerView: View {
             ZStack {
                 // الخلفية تُغسل بلون الصلاة القادمة كما في الرئيسية، فلا يهبط المستخدم من
                 // شريط كهرمانيّ هناك إلى صفحة خضراء تحمل بطلًا كهرمانيًّا هنا.
-                AtharBackground(tint: Theme.accent(for: upcoming?.prayer.accentKey ?? "green"), secondary: Theme.gold)
-                    .animation(Motion.gentle, value: upcoming?.prayer)
+                AtharBackground(tint: Theme.accent(for: featured?.prayer.accentKey ?? "green"), secondary: Theme.gold)
+                    .animation(Motion.gentle, value: featured?.prayer)
                 ScrollView {
                     VStack(spacing: 20) {
                         if store.timeZoneChangePending { travelBanner }
+                        PlaceMoveBanner()
                         // الصدرُ يبقى عريضًا على كل شاشة: العدّادُ والقوسُ هما ما
                         // يُنظر إليه من بعيد، وقسمتُهما عمودين تصغّرهما بلا فائدة.
                         countdownCard.appearStagger(0)
@@ -123,6 +129,15 @@ struct PrayerView: View {
             guard !Task.isCancelled else { return }
             now = Date()
         }
+        // وتنقضي فترةُ الأذان في لحظتها كذلك: تعود الشاشةُ إلى عدّ الصلاة التالية.
+        .task(id: athanNow?.date) {
+            guard let since = athanNow?.date else { return }
+            let wait = since.addingTimeInterval(PrayerTimes.athanWindow).timeIntervalSinceNow + 0.5
+            guard wait > 0 else { return }
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            now = Date()
+        }
     }
 
     // MARK: Countdown
@@ -132,12 +147,14 @@ struct PrayerView: View {
     /// الأيقونة، وظلّ ملوّن يرفعها عن الورق. النص يبقى حِبرًا.
     @ViewBuilder
     private var countdownCard: some View {
-        if let upcoming {
+        if let shown = featured {
+            let due = athanNow != nil
+            let upcoming = shown
             let key = upcoming.prayer.accentKey
             let tint = Theme.accent(for: key)
             AtharCard(padding: 26, elevation: .e2, tint: tint, radius: Theme.Radius.xl) {
                 VStack(spacing: 14) {
-                    Text(loc("الصلاة القادمة"))
+                    Text(due ? loc("حان وقتها الآن") : loc("الصلاة القادمة"))
                         .font(Theme.display(13, weight: .medium))
                         .foregroundStyle(Theme.inkSoft)
 
@@ -160,7 +177,16 @@ struct PrayerView: View {
                         .font(.system(size: 20, weight: .semibold, design: .rounded))
                         .foregroundStyle(tint)
 
-                    countdownPill(next: upcoming.date, tint: tint, key: key)
+                    if due {
+                        elapsedPill(since: upcoming.date, tint: tint)
+                        if let next = self.upcoming {
+                            Text(loc("ثمّ %1$@ · %2$@", next.prayer.title, Self.time(next.date, in: store.placeTimeZone)))
+                                .font(Theme.display(13))
+                                .foregroundStyle(Theme.inkFaint)
+                        }
+                    } else {
+                        countdownPill(next: upcoming.date, tint: tint, key: key)
+                    }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -174,6 +200,23 @@ struct PrayerView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    /// حبّةُ «فترة الأذان»: كم مضى على دخول الوقت، بدل عدٍّ إلى صلاةٍ بعد ساعات.
+    private func elapsedPill(since: Date, tint: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "bell.and.waves.left.and.right.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(tint)
+            Text(Self.elapsedText(since: since, now: now))
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .foregroundStyle(Theme.inkSoft)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Capsule().fill(tint.opacity(0.12)))
+        .accessibilityElement(children: .combine)
     }
 
     /// حبّة العدّ التنازلي: كبسولة نظيفة بلون الوقت بحجم محتواها (بلا GeometryReader
@@ -747,7 +790,7 @@ struct PrayerView: View {
                     // التطبيق — وكان يتبع اختيار المستخدم فيُقرأ بـ«ثمانية» أو خطّ النظام،
                     // بحجمٍ صغير وحبرٍ خافت. ولم يُمسّ منه حرف: ليس في hadith.json ليُحلّ
                     // بمعرّفه، ولا يُكتب نصٌّ شرعي من غير بياناته.
-                    Text("«ينزل ربنا إلى السماء الدنيا حين يبقى ثلث الليل الآخر» — متفق عليه")
+                    Text("«ينزل ربنا إلى السماء الدنيا حين يبقى ثلث الليل الآخر» (متفق عليه)")
                         .font(Theme.naskhFont(size: 13, scale: store.fontScale))
                         .foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)

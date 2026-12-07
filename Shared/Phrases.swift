@@ -116,7 +116,7 @@ struct Phrase: Identifiable, Hashable {
 
     /// ما يُنسخ ويُشارك: النص، وتحته العزو في سطر مستقل إن وُجد.
     var shareText: String {
-        let a = attribution
+        let a = Attribution.wrapped(attribution)
         return a.isEmpty ? text : "\(text)\n\(a)"
     }
 

@@ -31,10 +31,9 @@ struct Hadith: Codable, Identifiable, Hashable {
     var bookId: String { id.hasPrefix("n") ? "nawawi40" : "riyad" }
     var bookTitle: String { bookId == "nawawi40" ? "الأربعون النووية" : "رياض الصالحين" }
 
-    /// «رياض الصالحين (12) — متفق عليه».
+    /// «رياض الصالحين، 12 (متفق عليه)» — العزوُ بين قوسين (Attribution)، فالرقمُ بلا قوسين.
     var citation: String {
-        let base = "\(bookTitle) (\(n.counterText))"
-        return source.isEmpty ? base : "\(base) — \(source)"
+        Attribution.cited("\(bookTitle)، \(n.counterText)", source)
     }
 }
 

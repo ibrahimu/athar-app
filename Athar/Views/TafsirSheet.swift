@@ -441,7 +441,7 @@ private extension TafsirSheet {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("«\(v.text)»").font(Theme.dhikrFont(size: 16, scale: store.fontScale)).foregroundStyle(Theme.ink).lineSpacing(6)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(v.source).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                            Text(Attribution.wrapped(v.source)).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                         }
                     }
                 }

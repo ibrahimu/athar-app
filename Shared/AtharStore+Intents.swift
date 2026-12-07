@@ -55,9 +55,39 @@ extension AtharStore {
         return (.fajr, fajr)
     }
 
+    /// الصلاةُ التي في «فترة أذانها» الآن (PrayerTimes.athanWindow) — وإن عبرت الفترةُ
+    /// منتصفَ الليل (عشاءُ العروض العالية) فمن جدول الأمس.
+    func athanInProgress(at now: Date = Date()) -> (prayer: Prayer, date: Date)? {
+        if let cur = prayerTimes(for: now)?.athanInProgress(at: now) { return cur }
+        guard let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) else { return nil }
+        return prayerTimes(for: yesterday)?.athanInProgress(at: now)
+    }
+
+    /// كلُّ لحظةٍ يتبدّل فيها ما تعرضه شاشةُ «الصلاة القادمة» من now إلى أفقٍ بالساعات:
+    /// دخولُ كل وقت، وانقضاءُ فترة أذانه، والشروق. للودجات: مدخلٌ في الخطّ الزمنيّ
+    /// لكل لحظة، فتبقى صحيحةً ولو أخّر النظامُ تحديثها يومًا.
+    func prayerTransitions(from now: Date = Date(), hours: Double = 36) -> [Date] {
+        let end = now.addingTimeInterval(hours * 3600)
+        var out: [Date] = []
+        var day = Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now
+        while day <= end {
+            if let times = prayerTimes(for: day) {
+                for item in times.ordered {
+                    out.append(item.date)
+                    if item.prayer.isPrayer { out.append(item.date.addingTimeInterval(PrayerTimes.athanWindow)) }
+                }
+            }
+            guard let next = Calendar.current.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return out.filter { $0 > now && $0 <= end }.sorted()
+    }
+
     /// جملة «سيري»: «العصر بعد 3 ساعات و12 دقيقة» — بأرقام غربية (counterText) ومعدود
     /// عربي صحيح: واحد بلا رقم، واثنان بالمثنّى، ومن ثلاثة إلى عشرة بالجمع، وما فوق بالمفرد.
     func nextPrayerPhrase(now: Date = Date()) -> String? {
+        // في فترة الأذان يُقال ما حان لا ما سيأتي بعد ساعات.
+        if let cur = athanInProgress(at: now) { return loc("حان وقت %1$@ الآن", cur.prayer.title) }
         guard let up = upcomingPrayer(after: now) else { return nil }
         let totalMinutes = Int(up.date.timeIntervalSince(now) / 60)
         guard totalMinutes >= 1 else { return loc("حان وقت %1$@ الآن", up.prayer.title) }

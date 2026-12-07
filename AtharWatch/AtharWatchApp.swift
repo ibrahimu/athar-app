@@ -78,7 +78,11 @@ struct WatchPrayerPage: View {
         return (isha, f, .fajr)
     }
 
+    /// الصلاةُ التي في «فترة أذانها» الآن — تتصدّر الحلقةَ بدل التي بعدها.
+    private var due: (prayer: Prayer, date: Date)? { store.athanInProgress(at: now) }
+
     private var progress: Double {
+        if due != nil { return 1 }
         guard let w = window else { return 0 }
         let total = w.next.timeIntervalSince(w.prev); guard total > 0 else { return 0 }
         return min(1, max(0, now.timeIntervalSince(w.prev) / total))
@@ -95,18 +99,24 @@ struct WatchPrayerPage: View {
                             .rotationEffect(.degrees(-90))
                             .environment(\.layoutDirection, .leftToRight)
                         VStack(spacing: 2) {
-                            Image(systemName: w.prayer.icon)
+                            Image(systemName: (due?.prayer ?? w.prayer).icon)
                                 .font(.system(size: 20, weight: .semibold))
                                 .foregroundStyle(moment.tint)
-                            Text(w.prayer.title)
+                            Text((due?.prayer ?? w.prayer).title)
                                 .font(.custom("NotoNaskhArabic-Bold", size: 24))
                                 .foregroundStyle(moment.ink)
-                            Text(timerInterval: now...w.next, countsDown: true)
-                                .font(.system(size: 17, weight: .semibold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(moment.ink.opacity(0.9))
-                                .latinDigits()
-                            Text(clock(w.next, tz: store.placeTimeZone))
+                            if due != nil {
+                                Text("حان وقتها")
+                                    .font(.custom("NotoNaskhArabic-Regular", size: 15))
+                                    .foregroundStyle(moment.ink.opacity(0.9))
+                            } else {
+                                Text(timerInterval: now...w.next, countsDown: true)
+                                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(moment.ink.opacity(0.9))
+                                    .latinDigits()
+                            }
+                            Text(clock(due?.date ?? w.next, tz: store.placeTimeZone))
                                 .font(.system(size: 12, weight: .medium, design: .rounded))
                                 .foregroundStyle(moment.inkSoft)
                         }
@@ -123,7 +133,7 @@ struct WatchPrayerPage: View {
                 if let t = times {
                     VStack(spacing: 4) {
                         ForEach(Prayer.allCases.filter(\.isPrayer)) { p in
-                            let isNext = window?.prayer == p
+                            let isNext = (due?.prayer ?? window?.prayer) == p
                             HStack(spacing: 8) {
                                 Image(systemName: p.icon)
                                     .font(.system(size: 12))
@@ -311,7 +321,7 @@ struct WatchDhikrPage: View {
                         .padding(.horizontal, 6)
                         .padding(.top, 6)
                     if !d.reference.isEmpty {
-                        Text(d.reference)
+                        Text(Attribution.wrapped(d.reference))
                             .font(.custom("NotoNaskhArabic-Regular", size: 12)).foregroundStyle(moment.inkSoft)
                             .multilineTextAlignment(.center)
                     }

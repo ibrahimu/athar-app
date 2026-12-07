@@ -34,6 +34,8 @@ struct HomeView: View {
                         // تحديثٌ في المتجر لم يبلغه: بطاقةٌ فوق كل شيء تُغلق ولا تعود،
                         // ولا تُعرض إلا إن وُجد أحدثُ ولم يُغلقها صاحبها.
                         updateBanner
+                        // «نوّرتَ …» لمن وصل مدينةً جديدة، أو عرضُ التحديث على من فارق مدينتَه.
+                        PlaceMoveBanner()
                         // «اليوم على كيفي»: البطاقات وترتيبها من اختيار المستخدم (المظهر ← بطاقات اليوم).
                         cards
                         footerNote.appearStagger(store.homeCards.count + 1)
@@ -339,7 +341,7 @@ struct HomeView: View {
                         Text("ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الأَجْرُ إِنْ شَاءَ اللَّهُ")
                             .font(Theme.dhikrFont(size: 17)).foregroundStyle(Theme.ink).lineSpacing(6)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(loc("رواه أبو داود")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                        Text(Attribution.wrapped(loc("رواه أبو داود"))).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                     }
                     NavigationLink { KhatmahView() } label: {
                         HStack(spacing: 10) {
@@ -368,7 +370,7 @@ struct HomeView: View {
 
     /// لون اليوم — يتبدّل مع الصلاة القادمة (فجر كهرماني ← عشاء نيليّ).
     private var dayTint: Color {
-        Theme.accent(for: upcomingPrayer?.prayer.accentKey ?? "green")
+        Theme.accent(for: (athanNow ?? upcomingPrayer)?.prayer.accentKey ?? "green")
     }
 
     private var timeSymbol: String {
@@ -451,27 +453,32 @@ struct HomeView: View {
         return min(1, max(0, now.timeIntervalSince(prev) / total))
     }
 
+    /// الصلاةُ التي في «فترة أذانها» الآن: تُعرض هي لا التي بعدها (PrayerTimes.athanWindow).
+    private var athanNow: (prayer: Prayer, date: Date)? { store.athanInProgress(at: now) }
+
     @ViewBuilder
     private var prayerStrip: some View {
-        if let upcoming = upcomingPrayer {
+        let due = athanNow
+        if let shown = due ?? upcomingPrayer {
             // تبويب الصلاة قد يُخفى من الشريط؛ عندها يُدفع القسم في المكدّس نفسه
             // كبلاطات «أقسام أخرى»، لا كورقة بلا زرّ إغلاق.
             if store.visibleTabs.contains(.prayer) {
-                Button { onOpenTab(.prayer) } label: { prayerCard(upcoming) }
+                Button { onOpenTab(.prayer) } label: { prayerCard(shown, due: due != nil) }
                     .pressable()
             } else {
-                NavigationLink { SectionDestination(tab: .prayer) } label: { prayerCard(upcoming) }
+                NavigationLink { SectionDestination(tab: .prayer) } label: { prayerCard(shown, due: due != nil) }
                     .pressable()
             }
         }
     }
 
-    private func prayerCard(_ upcoming: (prayer: Prayer, date: Date)) -> some View {
+    /// due: دخل وقتُها وما زالت فترةُ الأذان — «حان وقت العصر · مضى ٥ دقائق» والحلقةُ ممتلئة.
+    private func prayerCard(_ upcoming: (prayer: Prayer, date: Date), due: Bool) -> some View {
         let pcolor = Theme.accent(for: upcoming.prayer.accentKey)
         return AtharCard(padding: 14, elevation: .e2, tint: pcolor) {
             HStack(spacing: 12) {
                 ZStack {
-                    ProgressRing(progress: prayerArc, color: pcolor, lineWidth: 3, gradient: true)
+                    ProgressRing(progress: due ? 1 : prayerArc, color: pcolor, lineWidth: 3, gradient: true)
                         .frame(width: 46, height: 46)
                     Image(systemName: upcoming.prayer.icon)
                         .font(.system(size: 18))
@@ -479,7 +486,7 @@ struct HomeView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(upcoming.prayer.title)
+                    Text(due ? loc("حان وقت %1$@", upcoming.prayer.title) : upcoming.prayer.title)
                         .font(Theme.display(17, weight: .bold))
                         .foregroundStyle(Theme.ink)
                     Text(store.placeName)
@@ -494,7 +501,7 @@ struct HomeView: View {
                         .font(.system(size: 18, weight: .bold, design: .rounded))
                         .foregroundStyle(LinearGradient(colors: [pcolor, pcolor.opacity(0.7)],
                                                         startPoint: .top, endPoint: .bottom))
-                    Text(countdown(to: upcoming.date))
+                    Text(due ? PrayerView.elapsedText(since: upcoming.date, now: now) : countdown(to: upcoming.date))
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.inkFaint)
                         .monospacedDigit()
@@ -632,12 +639,12 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     if dhikr.hasReference {
-                        Text(dhikr.reference)
+                        Text(Attribution.wrapped(dhikr.reference))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkFaint)
                     }
 
-                    ShareLink(item: dhikr.text + (dhikr.hasReference ? "\n\n\(dhikr.reference)" : "") + "\n\nمن تطبيق أثر") {
+                    ShareLink(item: dhikr.text + (dhikr.hasReference ? "\n\n\(Attribution.wrapped(dhikr.reference))" : "") + "\n\nمن تطبيق أثر") {
                         Label(loc("انشر الأجر"), systemImage: "square.and.arrow.up")
                             .font(Theme.display(13, weight: .semibold))
                             .foregroundStyle(Theme.accent)
@@ -718,7 +725,8 @@ struct HomeView: View {
     private var sadaqahCard: some View { SadaqahCard() }
 
     /// «فيه تحديث»: من أطفأ التحديث التلقائي يبقى على نسخته أشهرًا، فتُصلَح العلّة
-    /// ولا تصل إليه. تُقال له هنا مرّةً — بطاقةٌ تُغلق ولا تعود، لا جدارٌ يمنعه.
+    /// ولا تصل إليه. تُقال له هنا — بطاقةٌ تُؤجَّل ثلاثةَ أيامٍ بـ«لاحقًا» ثم تعود حتى
+    /// يُحدِّث، لا جدارٌ يمنعه.
     @ViewBuilder
     private var updateBanner: some View {
         if let v = updates.available, !updates.dismissed {
@@ -726,10 +734,10 @@ struct HomeView: View {
                 HStack(spacing: 12) {
                     IconChip(icon: "arrow.down.circle.fill", tint: Theme.gold, size: .md)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(loc("تحديث جديد من أثر"))
+                        Text(loc("يوجد تحديث جديد لأثر"))
                             .font(Theme.display(15, weight: .semibold))
                             .foregroundStyle(Theme.ink)
-                        Text(loc("الإصدار %1$@ في المتجر — فيه إصلاحات وإضافات.", v))
+                        Text(loc("الإصدار %1$@ في المتجر — حدّثه لتستفيد من تصحيح الأخطاء والتحسينات.", v))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -791,7 +799,7 @@ struct SadaqahCard: View {
                             .foregroundStyle(Theme.ink)
                         // حديث، فيبقى بخطّ النسخ ولون الحبر مهما تبدّل خطّ الواجهة.
                         // التخريج كما في بطاقة القيام بشاشة الصلاة، فلا يبقى حديث بلا مصدر.
-                        Text("«الصدقة تطفئ الخطيئة كما يطفئ الماء النار» — رواه الترمذي")
+                        Text("«الصدقة تطفئ الخطيئة كما يطفئ الماء النار» (رواه الترمذي)")
                             .font(Theme.naskhFont(size: 13))
                             .foregroundStyle(Theme.ink)
                             .lineSpacing(3)

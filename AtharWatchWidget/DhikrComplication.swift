@@ -65,7 +65,7 @@ struct DhikrComplicationView: View {
                     .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.leading)
                 if !entry.reference.isEmpty {
-                    Text(entry.reference)
+                    Text(Attribution.wrapped(entry.reference))
                         .font(WatchNaskh.font(10))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

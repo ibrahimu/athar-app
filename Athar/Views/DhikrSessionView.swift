@@ -192,7 +192,7 @@ struct DhikrSessionView: View {
                                 .frame(maxWidth: .infinity)
 
                             if dhikr.hasReference {
-                                Text(dhikr.reference)
+                                Text(Attribution.wrapped(dhikr.reference))
                                     .font(Theme.display(12, weight: .medium))
                                     .foregroundStyle(color)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
@@ -490,7 +490,7 @@ struct DhikrSessionView: View {
     }
 
     private var shareText: String {
-        current.text + (current.hasReference ? "\n\n\(current.reference)" : "") + "\n\nمن تطبيق أثر"
+        current.text + (current.hasReference ? "\n\n\(Attribution.wrapped(current.reference))" : "") + "\n\nمن تطبيق أثر"
     }
 
     // MARK: بطاقة صورة وبطاقة محفظة

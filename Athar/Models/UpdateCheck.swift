@@ -19,7 +19,12 @@ final class UpdateCheck: ObservableObject {
     private enum Key {
         static let lastCheck = "athar.update.lastCheck"
         static let seen      = "athar.update.dismissed"   // آخر إصدارٍ أُغلقت بطاقته
+        static let seenAt    = "athar.update.dismissedAt" // ومتى أُغلقت
     }
+
+    /// «لاحقًا» تؤجّل ولا تُسكت: تعود البطاقةُ بعد ثلاثة أيامٍ ما دام التحديثُ لم يُنزَّل —
+    /// فالغايةُ أن تصل الإصلاحاتُ إلى صاحبها، لا أن يُسأل مرّةً ثم يُنسى.
+    static let snooze: TimeInterval = 3 * 24 * 60 * 60
 
     /// مرّة كل يوم على الأكثر: السؤال رخيص لكنّه شبكة، ولا جديد في المتجر كل ساعة.
     private static let interval: TimeInterval = 24 * 60 * 60
@@ -33,15 +38,19 @@ final class UpdateCheck: ObservableObject {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
-    /// أُغلقت بطاقةُ هذا الإصدار فلا تعود — حتى ينزل إصدارٌ بعده.
+    /// أُجّلت بطاقةُ هذا الإصدار: تغيب ثلاثةَ أيامٍ ثم تعود، حتى يُنزَّل التحديث.
     var dismissed: Bool {
         guard let v = available else { return true }
-        return defaults.string(forKey: Key.seen) == v
+        guard defaults.string(forKey: Key.seen) == v else { return false }
+        // إغلاقٌ قديمٌ بلا تاريخ (من إصدارٍ سابق) يُعدّ منتهيَ الأجل.
+        guard let at = defaults.object(forKey: Key.seenAt) as? Date else { return false }
+        return Date().timeIntervalSince(at) < Self.snooze
     }
 
     func dismiss() {
         guard let v = available else { return }
         defaults.set(v, forKey: Key.seen)
+        defaults.set(Date(), forKey: Key.seenAt)
         objectWillChange.send()
     }
 
@@ -102,8 +111,8 @@ final class UpdateCheck: ObservableObject {
 
     nonisolated static func notificationContent(version: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = "جديد أثر"
-        content.body = "الإصدار \(version) متاح الآن. حدّث أثر واستكشف الإضافات الجديدة."
+        content.title = "يوجد تحديث جديد لأثر"
+        content.body = "الإصدار \(version) متاح الآن — حدّثه لتستفيد من تصحيح الأخطاء والتحسينات الجديدة."
         content.categoryIdentifier = NotificationDelegate.updateCategory
         content.threadIdentifier = "athar.updates"
         content.interruptionLevel = .passive

@@ -161,7 +161,7 @@ struct DhikrWidgetView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
             if showFooter, let d = entry.dhikr, d.hasReference {
-                Text(d.reference)
+                Text(Attribution.wrapped(d.reference))
                     .font(.system(size: 9))
                     .foregroundStyle(entry.moment.inkSoft)
                     .lineLimit(1)

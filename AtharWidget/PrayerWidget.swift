@@ -8,7 +8,13 @@ struct PrayerEntry: TimelineEntry {
     let place: String
     let zone: TimeZone
     let upcoming: (prayer: Prayer, date: Date)?
+    /// الصلاةُ التي دخل وقتُها وما زالت «فترة أذانها» (PrayerTimes.athanWindow) — تُعرض هي.
+    let due: (prayer: Prayer, date: Date)?
     let today: [(prayer: Prayer, date: Date)]
+
+    /// ما يتصدّر الودجة: ما حان لتوّه، وإلا القادمة.
+    var shown: (prayer: Prayer, date: Date)? { due ?? upcoming }
+    var isDue: Bool { due != nil }
     let moment: AtharStyle.Moment
 }
 
@@ -26,6 +32,7 @@ struct PrayerProvider: TimelineProvider {
                            place: store.placeName,
                            zone: store.placeTimeZone,
                            upcoming: upcoming,
+                           due: store.athanInProgress(at: date),
                            today: today?.ordered ?? [],
                            moment: .resolved(at: date, times: today))
     }
@@ -43,20 +50,16 @@ struct PrayerProvider: TimelineProvider {
         let now = Date()
         let first = entry(at: now, store: store)
 
-        // Refresh exactly when the next prayer enters, so the widget flips over on time.
+        // مدخلٌ لكل لحظةٍ تتبدّل فيها الودجة في يومٍ ونصف: دخولُ كل وقت، وانقضاءُ فترة
+        // أذانه، والشروق (يبدّل لحظةَ اليوم ونقطةَ «الآن» على القوس). كان الخطُّ مدخلين
+        // فقط ويُعوَّل على أن يعيد النظامُ التحميلَ عند كل صلاة — فإن أخّره (وهو يؤخّره
+        // حين تُستنفد حصّةُ الودجة) بقيت على صلاةٍ فاتت وعدّادٍ يصعد بدل أن ينزل.
         var entries = [first]
-        // الشروق ليس صلاة، لكنه يبدّل لحظة اليوم (فجر ← صباح) — فيبقى نقطةَ تحديثٍ
-        // للتدرّج ولنقطة «الآن» على القوس، وإلا بقيا مجمّدَين حتى الظهر.
-        if let up = first.upcoming,
-           let sunrise = store.prayerTimes(for: now)?[.sunrise],
-           sunrise > now, sunrise < up.date {
-            entries.append(entry(at: sunrise.addingTimeInterval(1), store: store))
+        for moment in store.prayerTransitions(from: now, hours: 36) {
+            entries.append(entry(at: moment.addingTimeInterval(1), store: store))
         }
-        if let upcoming = first.upcoming {
-            entries.append(entry(at: upcoming.date.addingTimeInterval(1), store: store))
-        }
-        let reload = first.upcoming?.date.addingTimeInterval(2) ?? now.addingTimeInterval(3600)
-        completion(Timeline(entries: entries, policy: .after(reload)))
+        // ويُعاد البناءُ كل ستّ ساعاتٍ على الأكثر، فيبقى في الخطّ يومٌ كاملٌ دائمًا.
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
     }
 }
 
@@ -84,7 +87,9 @@ struct PrayerWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            if let up = entry.upcoming {
+            if let due = entry.due {
+                Text("حان وقت \(due.prayer.title)")
+            } else if let up = entry.upcoming {
                 Text("\(up.prayer.title) \(time(up.date))")
             } else {
                 Text("أوقات الصلاة")
@@ -94,9 +99,11 @@ struct PrayerWidgetView: View {
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
-                    Image(systemName: entry.upcoming?.prayer.icon ?? "moon.stars.fill")
+                    Image(systemName: entry.shown?.prayer.icon ?? "moon.stars.fill")
                         .font(.system(size: 12, weight: .semibold))
-                    if let up = entry.upcoming {
+                    if entry.isDue {
+                        Text("الآن").font(.system(size: 11, weight: .semibold))
+                    } else if let up = entry.upcoming {
                         Text(up.date, style: .timer)
                             .font(.system(size: 10, weight: .medium))
                             .multilineTextAlignment(.center)
@@ -108,7 +115,7 @@ struct PrayerWidgetView: View {
 
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
-                if let up = entry.upcoming {
+                if let up = entry.shown {
                     HStack(spacing: 4) {
                         Image(systemName: up.prayer.icon).font(.system(size: 11))
                         Text(up.prayer.title).font(.system(size: 13, weight: .semibold))
@@ -116,9 +123,15 @@ struct PrayerWidgetView: View {
                     }
                     .widgetAccentable()
                     Text(time(up.date)).font(.system(size: 15, weight: .bold))
-                    Text(up.date, style: .relative)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                    if entry.isDue {
+                        Text("حان وقتها الآن")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(up.date, style: .relative)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Text("أوقات الصلاة").font(.system(size: 13, weight: .semibold))
                 }
@@ -129,7 +142,7 @@ struct PrayerWidgetView: View {
 
         case .systemSmall:
             ZStack {
-                if let up = entry.upcoming {
+                if let up = entry.shown {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 5) {
                             Image(systemName: up.prayer.icon)
@@ -147,10 +160,16 @@ struct PrayerWidgetView: View {
                             .lineLimit(1)
                             .padding(.top, 1)
 
-                        Text(up.date, style: .timer)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundStyle(entry.moment.inkSoft)
-                            .monospacedDigit()
+                        if entry.isDue {
+                            Text("حان وقتها الآن")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(entry.moment.inkSoft)
+                        } else {
+                            Text(up.date, style: .timer)
+                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .foregroundStyle(entry.moment.inkSoft)
+                                .monospacedDigit()
+                        }
 
                         Spacer(minLength: 0)
 
@@ -171,7 +190,7 @@ struct PrayerWidgetView: View {
         default: // systemMedium
             VStack(spacing: 9) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    if let up = entry.upcoming {
+                    if let up = entry.shown {
                         Image(systemName: up.prayer.icon)
                             .font(.system(size: 13))
                             .foregroundStyle(entry.moment.tint)
@@ -188,11 +207,18 @@ struct PrayerWidgetView: View {
                             .foregroundStyle(entry.moment.tint)
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .layoutPriority(1)
-                        Text(up.date, style: .timer)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundStyle(entry.moment.inkSoft)
-                            .monospacedDigit()
-                            .lineLimit(1)
+                        if entry.isDue {
+                            Text("حان الآن")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(entry.moment.inkSoft)
+                                .lineLimit(1)
+                        } else {
+                            Text(up.date, style: .timer)
+                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .foregroundStyle(entry.moment.inkSoft)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                        }
                     }
                     Spacer()
                     Text(entry.place)
@@ -205,7 +231,7 @@ struct PrayerWidgetView: View {
 
                 HStack(spacing: 5) {
                     ForEach(entry.today, id: \.prayer) { item in
-                        let isNext = entry.upcoming?.prayer == item.prayer
+                        let isNext = entry.shown?.prayer == item.prayer
                         VStack(spacing: 3) {
                             Text(item.prayer.title)
                                 .font(.system(size: 10, weight: isNext ? .bold : .regular))

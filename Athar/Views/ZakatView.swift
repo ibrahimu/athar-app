@@ -360,7 +360,7 @@ struct ZakatView: View {
                     .foregroundStyle(Theme.ink)
                     .lineSpacing(8)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(source)
+                Text(Attribution.wrapped(source))
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkFaint)
             }

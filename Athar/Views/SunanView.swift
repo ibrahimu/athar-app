@@ -63,7 +63,7 @@ struct SunanView: View {
                     .foregroundStyle(Theme.ink)
                     .lineSpacing(7)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(SunanLibrary.twelveHadith.source)
+                Text(Attribution.wrapped(SunanLibrary.twelveHadith.source))
                     .font(Theme.display(11))
                     .foregroundStyle(Theme.inkFaint)
             }
@@ -242,7 +242,7 @@ private struct SunnahDetailSheet: View {
                                         .foregroundStyle(Theme.ink)
                                         .lineSpacing(7)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    Text(e.source).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                                    Text(Attribution.wrapped(e.source)).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }

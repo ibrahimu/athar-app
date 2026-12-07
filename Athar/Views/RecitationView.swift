@@ -49,6 +49,10 @@ struct RecitationView: View {
     @State private var showSleep = false
     @State private var onlyDownloaded = false
     @State private var selecting = false
+    /// وضعُ التحديد للحذف لا للتنزيل: يُختار من المحمَّل ما يُحذف دفعةً واحدة.
+    /// طلبُ صاحب التطبيق: «إذا حمّلت سور ما أقدر أحذفها… مو وحدة وحدة».
+    @State private var deleting = false
+    @State private var confirmDeletePicked = false
     @State private var picked: Set<Int> = []
     @State private var confirmAll = false
 
@@ -298,16 +302,21 @@ struct RecitationView: View {
     private var listHeader: some View {
         HStack(spacing: 10) {
             SettingsGroupTitle(text: selecting
-                               ? loc("اختر ما تنزّله")
+                               ? (deleting ? loc("اختر ما تحذفه") : loc("اختر ما تنزّله"))
                                : (onlyDownloaded ? loc("المحمَّلة") : loc("السور")))
             Spacer()
             if selecting {
-                Button(loc("إلغاء")) {
-                    withAnimation(Motion.snappy) { selecting = false; picked.removeAll() }
-                }
+                Button(loc("إلغاء")) { endSelection() }
                 .font(Theme.display(13, weight: .medium))
                 .foregroundStyle(Theme.inkFaint)
             } else if onlyDownloaded {
+                if summary.count > 0 {
+                    Button { beginDeleting() } label: {
+                        Label(loc("تحديد للحذف"), systemImage: "trash")
+                            .font(Theme.display(13, weight: .medium))
+                    }
+                    .foregroundStyle(Theme.danger)
+                }
                 Button(loc("عرض الكل")) { withAnimation(Motion.snappy) { onlyDownloaded = false } }
                     .font(Theme.display(13, weight: .medium))
                     .foregroundStyle(Theme.accent)
@@ -326,10 +335,14 @@ struct RecitationView: View {
                 confirmAll = true
             }
             Button(loc("تحديد ما أنزّله"), systemImage: "checklist") {
-                withAnimation(Motion.snappy) { selecting = true; picked.removeAll() }
+                withAnimation(Motion.snappy) { deleting = false; selecting = true; picked.removeAll() }
             }
             Button(loc("تنزيل جزء عمّ"), systemImage: "text.book.closed") {
                 audio.downloadMany(Array(78...114))
+            }
+            if summary.count > 0 {
+                Divider()
+                Button(loc("حذف سورٍ محمَّلة…"), systemImage: "trash", role: .destructive) { beginDeleting() }
             }
             if pendingHere > 0 {
                 Divider()
@@ -389,22 +402,38 @@ struct RecitationView: View {
                 Spacer()
 
                 Button {
-                    audio.downloadMany(Array(picked))
-                    withAnimation(Motion.snappy) { selecting = false; picked.removeAll() }
+                    if deleting {
+                        confirmDeletePicked = true
+                    } else {
+                        audio.downloadMany(Array(picked))
+                        endSelection()
+                    }
                 } label: {
                     // «نزّل سورتين» و«نزّل 3 سور» — العدد بمعدوده، كشريط الطابور لا رقمًا عاريًا.
                     Text(picked.isEmpty
                          ? loc("اختر سورًا")
-                         : loc("نزّل %1$@", surahCountText(picked.count, genitive: true)))
+                         : (deleting
+                            ? loc("احذف %1$@ · %2$@", surahCountText(picked.count, genitive: true), pickedBytes.fileSizeText)
+                            : loc("نزّل %1$@", surahCountText(picked.count, genitive: true))))
                         .font(Theme.display(14, weight: .semibold))
                         .foregroundStyle(picked.isEmpty ? Theme.inkFaint : Theme.onAccent)
                         .padding(.horizontal, 20).padding(.vertical, 11)
                         .background(Capsule().fill(picked.isEmpty
                                                    ? AnyShapeStyle(Theme.surfaceAlt)
-                                                   : AnyShapeStyle(Theme.accentGradient)))
+                                                   : (deleting ? AnyShapeStyle(Theme.danger) : AnyShapeStyle(Theme.accentGradient))))
                 }
                 .buttonStyle(.plain)
                 .disabled(picked.isEmpty)
+                .confirmationDialog(loc("حذف السور المحدّدة؟"), isPresented: $confirmDeletePicked, titleVisibility: .visible) {
+                    Button(loc("حذف %1$@ (%2$@)", surahCountText(picked.count, genitive: true), pickedBytes.fileSizeText),
+                           role: .destructive) {
+                        for id in picked { audio.delete(surah: id) }
+                        endSelection()
+                    }
+                    Button(loc("cancel"), role: .cancel) {}
+                } message: {
+                    Text(loc("تُحذف من جهازك ولا يمكن استرجاعها إلا بتنزيلها من جديد."))
+                }
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             // السطح المشترك نفسه الذي يطفو فوقه، لا نسخة يدوية بتعبئة مسطّحة وحدّ أثقل.
@@ -418,9 +447,35 @@ struct RecitationView: View {
     /// المنتظر للقارئ المعروض وحده — لا لطابور القرّاء كلّهم.
     private var pendingHere: Int { audio.pendingCount(reciter: audio.reciterId) }
 
-    /// ما يقبل التنزيل من المعروض — المحمَّل ليس منه.
+    /// ما يقبل الاختيار من المعروض: للتنزيل ما لم يُحمَّل، وللحذف المحمَّلُ وحده.
     private var selectableIds: Set<Int> {
-        Set(surahs.filter { !RecitationLibrary.isDownloaded(reciter: audio.reciterId, surah: $0.id) }.map(\.id))
+        Set(surahs.filter { RecitationLibrary.isDownloaded(reciter: audio.reciterId, surah: $0.id) == deleting }.map(\.id))
+    }
+
+    /// حجمُ المحدَّد للحذف على القرص — يُقال قبل الحذف لا بعده.
+    private var pickedBytes: Int64 {
+        picked.reduce(Int64(0)) { sum, id in
+            let url = RecitationLibrary.localURL(reciter: audio.reciterId, surah: id)
+            return sum + Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
+
+    /// وضعُ الحذف يعرض المحمَّلَ وحده: لا معنى لتحديد ما ليس على الجهاز.
+    private func beginDeleting() {
+        withAnimation(Motion.snappy) {
+            onlyDownloaded = true
+            deleting = true
+            selecting = true
+            picked.removeAll()
+        }
+    }
+
+    private func endSelection() {
+        withAnimation(Motion.snappy) {
+            selecting = false
+            deleting = false
+            picked.removeAll()
+        }
     }
 
     private var emptyList: some View {
@@ -449,7 +504,7 @@ struct RecitationView: View {
             if selecting {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 19))
-                    .foregroundStyle(has ? Theme.hairline : (on ? Theme.accent : Theme.inkFaint))
+                    .foregroundStyle(has != deleting ? Theme.hairline : (on ? (deleting ? Theme.danger : Theme.accent) : Theme.inkFaint))
                     .frame(width: 34, height: 34)
             } else {
                 PlayGlyph(playing: isCurrent && audio.isPlaying,
@@ -462,7 +517,7 @@ struct RecitationView: View {
                 Text(loc("سورة %1$@", su.name))
                     .font(Theme.display(15, weight: isCurrent ? .semibold : .regular))
                     .foregroundStyle(Theme.ink)
-                Text(selecting && has
+                Text(selecting && !deleting && has
                      ? loc("محمَّلة")
                      : "\(su.revelation) · \(su.ayahCount.ayahCountText)")
                     .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
@@ -472,11 +527,11 @@ struct RecitationView: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
         .background(isCurrent && !selecting ? Theme.accent.opacity(0.05) : .clear)
-        .opacity(selecting && has ? 0.5 : 1)
+        .opacity(selecting && has != deleting ? 0.5 : 1)
         .contentShape(Rectangle())
         .onTapGesture {
             guard selecting else { return }
-            guard !has else { return }          // المحمَّلة لا تُنزَّل مرّتين
+            guard has == deleting else { return }   // المحمَّلة لا تُنزَّل مرّتين، وغيرُها لا يُحذف
             if on { picked.remove(su.id) } else { picked.insert(su.id) }
         }
     }

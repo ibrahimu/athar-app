@@ -241,7 +241,7 @@ struct NameDetailView: View {
         var s = current.name + "\n\n" + current.meaning + "\n" + sourceLine
         if !current.evidence.isEmpty {
             s += "\n\n" + current.evidence
-            if !current.evidenceSource.isEmpty { s += "\n[" + current.evidenceSource + "]" }
+            if !current.evidenceSource.isEmpty { s += "\n" + Attribution.wrapped(current.evidenceSource) }
         }
         return s + "\n\nمن تطبيق أثر"
     }
@@ -359,7 +359,7 @@ struct NameDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if !current.evidenceSource.isEmpty {
-                            Text(current.evidenceSource)
+                            Text(Attribution.wrapped(current.evidenceSource))
                                 .font(Theme.display(12, weight: .regular))
                                 .foregroundStyle(Theme.inkFaint)
                         }
