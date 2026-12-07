@@ -121,7 +121,12 @@ enum Reminders {
                   minutes: store.eveningReminderMinutes)
     }
 
-    /// أذان سبعة أيام يُخطَّط ولا يُجدوَل كلّه: المخطّط يقصّه على ما تسعه الميزانية،
+    /// كم يومًا من الأذان يُخطَّط. اثنا عشر لا سبعة: من لم يُفعّل غير الأذان تسع
+    /// ميزانيتُه أحد عشر يومًا، وكانت تقف عند السابع وباقي المقاعد خالية — فمن غاب
+    /// عن التطبيق ثمانية أيام انقطع نداؤه بلا سبب.
+    static let athanHorizonDays = 12
+
+    /// أذان الأفق كلّه يُخطَّط ولا يُجدوَل كلّه: المخطّط يقصّه على ما تسعه الميزانية،
     /// ويتجدّد مع كل فتح — فالسعة أهون من انقطاع النداء في اليوم الثالث.
     private static func scheduleAthan(store: AtharStore) {
         guard store.athanAlerts else { return }
@@ -130,7 +135,7 @@ enum Reminders {
         let now = planningDate
         let preMinutes = store.preAthanMinutes
         let iqamah = store.iqamahMinutes
-        let days = 7
+        let days = athanHorizonDays
 
         for dayOffset in 0..<days {
             guard let day = calendar.date(byAdding: .day, value: dayOffset, to: now),
@@ -567,8 +572,15 @@ enum Reminders {
             let requests = makePlan(store: store, budget: systemLimit - max(reservedSlots, retained.count))
             // تأجيل المستخدم يُستثنى من الكنس: عمره عشر دقائق ويسقط بنفسه، ومحوُه
             // لمجرّد أن التطبيق فُتح يُضيع ما طلبه بيده قبل أن يبلغه.
+            //
+            // ولا يُمحى إلا ما خرج من الخطة. كان يُمحى كلُّ شيء ثم يُضاف من جديد، فلو
+            // أُغلق التطبيق أو انقضت مهلة الخلفية بين المحو والإضافة بقي صاحبه بلا
+            // أذان حتى يفتحه — وهذا عين «يختفي الأذان أحيانًا». الآن ما بقي معرّفُه
+            // في الخطة يُستبدل في مكانه (الإضافة بالمعرّف نفسه استبدال)، فلا تمرّ
+            // لحظةٌ والنظامُ خالٍ من النداء.
             center.removePendingNotificationRequests(
-                withIdentifiers: previous.map(\.identifier).filter(isSweptOnReschedule))
+                withIdentifiers: staleIdentifiers(pending: previous.map(\.identifier),
+                                                  planned: requests.map(\.identifier)))
             var failures = 0
             for request in requests {
                 do { try await center.add(request) }
@@ -584,6 +596,12 @@ enum Reminders {
             store.defaults.set(failures, forKey: failuresKey)
             store.objectWillChange.send()
         } while scheduleAgain
+    }
+
+    /// ما يُمحى قبل الإضافة: ما كان لنا وخرج من الخطة الجديدة — لا ما سيُستبدل.
+    static func staleIdentifiers(pending: [String], planned: [String]) -> [String] {
+        let fresh = Set(planned)
+        return pending.filter { isSweptOnReschedule($0) && !fresh.contains($0) }
     }
 
     /// ما تمحوه إعادة الجدولة: خطّتنا وحدها. يبقى خارجها تأجيلُ المستخدم وتنبيهُ
@@ -618,7 +636,7 @@ enum Reminders {
         let athans = chronological.filter(isPrayerAlert)
         // مقعدٌ يُقتطع أوّلًا لتذكير التغطية: بلا نداءٍ يسبق انقطاع الأذان لا يدري
         // صاحبه أن التنبيهات سكتت. ولا يُقتطع حين لا أذان أصلًا فلا تذكير حينها.
-        let coverageSlot = athans.isEmpty ? 0 : 1
+        let coverageSlot = athans.isEmpty ? 0 : 2
         let room = max(0, allowed - coverageSlot)
         // الأذان أوّلًا: أقرب خمسة وعشرين نداءً (خمسة أيام) تُحجز قبل أن تأخذ الأذكارُ
         // والورد والختمة والاستغفار نصيبها — فعائلةٌ تتكاثر لا تُجوّع الفريضة.
@@ -630,10 +648,20 @@ enum Reminders {
         // ما ضاق عنه السقف كان يُرمى صامتًا، فيظنّ صاحبُه أنّ تذكيراته كلّها قائمة —
         // والأبعدُ موعدًا أوّلُ من يسقط دائمًا (الأيام البيض، ثم الجمعة والصيام).
         // فيُعدّ ويُكتب ليُقرأ في «جاهزية التنبيهات».
-        store.defaults.set(max(0, chronological.count - result.count), forKey: droppedKey)
+        //
+        // والعدّ لما كان سيصل في أسبوعه وحده: أذانُ اليوم العاشر الذي لم يسعه السقف
+        // ليس «ساقطًا» — هو أفقٌ يُمدّ حين يتّسع، ويُجدوَل حين يقترب.
+        let kept = Set(result.map(\.identifier))
+        let weekEnd = planningDate.addingTimeInterval(7 * 86400)
+        let droppedThisWeek = chronological.filter {
+            !kept.contains($0.identifier) && (fireDate($0) ?? .distantFuture) <= weekEnd
+        }.count
+        store.defaults.set(droppedThisWeek, forKey: droppedKey)
         // تذكير واضح قبل نهاية التغطية: التجديد الخلفي يسدّ الثغرة غالبًا، لكن النظام
         // لا يعد به — فيبقى النداء اليدويّ آخر ضمانة قبل أن ينقطع الأذان.
-        if let last = prayers.last.flatMap(fireDate) {
+        // آخرُ أذانٍ في الخطة كلّها لا آخرُ المحجوز: ما اتّسع له السقف بعد الخمسة
+        // الأيام أذانٌ قائم، والتذكير قبله بيومين يوهم بانقطاعٍ لم يقع.
+        if let last = result.filter(isPrayerAlert).compactMap(fireDate).max() {
             let fire = max(planningDate.addingTimeInterval(60), last.addingTimeInterval(-6 * 3600))
             let content = UNMutableNotificationContent()
             content.title = loc("جدّد تنبيهات الصلاة")
@@ -641,6 +669,15 @@ enum Reminders {
             content.sound = .default
             result.append(UNNotificationRequest(identifier: coverageId, content: content,
                 trigger: UNCalendarNotificationTrigger(dateMatching: pinned(fire, placeCalendar(store)), repeats: false)))
+            // ونداءٌ ثانٍ بعد أن يسكت الأذان فعلًا: من فاته الأول لا يعلم أنّ النداء
+            // توقّف — يظنّه عطلًا في التطبيق. مرّةٌ واحدة لا تتكرّر.
+            let after = UNMutableNotificationContent()
+            after.title = loc("توقّفت تنبيهات الصلاة")
+            after.body = loc("لم يُفتح أثر منذ أيام فتوقّف الأذان. افتحه مرة واحدة ليعود.")
+            after.sound = .default
+            result.append(UNNotificationRequest(identifier: coverageId + ".after", content: after,
+                trigger: UNCalendarNotificationTrigger(
+                    dateMatching: pinned(last.addingTimeInterval(18 * 3600), placeCalendar(store)), repeats: false)))
         }
         // العدد لا يتجاوز الميزانية: (prayers + others) ≤ room، والتغطية مقعدها محجوز.
         return result
