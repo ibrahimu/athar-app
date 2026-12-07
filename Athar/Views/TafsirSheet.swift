@@ -97,7 +97,9 @@ struct TafsirSheet: View {
                 }
                 .scrollIndicators(.hidden)
                 .task { resolve() }
-                .onDisappear { ayahAudio.stop(); speaker.stop() }   // لا صوت يتيم بعد إغلاق الورقة
+                // لا صوت يتيم بعد إغلاق الورقة. أمّا اللوحة الجانبية فتُبنى من جديد مع كل آية
+                // أو صفحة، فلو أوقفت الصوت لقطعت التلاوة لحظة بدئها؛ والقارئ يوقفه عند الخروج.
+                .onDisappear { if !inline { ayahAudio.stop(); speaker.stop() } }
                 .onChange(of: edition) { _, _ in resolve() }
                 .onChange(of: current) { _, _ in
                     resolve()

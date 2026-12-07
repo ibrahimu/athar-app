@@ -7,11 +7,15 @@ import SwiftUI
 /// المدخل فتلزم ما أدركها عنده: من ركّبها بعد العشاء بقيت زرقاء الليل في ضحاه كلّه،
 /// ومن ركّبها ضحًى بقيت خضراء إلى الليل. ولوحةُ AtharStyle.Moment تنقلب عند مطالع
 /// الصلوات لا عند منتصف الليل، فيُبَثّ مدخلٌ عند كل مَطلع كما يفعل مدخل الذكر.
-private enum PaletteTimeline {
+/// وتستعيره ودجات الهجري والشروق والجمعة لما يلزمها من لحظات اليوم نفسها.
+enum PaletteTimeline {
     /// حدود اللحظات ابتداءً من الآن: ما بقي من حدود اليوم، ثم منتصفُ الليل (وعنده
     /// يتبدّل الحديث واسم اليوم)، ثم حدود الغد — فلا تبيت الودجة على لونٍ واحد.
     static func moments(from now: Date) -> [Date] {
-        let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400)
+        // يومٌ تقويميّ لا ٨٦٤٠٠ ثانية: يومُ تغيير الساعة ٢٣ أو ٢٥ ساعة.
+        let cal = Calendar.current
+        let midnight = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now))
+            ?? cal.startOfDay(for: now).addingTimeInterval(86_400)
         // الشروق حدٌّ كسائرها وإن لم يكن صلاة: عنده ينقلب الفجرُ صباحًا.
         let edges: [Prayer] = [.fajr, .sunrise, .dhuhr, .asr, .maghrib]
         var ahead: Set<Date> = [midnight]
@@ -210,6 +214,8 @@ struct SunnahEntry: TimelineEntry {
     let prayerTime: Date
     let before: [SunnahPrayer]
     let after: [SunnahPrayer]
+    /// منطقة المكان: بها يُكتب وقت الصلاة كما في ودجة الصلاة، لا بساعة الجهاز.
+    let zone: TimeZone
     let moment: AtharStyle.Moment
 }
 
@@ -222,10 +228,12 @@ struct SunnahProvider: TimelineProvider {
                 ?? store.prayerTimes(for: tomorrow)?.nextPrayer(after: date) else { return nil }
         return SunnahEntry(date: date, prayer: next.prayer, prayerTime: next.date,
                            before: SunanLibrary.before(next.prayer), after: SunanLibrary.after(next.prayer),
+                           zone: store.placeTimeZone,
                            moment: .resolved(at: date, times: store.prayerTimes(for: date)))
     }
     private var fallback: SunnahEntry {
         SunnahEntry(date: Date(), prayer: .fajr, prayerTime: Date(), before: SunanLibrary.before(.fajr), after: [],
+                    zone: AtharStore.shared.placeTimeZone,
                     moment: .resolved(at: Date(), times: nil))
     }
     func placeholder(in context: Context) -> SunnahEntry { entry(at: Date()) ?? fallback }
@@ -302,6 +310,7 @@ struct SunnahWidgetView: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // أرقام لاتينية في الوقت كبقية التطبيق
+        .environment(\.timeZone, entry.zone)
         .widgetURL(URL(string: "athar://open/sunan"))
     }
 

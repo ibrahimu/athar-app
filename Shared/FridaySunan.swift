@@ -101,9 +101,13 @@ extension AtharStore {
     }
 
     /// كم يومًا يفصلك عن الجمعة (صفرٌ يوم الجمعة نفسه).
-    static func daysUntilFriday(_ date: Date = Date()) -> Int {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .current
+    /// والتقويم لمن يعدّ بساعة المكان (ودجة الجمعة)، وإلا فبساعة الجهاز كما كان.
+    static func daysUntilFriday(_ date: Date = Date(), calendar: Calendar? = nil) -> Int {
+        let cal: Calendar = calendar ?? {
+            var c = Calendar(identifier: .gregorian)
+            c.timeZone = .current
+            return c
+        }()
         return (6 - cal.component(.weekday, from: date) + 7) % 7
     }
 

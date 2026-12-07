@@ -287,7 +287,7 @@ struct KhatmahView: View {
     // MARK: ورد اليوم — البطاقة البطلة
 
     /// نافذة ورد اليوم: من أساس اليوم المحفوظ — ما كان مقروءًا لحظة دخول
-    /// اليوم — إلى نهاية النطاق المعروض في العنوان. الأساس ثابت لا يتحرّك
+    /// اليوم — إلى هدف اليوم. الأساس ثابت لا يتحرّك
     /// مع كل صفحة تُقرأ، فلا يبقى شريط المتأخّر صفرًا، ولا تتبدّل حدود
     /// المواقيت تحت يد القارئ. مصدر واحد لبطاقة اليوم ولتوزيعه حتى لا يفترقا.
     /// الخطة تقود ورد اليوم ما دام موعدها قائمًا. فإن انقضى الموعد عاد النطاق إلى
@@ -296,18 +296,27 @@ struct KhatmahView: View {
     private var planLeadsToday: Bool { store.khatmahPlanActive && !store.khatmahPlanOverdue }
 
     private var wardWindow: (base: Int, upper: Int) {
-        if planLeadsToday {
-            let base = store.khatmahPlanDayBasePages
-            return (base, max(base + 1, min(Quran.pageCount, base + store.khatmahPlanShareToday)))
-        }
-        let base = store.khatmahDayBasePages
-        return (base, max(base + 1, store.khatmahTodayRange.upperBound))
+        let base = planLeadsToday ? store.khatmahPlanDayBasePages : store.khatmahDayBasePages
+        return (base, max(base + 1, todayTarget))
     }
+
+    /// آخر صفحة في ورد اليوم. نطاق المتجر يبدأ من الصفحة التالية لما قُرئ، فإذا
+    /// تمّ الورد تجاوز الهدف إلى صفحة الغد — والحدّ هنا هو الهدف نفسه لا النطاق.
+    private var todayTarget: Int {
+        planLeadsToday
+            ? min(Quran.pageCount, store.khatmahPlanDayBasePages + store.khatmahPlanShareToday)
+            : min(Quran.pageCount, store.khatmahDayIndex * store.khatmahPagesPerDay)
+    }
+
+    /// تمّ ورد اليوم: لا يُعرض بعده صفحةُ الغد وردًا لليوم، ولا يُحسب بالزرّ ما لم يُقرأ.
+    private var wardComplete: Bool { store.khatmahPagesDone >= todayTarget }
 
     /// نطاق اليوم المعروض: من الموعد إن كان له موعد، وإلا من مدّة التحدي.
     /// نطاقٌ واحد للبطاقة وللتوزيع ولزرّ «أتممت الورد» حتى لا تفترق الثلاثة.
     private var todayRange: ClosedRange<Int> {
-        planLeadsToday ? store.khatmahPlanTodayRange : store.khatmahTodayRange
+        let base = wardWindow.base
+        if wardComplete, base < todayTarget { return (base + 1)...todayTarget }
+        return planLeadsToday ? store.khatmahPlanTodayRange : store.khatmahTodayRange
     }
 
     private var todayCard: some View {
@@ -315,9 +324,11 @@ struct KhatmahView: View {
         let startRef = Quran.firstAyah(ofPage: range.lowerBound)
         let surahName = Quran.surah(startRef.surah)?.name ?? ""
         let juz = Quran.juz(of: startRef)
+        // القراءة تُستأنف من موضعه لا من أول الورد: إذا تمّ الورد عرض النطاقُ ما قرأ.
+        let resumeRef = Quran.firstAyah(ofPage: min(store.khatmahPagesDone + 1, Quran.pageCount))
         let window = wardWindow
         let wardTotal = max(1, window.upper - window.base)
-        let wardDone = min(wardTotal, max(0, store.khatmahPagesDone - window.base))
+        let wardDone = wardComplete ? wardTotal : min(wardTotal, max(0, store.khatmahPagesDone - window.base))
         let wardFrac = Double(wardDone) / Double(wardTotal)
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
 
@@ -387,7 +398,7 @@ struct KhatmahView: View {
             .padding(.top, 2)
 
             NavigationLink {
-                SurahReaderView(surahId: startRef.surah, scrollTo: startRef)
+                SurahReaderView(surahId: resumeRef.surah, scrollTo: resumeRef)
             } label: {
                 Label(loc("ابدأ القراءة من موضعك"), systemImage: "book.pages.fill")
                     .font(Theme.display(14, weight: .semibold))
@@ -475,7 +486,8 @@ struct KhatmahView: View {
             .pressable()
 
             Button {
-                store.khatmahPagesDone = todayRange.upperBound
+                // لا يتجاوز هدف اليوم: لا يُحسب بضغطةٍ ما لم يُقرأ.
+                store.khatmahPagesDone = max(store.khatmahPagesDone, todayTarget)
                 Haptics.done(enabled: store.hapticsEnabled)
             } label: {
                 Text(loc("أتممت الورد"))
@@ -483,6 +495,8 @@ struct KhatmahView: View {
                     .softButton(Theme.accent, radius: Theme.Radius.sm)
             }
             .pressable()
+            .disabled(wardComplete)
+            .opacity(wardComplete ? 0.5 : 1)
         }
     }
 

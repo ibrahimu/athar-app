@@ -441,20 +441,23 @@ private func searchEverything(_ raw: String, cap: Int) -> GlobalSearchResults? {
     }, cap: cap)
     if Task.isCancelled { return nil }
 
-    // الآيات: بحث المصحف نفسه، بحدٍّ يزيد واحدًا على المعروض ليُعرف هل وراءه مزيد.
-    let hits = Quran.search(raw, limit: cap + 1)
-    out.ayahs = SearchBucket(shown: Array(hits.prefix(cap)), total: hits.count)
+    // الآيات: بحث المصحف نفسه، كاملًا كسائر المجموعات — كان الحدّ يزيد واحدًا على المعروض
+    // ثمّ يُقصّ قبل أن يُسأل «هل وراءه مزيد؟» فلا تظهر «المزيد» أبدًا، ولا يصدق عددُ ما وراء العمق إلا بالعدّ كلّه.
+    let hits = Quran.search(raw, limit: .max)
+    out.ayahs = SearchBucket(hits, cap: cap)
     if Task.isCancelled { return nil }
 
     // الأذكار: عنوان القسم يُمثَّل بأول ذكرٍ فيه — من كتب «الصباح» يريد جلسة أذكار
     // الصباح لا أذكارها مصفوفةً واحدًا واحدًا في النتائج.
+    // والمطابقة بدرجات شاشة الأذكار نفسها: المفتاح وحده يزيد الخنجرية ألفًا فلا يجد
+    // «لا إله إلا هو» في «لَا إِلَٰهَ إِلَّا هُوَ»، فكان الذكر يُوجد هناك ويغيب هنا.
     var adhkar: [DhikrHit] = []
     for c in AdhkarLibrary.categories {
-        if matchKey(c.title).contains(key) || matchKey(c.subtitle).contains(key) {
+        if AdhkarSearch.precise(c.title, raw) || AdhkarSearch.precise(c.subtitle, raw) {
             if let first = c.items.first { adhkar.append(DhikrHit(category: c, dhikr: first)) }
             continue
         }
-        for d in c.items where matchKey(d.text).contains(key) {
+        for d in c.items where AdhkarSearch.precise(d.text, raw) {
             adhkar.append(DhikrHit(category: c, dhikr: d))
         }
     }
@@ -466,14 +469,14 @@ private func searchEverything(_ raw: String, cap: Int) -> GlobalSearchResults? {
     if Task.isCancelled { return nil }
 
     out.names = SearchBucket(NamesLibrary.all.filter {
-        matchKey($0.name).contains(key) || matchKey($0.meaning).contains(key)
+        AdhkarSearch.precise($0.name, raw) || AdhkarSearch.precise($0.meaning, raw)
     }, cap: cap)
     if Task.isCancelled { return nil }
 
     // الأحكام: كالأذكار — الموضوع المطابق يُمثَّل بأول أحكامه لا بها كلها.
     var ahkam: [AhkamHit] = []
     for t in AhkamLibrary.topics {
-        if matchKey(t.title).contains(key) || matchKey(t.summary).contains(key) {
+        if AdhkarSearch.precise(t.title, raw) || AdhkarSearch.precise(t.summary, raw) {
             if let s = t.sections.first, !s.items.isEmpty {
                 ahkam.append(AhkamHit(topicTitle: t.title, accent: t.accent, section: s, index: 0))
             }
@@ -481,7 +484,7 @@ private func searchEverything(_ raw: String, cap: Int) -> GlobalSearchResults? {
         }
         for s in t.sections {
             for (i, item) in s.items.enumerated()
-            where matchKey(item.title).contains(key) || matchKey(item.body).contains(key) {
+            where AdhkarSearch.precise(item.title, raw) || AdhkarSearch.precise(item.body, raw) {
                 ahkam.append(AhkamHit(topicTitle: t.title, accent: t.accent, section: s, index: i))
             }
         }

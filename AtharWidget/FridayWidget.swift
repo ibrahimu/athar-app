@@ -32,28 +32,40 @@ struct FridayProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (FridayEntry) -> Void) { completion(makeEntry()) }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FridayEntry>) -> Void) {
-        let entry = makeEntry()
+        let now = Date()
+        let entry = makeEntry(at: now)
         // تُعاد عند أوّل ساعة الإجابة (فيتبدّل السطر)، وعند المغرب (فتنقضي الجمعة)،
         // وإلّا فعند منتصف الليل — فتتبدّل «بعد كم يوم» في أوّل يومها لا في ظهره.
-        let now = Date()
-        var next = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
+        // ومنتصفُ ليل المكان لا الجهاز، ويومٌ تقويميّ لا ٨٦٤٠٠ ثانية.
+        let calendar = placeCalendar
+        var next = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+            ?? calendar.startOfDay(for: now.addingTimeInterval(86_400))
         for boundary in [entry.answerHour, entry.maghrib].compactMap({ $0 }) where boundary > now {
             next = min(next, boundary.addingTimeInterval(1))
         }
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        // وإلى ذلك الحين مدخلٌ عند كل مَطلع صلاة، فلا تلزم اللوحةُ لونَ لحظة الحساب.
+        let later = PaletteTimeline.moments(from: now).dropFirst().filter { $0 < next }
+        completion(Timeline(entries: [entry] + later.map { makeEntry(at: $0) }, policy: .after(next)))
     }
 
-    private func makeEntry() -> FridayEntry {
-        let store = AtharStore.shared, now = Date()
+    /// تقويم المكان: به يُعرف أهي جمعة، وكم بقي إليها، ومتى ينتصف ليلُها — بساعةٍ
+    /// واحدة، وإلا قالت «الجمعة اليوم» وهو خميسٌ عند المكان.
+    private var placeCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = store.placeTimeZone
+        calendar.timeZone = AtharStore.shared.placeTimeZone
+        return calendar
+    }
+
+    private func makeEntry(at now: Date = Date()) -> FridayEntry {
+        let store = AtharStore.shared
+        let calendar = placeCalendar
         let friday = AtharStore.isFriday(now, calendar: calendar)
         let times = store.prayerTimes(for: now)
         let maghrib = friday ? times?[.maghrib] : nil
         let progress = store.fridayProgress
         return FridayEntry(date: now,
                            isFriday: friday,
-                           daysAway: AtharStore.daysUntilFriday(now),
+                           daysAway: AtharStore.daysUntilFriday(now, calendar: calendar),
                            done: progress.done, total: progress.total,
                            answerHour: maghrib?.addingTimeInterval(-3600),
                            maghrib: maghrib,

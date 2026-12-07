@@ -44,11 +44,16 @@ final class WatchSync: NSObject, WCSessionDelegate {
     /// تسبيح الساعة يُضاف إلى عدّاد الهاتف ومجموع الأذكار — حتى يكون الرقم واحدًا في الجهازين.
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let delta = userInfo["tasbihDelta"] as? Int, delta > 0 else { return }
+        // الدفعة قد تصل في الغد (الهاتف بعيدٌ أو مطفأ)، فتُنسب إلى يوم عدّها لا يوم وصولها.
+        // ولا تُقبل ساعةٌ آتية من المستقبل لانحراف ساعة الجهاز.
+        let at = min(Date(), (userInfo["at"] as? TimeInterval).map(Date.init(timeIntervalSince1970:)) ?? Date())
         DispatchQueue.main.async {
             let store = AtharStore.shared
             store.tasbihCount += delta
             store.totalDhikrCount += delta
-            store.noteDhikr(delta)   // وإلا غاب تسبيح الساعة عن إحصاء الشهر
+            store.updateLedger(for: at) { $0.dhikr += delta }   // وإلا غاب تسبيح الساعة عن إحصاء الشهر
+            // كل عدٍّ يُحيي السلسلة كما في سائر مسارات العدّ؛ وهي تختم «اليوم» دائمًا فلا تُلمس لدفعةٍ من أمس.
+            if Calendar.current.isDateInToday(at) { store.touchStreak() }
         }
     }
 }

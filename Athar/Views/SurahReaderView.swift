@@ -64,6 +64,9 @@ private enum ReaderWake {
         depth = max(0, depth - 1)
         UIApplication.shared.isIdleTimerDisabled = depth > 0
     }
+
+    /// قارئٌ ما زال معروضًا — فلا يمسح المغادرُ سِمةً كتبها الظاهرُ قبله.
+    static var active: Bool { depth > 0 }
 }
 
 struct SurahReaderView: View {
@@ -86,7 +89,10 @@ struct SurahReaderView: View {
     @State private var selected: AyahRef? = nil
     @State private var currentRef: AyahRef?
     @State private var comfortSwitching = false
-    @State private var lastCountedPage: Int?
+    /// صفحات هذه الجلسة المحتسبة في دفتر اليوم: الرجوع لمراجعة صفحةٍ لا يعدّها مرّتين.
+    @State private var countedPages: Set<Int> = []
+    /// عرضا الآيات يرصّان أول السورة قبل القفز إلى الموضع المقصود: ما يلوح قبل القفز ليس قراءة.
+    @State private var awaitingJump = false
     /// «اذهب إلى صفحة»: القارئ يذكر رقم صفحته، فلا يُكلَّف تقريبَ الصورة وسحبَ
     /// الصفحات حتى يبلغها.
     @State private var showGoToPage = false
@@ -167,7 +173,7 @@ struct SurahReaderView: View {
     /// لأنها لا تتقدّم إلا صفحةً صفحة.
     private func countPage(_ page: Int) {
         store.noteReaderPage(page)          // الختمة تتقدّم بالقراءة
-        if lastCountedPage != page { lastCountedPage = page; store.notePageRead() }
+        if countedPages.insert(page).inserted { store.notePageRead() }
         // تُحتسب الكهف عند بلوغ آخر صفحتها لا عند فتح أولها.
         if page == 304 { store.noteKahfReadIfDue() }
     }
@@ -390,7 +396,9 @@ struct SurahReaderView: View {
         .onDisappear {
             ReaderWake.exit()
             isShown = false
-            store.readerScheme = .none
+            // سورةٌ فُتحت فوق سورة (أو رجوعٌ إلى السابقة): ظهور الجديد سبق هذا الاختفاء
+            // وكتب سِمة ورقه، فلا تُمسح إلا إن لم يبقَ قارئٌ معروض.
+            if !ReaderWake.active { store.readerScheme = .none }
             // تلاوة الآية بالآية تخصّ المصحف المفتوح: بلا هذا استمرّ الصوت بعد الخروج بلا زرّ يوقفه.
             ayahAudio.stop()
             TafsirSpeaker.shared.stop()
@@ -442,7 +450,7 @@ struct SurahReaderView: View {
                                      // الاحتساب نفسه في الوضعين: كان وضعُ الآيات يقدّم
                                      // الختمة ولا يمسّ دفتر اليوم، فمن قرأ شهرًا فيه
                                      // وجد إحصاءه «٠ صفحة من المصحف».
-                                     countPage(Quran.page(of: $0))
+                                     if !awaitingJump { countPage(Quran.page(of: $0)) }
                                      currentRef = $0
                                  })
 
@@ -457,10 +465,12 @@ struct SurahReaderView: View {
             .onAppear {
                 // الموضع الحيّ أولًا ليصل التبديل من «صفحة» إلى الآية نفسها.
                 if let t = currentRef ?? scrollTo {
+                    awaitingJump = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                         // القائمة تسجّل أرقام الآيات (Int) لا AyahRef،
                         // فالقفز بالمرجع نفسه لا يطابق شيئًا ولا يحدث شيء.
                         withAnimation(Motion.smooth) { proxy.scrollTo(t.ayah, anchor: .center) }
+                        endJump(at: t)
                     }
                 }
             }
@@ -469,12 +479,23 @@ struct SurahReaderView: View {
             .onChange(of: jumpPage) { _, page in
                 guard let page else { return }
                 let ref = Quran.firstAyah(ofPage: page)
+                awaitingJump = true
                 currentRef = ref
                 jumpPage = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     withAnimation(Motion.smooth) { proxy.scrollTo(ref.ayah, anchor: .center) }
+                    endJump(at: ref)
                 }
             }
+        }
+    }
+
+    /// التمرير المتحرّك يمرّ بما بين أول السورة والموضع: لا يُحتسب ما مرّ، وتُحتسب صفحة
+    /// الموضع نفسه بعد أن يستقرّ — فصفوفه ظهرت والاحتساب موقوف.
+    private func endJump(at ref: AyahRef) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Motion.standard) {
+            awaitingJump = false
+            countPage(Quran.page(of: ref))
         }
     }
 
@@ -517,7 +538,7 @@ struct SurahReaderView: View {
                                         store.lastRead = $0
                                         if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
                                         if $0 == AyahRef(surah: 18, ayah: 110) { store.noteKahfReadIfDue() }
-                                        countPage(Quran.page(of: $0))
+                                        if !awaitingJump { countPage(Quran.page(of: $0)) }
                                         currentRef = $0
                                     })
 
@@ -534,8 +555,10 @@ struct SurahReaderView: View {
                 comfort.pointsPerSecond = comfortPace
                 comfort.onReachedEnd = { nextSurahInComfort(proxy) }
                 if let t = currentRef ?? scrollTo, t.ayah > 1 {
+                    awaitingJump = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                         proxy.scrollTo(t.ayah, anchor: .top)
+                        awaitingJump = false
                     }
                 }
             }
@@ -557,10 +580,12 @@ struct SurahReaderView: View {
             .onChange(of: jumpPage) { _, page in
                 guard let page else { return }
                 let ref = Quran.firstAyah(ofPage: page)
+                awaitingJump = true
                 currentRef = ref
                 jumpPage = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     proxy.scrollTo(ref.ayah, anchor: .top)
+                    awaitingJump = false
                 }
             }
         }

@@ -66,18 +66,28 @@ struct TasmiView: View {
             FlowLayout(lineSpacing: 12, wordSpacing: 6) {
                 ForEach(Array(words.enumerated()), id: \.offset) { i, w in
                     let st = i < states.count ? states[i] : .pending
-                    Text(w)
-                        .font(Theme.dhikrFont(size: 24, scale: store.mushafFontScale))
-                        .foregroundStyle(color(for: st))
-                        .opacity(hideText && st == .pending ? 0 : 1)
-                        .padding(.horizontal, 3).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(background(for: st)))
-                        .overlay {
-                            if hideText && st == .pending {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint.opacity(0.12))
-                                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(tint.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
-                            }
+                    if st == .mark {
+                        // رمزٌ بلا حرف («۩») ليس كلمةً تُسمَّع: يُرسم كما في المصحف، ولا لوحَ له حين يُخفى النص.
+                        if !hideText {
+                            Text(w)
+                                .font(Theme.dhikrFont(size: 24, scale: store.mushafFontScale))
+                                .foregroundStyle(Theme.ink)
+                                .padding(.vertical, 2)
                         }
+                    } else {
+                        Text(w)
+                            .font(Theme.dhikrFont(size: 24, scale: store.mushafFontScale))
+                            .foregroundStyle(color(for: st))
+                            .opacity(hideText && st == .pending ? 0 : 1)
+                            .padding(.horizontal, 3).padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(background(for: st)))
+                            .overlay {
+                                if hideText && st == .pending {
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint.opacity(0.12))
+                                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(tint.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                                }
+                            }
+                    }
                 }
             }
             .environment(\.layoutDirection, .leftToRight)   // FlowLayout يرصّ يدويًّا من اليمين
@@ -86,10 +96,10 @@ struct TasmiView: View {
     }
 
     private func color(for s: ArabicMatch.WordState) -> Color {
-        switch s { case .correct: return Theme.success; case .wrong, .missed: return Theme.danger; case .pending: return Theme.ink }
+        switch s { case .correct: return Theme.success; case .wrong, .missed: return Theme.danger; case .pending, .mark: return Theme.ink }
     }
     private func background(for s: ArabicMatch.WordState) -> Color {
-        switch s { case .correct: return Theme.success.opacity(0.12); case .wrong, .missed: return Theme.danger.opacity(0.12); case .pending: return .clear }
+        switch s { case .correct: return Theme.success.opacity(0.12); case .wrong, .missed: return Theme.danger.opacity(0.12); case .pending, .mark: return .clear }
     }
 
     private var controls: some View {

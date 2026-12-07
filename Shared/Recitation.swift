@@ -329,7 +329,7 @@ final class Recitation: NSObject, ObservableObject {
         // الحقيقة من المشغّل نفسه: لو أوقفه النظام (مكالمة) أو تعثّر البثّ، تتبعه الواجهة.
         rateTask = Task { [weak self] in
             for await st in p.publisher(for: \.timeControlStatus).values {
-                guard let self else { return }
+                guard let self, self.player === p else { return }
                 self.isPlaying = st != .paused
                 self.isBuffering = st == .waitingToPlayAtSpecifiedRate
                 self.updateNowPlayingTime()
@@ -431,9 +431,11 @@ final class Recitation: NSObject, ObservableObject {
         wasInterruptedWhilePlaying = false
         isBuffering = false
         progress = 0; elapsed = 0; duration = 0
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        // تلاوة الآيات توقفنا مؤقّتًا وتبقى السورة، فقد يُنهينا المستخدم وهي تتلو:
+        // البطاقة حينئذٍ بطاقتها، والجلسة تحت مشغّلها.
+        if !AyahAudio.shared.isActive { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil }
         // الإذاعة تشارك الجلسة نفسها: إطفاؤها تحتها يُسكت البثّ وهو ما زال «يعمل» في الواجهة.
-        if !RadioPlayer.shared.isPlaying {
+        if !RadioPlayer.shared.isPlaying, !AyahAudio.shared.isActive {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -527,6 +529,16 @@ final class Recitation: NSObject, ObservableObject {
                 self.pause(); return .success
             }
         }
+        // الإذاعة والآيات تسجّلان هدفًا للتبديل، وبوجوده تصل ضغطةُ السمّاعة والسيّارة
+        // تبديلًا لا تشغيلًا/إيقافًا — فبلا هدفٍ هنا تضيع الضغطة على السورة.
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            return MainActor.assumeIsolated {
+                guard !AyahAudio.shared.isActive, self.surah != nil else { return .noActionableNowPlayingItem }
+                self.isPlaying ? self.pause() : self.resume()
+                return .success
+            }
+        }
         c.nextTrackCommand.addTarget { [weak self] _ in
             guard let self else { return .commandFailed }
             return MainActor.assumeIsolated {
@@ -565,7 +577,8 @@ final class Recitation: NSObject, ObservableObject {
     }()
 
     private func updateNowPlayingTime() {
-        guard MPNowPlayingInfoCenter.default().nowPlayingInfo != nil else { return }
+        // البطاقة لتلاوة الآيات ما دامت جارية: لا نكتب فيها وقت سورةٍ موقوفة.
+        guard !AyahAudio.shared.isActive, MPNowPlayingInfoCenter.default().nowPlayingInfo != nil else { return }
         var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsed
         if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
@@ -769,7 +782,9 @@ extension Recitation: URLSessionDownloadDelegate {
             guard let self, let key = self.tasks.removeValue(forKey: id) else {
                 try? fm.removeItem(at: staged); return
             }
-            defer { self.updateBackgroundAssertion() }
+            // الضخّ في كل مخرج: ردُّ الخادم بخطأ (٤٠٤ مثلًا) لا يمرّ بمندوب الخطأ،
+            // فلو اقتصر على النجاح لوقف الطابور وبقي ما فيه «ينتظر» أبدًا.
+            defer { self.pump(); self.updateBackgroundAssertion() }
             let parts = key.split(separator: "/")
             guard moved, ok, parts.count == 2, let s = Int(parts[1]) else {
                 try? fm.removeItem(at: staged)
@@ -787,7 +802,6 @@ extension Recitation: URLSessionDownloadDelegate {
                 try? fm.removeItem(at: staged)
                 self.downloads[key] = .failed
             }
-            self.pump()
         }
     }
 

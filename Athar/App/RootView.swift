@@ -149,9 +149,16 @@ struct RootView: View {
     private func consumePendingTab() {
         guard let tab = store.pendingTab, store.didOnboard else { return }
         store.pendingTab = nil
+        // غطاء وجهةٍ (بحث iOS أو رابط) قد يكون قائمًا: يُطوى أولًا كما في consumePendingRoute،
+        // وإلا اختير التبويب خلفه بلا أثر، أو رُفض الغطاء الثاني والطلب قد صُفّر فيضيع.
+        let routeShown = coveredRoute != nil
+        coveredRoute = nil
         if store.visibleTabs.contains(tab) {
             coveredTab = nil
             selection = tab
+        } else if routeShown {
+            // عرضٌ فوق غطاءٍ ما زال يُطوى يُرفض، فيُنتظر انطواؤه كما عند غطاء الترحيب.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { coveredTab = tab }
         } else {
             coveredTab = tab
         }

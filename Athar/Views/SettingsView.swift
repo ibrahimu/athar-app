@@ -9,6 +9,8 @@ struct SettingsView: View {
 
     @EnvironmentObject private var store: AtharStore
     @StateObject private var updates = UpdateCheck.shared
+    /// أمعروضةٌ هي نفسها (مدفوعة أو مغطّاة)؟ يميّز خروجها من دفع شاشةٍ فوقها.
+    @Environment(\.isPresented) private var isPresented
 
     var body: some View {
         if embedded { content } else { NavigationStack { content } }
@@ -47,8 +49,14 @@ struct SettingsView: View {
         .navigationTitle(loc("settings"))
         .navigationBarTitleDisplayMode(.inline)
         // ما دامت معروضةً يُؤجَّل تبديل الخط: تطبيقُه يعيد بناء التبويب فيطويها.
+        // ولا يُرفع العلم في onDisappear وحده: يقع أيضًا حين تدفع شاشةً فرعية فوقها،
+        // فيُطبَّق الخط في منتصف الدفع ويُطوى المكدّس. يُرفع حين تُغلق هي فقط؛
+        // وفي جذر تبويبها لا تُغلق، ويُطبَّق الخط المؤجَّل عند تبديل التبويب.
         .onAppear { store.inSettings = true }
-        .onDisappear { store.inSettings = false }
+        .onChange(of: isPresented) { _, shown in
+            if !shown { store.inSettings = false }
+        }
+        .onDisappear { if embedded, !isPresented { store.inSettings = false } }
     }
 
     /// طبقات ضوئية ناعمة فوق الخلفية: توهّج لوني علوي، بركة ذهبية سفلية،

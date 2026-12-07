@@ -55,7 +55,15 @@ final class TafsirSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in if utterance === self.currentUtterance { self.speaking = false } }
+        Task { @MainActor in
+            guard utterance === self.currentUtterance else { return }
+            self.speaking = false
+            // انتهت القراءة من تلقائها فلا يمرّ بنا stop(): نُطفئ الجلسة هنا وإلا بقيت
+            // قائمةً ولم يُؤذَن لصوت التطبيق الآخر الذي قطعناه أن يعود — ما لم يكن لنا صوتٌ يعمل.
+            if !Recitation.shared.isPlaying, !AyahAudio.shared.isPlaying, !RadioPlayer.shared.isPlaying {
+                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            }
+        }
     }
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         Task { @MainActor in if utterance === self.currentUtterance { self.speaking = false } }

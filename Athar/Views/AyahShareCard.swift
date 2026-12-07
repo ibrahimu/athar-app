@@ -20,7 +20,8 @@ struct AyahShareCard: View {
                 Circle().stroke(gold, lineWidth: 1.4).frame(width: 10, height: 10)
                 Rectangle().fill(gold.opacity(0.6)).frame(height: 1)
                 // بلا القوسين المزخرفين: خطّ Noto Naskh لا يرسمهما فيظهران مربّعين في الصورة.
-                Text("\(surahName) · الآية \(ref.ayah)")
+                // حرفيًّا بأرقامٍ غربية: الاستيفاء في مفتاح الترجمة يصوغ الرقم بلغة الجهاز فيصير «٢٥٥».
+                Text(verbatim: "\(surahName) · الآية \(ref.ayah.counterText)")
                     .font(.custom("NotoNaskhArabic-Medium", size: 20))
                     .foregroundStyle(accent)
                     .fixedSize()

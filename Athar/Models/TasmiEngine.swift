@@ -17,6 +17,9 @@ final class TasmiEngine: NSObject, ObservableObject {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    /// جيل الاستماع: إلغاء المهمّة السابقة يصل ردُّه بعد بدء التالية، فلا يجوز أن يوقفها
+    /// أو يكتب نصّها وخطأها. يزيد مع كل بدءٍ وإيقاف.
+    private var generation = 0
 
     var available: Bool { recognizer?.isAvailable ?? false }
 
@@ -62,9 +65,11 @@ final class TasmiEngine: NSObject, ObservableObject {
             self.error = "تعذّر تشغيل الصوت."; return
         }
         listening = true
+        generation += 1
+        let gen = generation
         task = recognizer.recognitionTask(with: req) { [weak self] result, err in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, gen == self.generation else { return }
                 if let result { self.transcript = result.bestTranscription.formattedString }
                 // الخطأ كان يُفحص للإيقاف ولا يُقال: فيصمت التسميع بلا نتيجةٍ ولا سبب.
                 // والتعرّف خارج الجهاز يحتاج شبكة، فيُفرَّق بين علّتها وعلّة غيرها.
@@ -87,6 +92,7 @@ final class TasmiEngine: NSObject, ObservableObject {
 
     func stop() {
         guard listening else { return }
+        generation += 1
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         request?.endAudio()

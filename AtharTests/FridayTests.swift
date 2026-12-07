@@ -160,4 +160,23 @@ final class FridayTests: XCTestCase {
             .filter { $0.identifier.hasPrefix(Reminders.jumuahId) }
         XCTAssertTrue(plan.isEmpty)
     }
+
+    // MARK: ودجة الجمعة: يومُها وما بقي إليه بساعةٍ واحدة
+
+    /// الخميس ٢٤ سبتمبر ٢٠٢٦ الساعة ٢٢:٠٠ بمكة هو الجمعة ٢٥ الساعة ٠٢:٠٠ بجاكرتا. ودجة
+    /// الجمعة تعرف اليوم بساعة المكان، فلو عدّت الأيام بساعة الجهاز لقالت «الجمعة اليوم»
+    /// وهو خميسٌ عند المكان.
+    func testDaysUntilFridayFollowsTheGivenCalendar() throws {
+        var makkah = Calendar(identifier: .gregorian), jakarta = Calendar(identifier: .gregorian)
+        makkah.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Riyadh"))
+        jakarta.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Jakarta"))
+        let moment = try XCTUnwrap(makkah.date(from: DateComponents(year: 2026, month: 9, day: 24, hour: 22)))
+
+        XCTAssertFalse(AtharStore.isFriday(moment, calendar: makkah))
+        XCTAssertTrue(AtharStore.isFriday(moment, calendar: jakarta))
+        XCTAssertEqual(AtharStore.daysUntilFriday(moment, calendar: makkah), 1)
+        XCTAssertEqual(AtharStore.daysUntilFriday(moment, calendar: jakarta), 0)
+        // وبلا تقويمٍ يبقى العدّ بساعة الجهاز — شاشة الجمعة في التطبيق عليه.
+        XCTAssertEqual(AtharStore.daysUntilFriday(moment), AtharStore.daysUntilFriday(moment, calendar: cal))
+    }
 }

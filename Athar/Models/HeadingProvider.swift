@@ -33,6 +33,9 @@ final class HeadingProvider: NSObject, ObservableObject {
         super.init()
         manager.delegate = self
         manager.headingFilter = 1          // درجة واحدة
+        // الموقع هنا لا يُطلب لذاته بل لأن الشمال الحقيقي لا يصحّ إلا بتحديثات موقعٍ
+        // على المدير نفسه — فأخفّ دقّة تكفي ولا ترهق البطارية.
+        manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
         syncHeadingOrientation()
 
         // إشعارات التطبيق تُنشر على الخيط الرئيس، والطابور الرئيس يضمن بقاءنا عليه.
@@ -58,6 +61,7 @@ final class HeadingProvider: NSObject, ObservableObject {
     deinit {
         for token in lifecycle { NotificationCenter.default.removeObserver(token) }
         manager.stopUpdatingHeading()
+        manager.stopUpdatingLocation()
         // عدّاد التوليد في UIDevice مشترك بين التطبيق كلّه: ما زدناه فيه يُنقص ولو مات
         // المزوّد قبل stop، وإلا بقي الحسّاس يعمل لا لأحد.
         if wantsOrientationNotices {
@@ -72,12 +76,14 @@ final class HeadingProvider: NSObject, ObservableObject {
         syncHeadingOrientation()
         beginOrientationNotices()
         manager.startUpdatingHeading()
+        startLocationIfAuthorized()
     }
 
     func stop() {
         wantsUpdates = false
         guard isAvailable else { return }
         manager.stopUpdatingHeading()
+        manager.stopUpdatingLocation()
         endOrientationNotices()
     }
 
@@ -85,7 +91,19 @@ final class HeadingProvider: NSObject, ObservableObject {
     private func suspend() {
         guard isAvailable else { return }
         manager.stopUpdatingHeading()
+        manager.stopUpdatingLocation()
         endOrientationNotices()
+    }
+
+    /// trueHeading لا يصحّ — بنصّ أبل — إلا وتحديثات الموقع تعمل على المدير نفسه،
+    /// ومدير LocationProvider غيره؛ فبدونها قد يبقى سالبًا وصاحب الإذن يُقال له «فعّل
+    /// الموقع» وتنحرف القبلة بقدر الانحراف المغناطيسي. ولا يُطلب الإذن من هنا أبدًا:
+    /// إنما يُستعمل إن كان ممنوحًا.
+    private func startLocationIfAuthorized() {
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: manager.startUpdatingLocation()
+        default: break
+        }
     }
 
     /// يعيد الحسّاس فقط إن كان الطلب ما زال قائمًا (start بلا stop بعده).
@@ -96,6 +114,7 @@ final class HeadingProvider: NSObject, ObservableObject {
         syncHeadingOrientation()
         beginOrientationNotices()
         manager.startUpdatingHeading()
+        startLocationIfAuthorized()
     }
 
     private func beginOrientationNotices() {
@@ -172,4 +191,18 @@ extension HeadingProvider: CLLocationManagerDelegate {
     nonisolated func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool {
         true
     }
+
+    /// الإذن قد يُمنح والبوصلة تعمل (من منتقي الموقع فوقها): تبدأ تحديثات الموقع حينها
+    /// لا مع الفتح التالي. وفي الخلفية لا شيء — العودة إلى الواجهة تبدؤها.
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in
+            guard isAvailable, wantsUpdates,
+                  UIApplication.shared.applicationState != .background else { return }
+            startLocationIfAuthorized()
+        }
+    }
+
+    /// الموقع لا يُقرأ هنا: وجوده على المدير هو ما يصحّح الشمال الحقيقي.
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }

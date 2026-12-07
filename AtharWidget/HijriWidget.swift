@@ -41,10 +41,15 @@ struct HijriProvider: TimelineProvider {
     func placeholder(in context: Context) -> HijriEntry { entry(at: Date()) }
     func getSnapshot(in context: Context, completion: @escaping (HijriEntry) -> Void) { completion(entry(at: Date())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<HijriEntry>) -> Void) {
-        // التاريخ يتبدّل مع اليوم: مدخل الآن ومدخل بعد منتصف الليل.
+        // التاريخ يتبدّل مع اليوم: مدخل الآن ومدخل بعد منتصف الليل. وبينهما مدخلٌ عند
+        // كل مَطلع صلاة، وإلا لزمت اللوحةُ لونَ منتصف الليل نهارَها كلّه.
+        // ومنتصف الليل يومٌ تقويميّ لا ٨٦٤٠٠ ثانية: يومُ تغيير الساعة ٢٣ أو ٢٥ ساعة.
         let now = Date()
-        let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400)
-        completion(Timeline(entries: [entry(at: now), entry(at: midnight)], policy: .atEnd))
+        let cal = Calendar.current
+        let midnight = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now))
+            ?? cal.startOfDay(for: now).addingTimeInterval(86_400)
+        let dates = Set(PaletteTimeline.moments(from: now).filter { $0 < midnight } + [midnight]).sorted()
+        completion(Timeline(entries: dates.map { entry(at: $0) }, policy: .atEnd))
     }
 }
 

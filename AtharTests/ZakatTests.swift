@@ -12,6 +12,13 @@ final class ZakatTests: XCTestCase {
         XCTAssertEqual(ZakatNumber.parse("12,345,678.90"), 12_345_678.9, accuracy: 0.0001)
     }
 
+    /// فاصلةٌ في الصدر كسرٌ لا يُهمل: «٫٥» نصفٌ لا خمسة.
+    func testLeadingDecimalSeparator() {
+        XCTAssertEqual(ZakatNumber.parse(".5"), 0.5)
+        XCTAssertEqual(ZakatNumber.parse("٫٥"), 0.5)
+        XCTAssertEqual(ZakatNumber.parse(".75"), 0.75)
+    }
+
     func testNisabUsesLowerMetalAndNeverClaimsZeroWithoutPrice() {
         var i = ZakatInput(); i.cash = 10_000
         let unknown = Zakat.compute(i)

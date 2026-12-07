@@ -119,6 +119,9 @@ struct TVScreen<Content: View>: View {
     var onBack: (() -> Void)? = nil
     var backFocused: Bool = false
     @ViewBuilder var content: Content
+    /// تركيزُ الرجوع يُرصد هنا لا عند المستدعي: لا أحدَ منهم يربط الزرَّ بتركيزه،
+    /// فكان الزرُّ يأخذ التركيزَ بلا أثرٍ يُرى — والأثرُ الافتراضيُّ مُطفأ.
+    @FocusState private var backHasFocus: Bool
 
     var body: some View {
         TVGround {
@@ -146,12 +149,13 @@ struct TVScreen<Content: View>: View {
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: TVType.caption, weight: .semibold))
                             }
-                            .foregroundStyle(backFocused ? Theme.ink : Theme.inkFaint)
+                            .foregroundStyle(backLit ? Theme.ink : Theme.inkFaint)
                             .padding(.horizontal, 26)
                             .frame(height: 62)
-                            .background(Capsule().fill(Theme.accent.opacity(backFocused ? 0.18 : 0.06)))
+                            .background(Capsule().fill(Theme.accent.opacity(backLit ? 0.18 : 0.06)))
                         }
-                        .tvButton(backFocused, radius: 31)
+                        .focused($backHasFocus)
+                        .tvButton(backLit, radius: 31)
                     }
                 }
                 .padding(.bottom, 34)
@@ -164,6 +168,8 @@ struct TVScreen<Content: View>: View {
             .padding(.vertical, TVSafe.vertical)
         }
     }
+
+    private var backLit: Bool { backHasFocus || backFocused }
 }
 
 // MARK: - الصفّ

@@ -479,28 +479,40 @@ struct MushafView: View {
     // MARK: العلامات
 
     private var bookmarksCard: some View {
-        VStack(spacing: 8) {
+        let all = store.bookmarks
+        let shown = Array(all.prefix(5))
+        let more = all.count > shown.count
+        return VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("علاماتي"))
             SettingsCard {
-                // العلامات محفوظة بترتيب المصحف، فالخمسةُ الأولى هي أوائله دائمًا — ومن
-                // علّم في جزء عمّ لم يرَ علامته قط ولا خبرَ بأنّ ثمّة غيرها.
-                ForEach(Array(store.bookmarks.prefix(5).enumerated()), id: \.element) { i, ref in
+                // العلامات محفوظة بترتيب المصحف، فالخمسةُ الأولى هي أوائله دائمًا — وما
+                // بعدها يُبلَغ من صفّ «كل العلامات» بعددها، فلا تضيع علامةٌ في جزء عمّ.
+                ForEach(Array(shown.enumerated()), id: \.element) { i, ref in
                     NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
+                        BookmarkRow(ref: ref)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 11)
+                            .contentShape(Rectangle())
+                    }
+                    // صفٌّ داخل بطاقة مقسومة: لا ينكمش وحده بين جيرانه.
+                    .buttonStyle(.plain)
+                    if i < shown.count - 1 || more { SettingsDivider() }
+                }
+                if more {
+                    NavigationLink { BookmarksListView() } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "bookmark.fill")
-                                .font(.system(size: 13))
+                            Image(systemName: "list.bullet")
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Theme.gold)
                                 .frame(width: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
-                                    .font(Theme.display(15))
-                                    .foregroundStyle(Theme.ink)
-                                Text(Quran.text(ref)?.prefix(46).appending("…") ?? "")
-                                    .font(Theme.dhikrFont(size: 13))
-                                    .foregroundStyle(Theme.inkFaint)
-                                    .lineLimit(1)
-                            }
+                            Text(loc("كل العلامات"))
+                                .font(Theme.display(15, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
                             Spacer()
+                            Text(all.count.counterText)
+                                .font(Theme.display(13, weight: .medium))
+                                .foregroundStyle(Theme.inkFaint)
+                                .monospacedDigit()
                             Image(systemName: "chevron.forward")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Theme.inkFaint)
@@ -509,9 +521,7 @@ struct MushafView: View {
                         .padding(.vertical, 11)
                         .contentShape(Rectangle())
                     }
-                    // صفٌّ داخل بطاقة مقسومة: لا ينكمش وحده بين جيرانه.
                     .buttonStyle(.plain)
-                    if i < min(4, store.bookmarks.count - 1) { SettingsDivider() }
                 }
             }
         }

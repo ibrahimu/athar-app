@@ -36,18 +36,16 @@ struct DhikrComplicationView: View {
     let entry: DhikrComplicationEntry
     @Environment(\.widgetFamily) private var family
 
-    /// صدر الذكر للسطر المفرد — يُقتطع أوّله ولا يُزاد عليه حرف.
+    /// صدر الذكر للسطر المفرد: كاملًا إن وسعه، وإلا صدرُه إلى أوّل فاصلة موصولًا
+    /// بـ«…»، وإلا النصّ كلّه يبتره النظام بـ«…» من عنده. ولا يُقطع بحدّ كلمة بلا
+    /// علامة: فيُقرأ النفيُ بلا استثنائه جملةً تامّة، وقد تغيّر المعنى.
     static func inlineHead(_ text: String) -> String {
+        guard text.count > 22 else { return text }
         if let comma = text.firstIndex(of: "،") {
             let head = String(text[text.startIndex..<comma])
-            if head.count >= 6 { return head }
+            if head.count >= 6 { return head + "…" }
         }
-        guard text.count > 22 else { return text }
-        let cut = text.index(text.startIndex, offsetBy: 22)
-        if let space = text[text.startIndex..<cut].lastIndex(of: " ") {
-            return String(text[text.startIndex..<space])
-        }
-        return String(text[text.startIndex..<cut])
+        return text
     }
 
     var body: some View {
@@ -55,7 +53,7 @@ struct DhikrComplicationView: View {
         case .accessoryInline:
             // السطر المفرد يفرضه النظام بخطّه ومقاسه — لا يقبل نسخًا ولا تنسيقًا،
             // ولا يسع إلا خُمس الذكر، فكان يُبتر في وسط الدعاء. فيُدفع إليه صدرُه
-            // إلى أوّل فاصلة: جملةٌ تامّة أولى من نصفٍ مقطوع بـ«…».
+            // إلى أوّل فاصلة، وعلامةُ «…» باقيةٌ على كل ذكرٍ لم يتمّ.
             Text(Self.inlineHead(entry.text))
         default: // rectangular
             VStack(alignment: .leading, spacing: 1) {

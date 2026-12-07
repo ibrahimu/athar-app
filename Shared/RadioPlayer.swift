@@ -46,6 +46,9 @@ final class RadioPlayer: ObservableObject {
     private var sessionObservers: [NSObjectProtocol] = []
     private var cancellables: Set<AnyCancellable> = []
     private var remoteReady = false
+    /// أكان البثّ يعمل حين قطعه النظام؟ كـ wasInterruptedWhilePlaying في التلاوة: الإيقاف
+    /// المؤقّت يُبقي المصدر، فلولاه لأعادت نهايةُ مكالمةٍ بثًّا أوقفه صاحبه أو مؤقّتُ نومه.
+    private var wasPlayingAtInterruption = false
 
     private init() {
         observeAudioSession()
@@ -81,11 +84,13 @@ final class RadioPlayer: ObservableObject {
                 guard self.source != nil else { return }
                 switch type {
                 case .began:
+                    self.wasPlayingAtInterruption = self.isPlaying
                     self.pause()
                 case .ended:
                     let opts = AVAudioSession.InterruptionOptions(
                         rawValue: n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
-                    if opts.contains(.shouldResume) { self.resume() }
+                    if opts.contains(.shouldResume), self.wasPlayingAtInterruption { self.resume() }
+                    self.wasPlayingAtInterruption = false
                 @unknown default:
                     break
                 }
@@ -178,6 +183,7 @@ final class RadioPlayer: ObservableObject {
     func stop() {
         teardown()
         clearSleep()   // انتهى البثّ بيد صاحبه، فلا مؤقّت ينتظر بثًّا ليس هناك
+        wasPlayingAtInterruption = false
         source = nil
         isPlaying = false
         isBuffering = false
@@ -192,6 +198,7 @@ final class RadioPlayer: ObservableObject {
         guard source != nil else { return }
         teardown()
         clearSleep()
+        wasPlayingAtInterruption = false
         source = nil
         isPlaying = false
         isBuffering = false
@@ -224,6 +231,8 @@ final class RadioPlayer: ObservableObject {
             await MainActor.run {
                 guard let self else { return }
                 self.pause()
+                // انطفأ المؤقّت في أثناء مكالمة؟ فلا عودة بعدها: أوقفه النومُ لا هي.
+                self.wasPlayingAtInterruption = false
                 self.sleep = .off
                 self.sleepEndsAt = nil
                 NotificationCenter.default.post(name: .atharSleepTimerFired, object: nil)

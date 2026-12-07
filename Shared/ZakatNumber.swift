@@ -28,9 +28,10 @@ enum ZakatNumber {
             if gaps.allSatisfy({ $0 == 3 }), digits.count - (separators.last ?? 0) == 3 { decimalAt = nil }
         }
         let text: String
-        if let at = decimalAt, at > 0, at < digits.count {
+        if let at = decimalAt, at >= 0, at < digits.count {
             let i = digits.index(digits.startIndex, offsetBy: at)
-            text = String(digits[..<i]) + "." + String(digits[i...])
+            // فاصلةٌ في الصدر «٫٥» نصفٌ لا خمسة: كانت تُهمَل فيُقرأ الرقم عشرة أضعافه.
+            text = (at == 0 ? "0" : String(digits[..<i])) + "." + String(digits[i...])
         } else {
             text = digits
         }

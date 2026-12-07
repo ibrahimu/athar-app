@@ -35,7 +35,7 @@ struct TVMajlisView: View {
     /// `lead` أوّلُ المربّعات: الإذاعةُ إن كانت في البناء، وإلّا «متابعة الاستماع».
     private enum Focus: Hashable { case player, lead, reciters, settings }
     private enum Route: Hashable, Identifiable {
-        case player, reciters, settings
+        case reciters, settings
         var id: Self { self }
     }
 
@@ -71,7 +71,6 @@ struct TVMajlisView: View {
         }
         .fullScreenCover(item: $route, onDismiss: land) { r in
             switch r {
-            case .player:   EmptyView() // مؤقّت حتى يصل TVPlayerView
             case .settings: TVSettingsView { route = nil }
             case .reciters:
                 // من رجع من القرّاء وقد بدأ صوتًا يهبط على الشريط — فهو الجواب
@@ -149,7 +148,7 @@ struct TVMajlisView: View {
     private var playing: some View {
         let f = focus == .player
         let hurt = audio.problem != nil
-        return Button { route = .player; idle.poke() } label: {
+        return Button { TVPlayerPresenter.present(); idle.poke() } label: {
             HStack(spacing: 24) {
                 Image(systemName: glyph)
                     .font(.system(size: TVType.title, weight: .medium))
@@ -236,7 +235,7 @@ struct TVMajlisView: View {
     /// من ضغط على ما يسمعه إنّما يُريد أن يراه.
     private var lead: some View {
         Button {
-            if audio.now == .radio { route = .player } else { audio.playRadio() }
+            if audio.now == .radio { TVPlayerPresenter.present() } else { audio.playRadio() }
             idle.poke()
         } label: {
             TVTile(title: loc("الإذاعة"),

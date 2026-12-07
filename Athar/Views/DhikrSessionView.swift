@@ -17,8 +17,6 @@ struct DhikrSessionView: View {
     /// تعذّرت التلاوة (المقطع يُجلب من الشبكة ولا يُنزَّل) — تُقال ولا تُبتلع.
     @State private var recitationFailed = false
     @State private var confirmReset = false
-    /// تكرار الآية كما ضبطه القارئ قبل أن تستعمله الجلسة — يُردّ إليه بعدها.
-    @State private var savedRepeat: Int?
     @State private var remaining: [String: Int] = [:]
     @State private var showCompletion = false
     /// الذكر المفتوح في مصمّم بطاقة الصورة، وبطاقة المحفظة المعروضة — كلاهما يُبنى
@@ -368,10 +366,9 @@ struct DhikrSessionView: View {
     }
 
     private func reciteOnce(_ range: AyahRange) {
-        // تكرار الآية تفضيلٌ محفوظ للقارئ يضبطه في المصحف للحفظ — فلا تدهسه جلسةُ
-        // الأذكار: يُحفظ قبل التلاوة ويُردّ بعدها (انظر stopSound).
-        if savedRepeat == nil { savedRepeat = ayahAudio.repeatCount }
-        ayahAudio.repeatCount = 1
+        // تكرار الآية تفضيلٌ محفوظ للقارئ يضبطه في المصحف للحفظ — فلا تمسّه جلسةُ
+        // الأذكار: تكرارها للجلسة وحدها لا يُكتب، فلا يضيع الضبط إن قُتل التطبيق.
+        ayahAudio.sessionRepeat = 1
         ayahAudio.stopAt = range.last
         ayahAudio.play(from: range.first, onAdvance: nil) {
             // يُنادى عند تمام المقطع وعند تعذّره جميعًا. فإن تعذّر لم يُعدّ شيء،
@@ -390,7 +387,7 @@ struct DhikrSessionView: View {
     private func stopSound() {
         recorded.stop()
         if recitingLeft > 0 { recitingLeft = 0; ayahAudio.stop() }
-        if let r = savedRepeat { ayahAudio.repeatCount = r; savedRepeat = nil }
+        ayahAudio.sessionRepeat = nil
     }
 
     private func step() {

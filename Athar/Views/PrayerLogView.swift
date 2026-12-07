@@ -21,7 +21,9 @@ struct PrayerLogView: View {
     private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
 
     private func reload() {
-        times = store.prayerTimes(for: selectedDay)
+        // ظهرُ اليوم المختار بتوقيت الجهاز لا منتصف ليله: المواقيت تأخذ التاريخ بتوقيت
+        // المدينة، ومنتصف الليل عند جهازٍ يسبقها يقع في أمسها فتُحلّ مواقيت الأمس.
+        times = store.prayerTimes(for: selectedDay.addingTimeInterval(12 * 3600))
         loggedKeys = Set(store.loggedDayKeys)
     }
 

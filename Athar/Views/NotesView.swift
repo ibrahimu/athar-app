@@ -41,7 +41,10 @@ struct NotesView: View {
                 // والصفوف تبقى بطاقات أثر — خلفيةٌ شفّافة وبلا فواصل نظام.
                 List {
                     ForEach(rows) { entry in
-                        NavigationLink { SurahReaderView(surahId: entry.ref.surah, scrollTo: entry.ref) } label: {
+                        // الرابط خفيٌّ تحت البطاقة: سهمُ القائمة يقع خارجها فيزيحها عن وسط الشاشة.
+                        ZStack {
+                            NavigationLink { SurahReaderView(surahId: entry.ref.surah, scrollTo: entry.ref) } label: { EmptyView() }
+                                .opacity(0)
                             row(entry)
                         }
                         .listRowBackground(Color.clear)

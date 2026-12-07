@@ -20,14 +20,17 @@ struct SunriseProvider: TimelineProvider {
     func placeholder(in context: Context) -> SunriseEntry { makeEntry() }
     func getSnapshot(in context: Context, completion: @escaping (SunriseEntry) -> Void) { completion(makeEntry()) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<SunriseEntry>) -> Void) {
-        let entry = makeEntry()
+        let now = Date()
+        let entry = makeEntry(at: now)
         // يُعاد الحساب بعد الشروق بثانية (فيتحوّل إلى شروق الغد)، وإلا كل ساعة.
-        completion(Timeline(entries: [entry],
-                            policy: .after(entry.sunrise?.addingTimeInterval(1) ?? Date().addingTimeInterval(3600))))
+        let next = entry.sunrise?.addingTimeInterval(1) ?? now.addingTimeInterval(3600)
+        // وإلى ذلك الحين مدخلٌ عند كل مَطلع صلاة، فلا تلزم اللوحةُ لونَ لحظة الحساب.
+        let later = PaletteTimeline.moments(from: now).dropFirst().filter { $0 < next }
+        completion(Timeline(entries: [entry] + later.map { makeEntry(at: $0) }, policy: .after(next)))
     }
 
-    private func makeEntry() -> SunriseEntry {
-        let store = AtharStore.shared, now = Date()
+    private func makeEntry(at now: Date = Date()) -> SunriseEntry {
+        let store = AtharStore.shared
         var calendar = Calendar(identifier: .gregorian); calendar.timeZone = store.placeTimeZone
         let today = store.prayerTimes(for: now)
         var sunrise = today?[.sunrise]

@@ -42,6 +42,9 @@ final class AyahAudio: NSObject, ObservableObject {
     @Published private(set) var failed = false
     /// عدد تكرار كل آية (١ = بلا تكرار). للحفظ ٣ أو ٥ أو ١٠.
     @Published var repeatCount: Int = 1 { didSet { UserDefaults.standard.set(repeatCount, forKey: "athar.ayahAudio.repeat") } }
+    /// تكرارٌ لجلسةٍ بعينها (الأذكار) لا يُحفظ: كانت الجلسة تكتب في repeatCount المحفوظ
+    /// وتردّه بعدها، فإن قُتل التطبيق بينهما ضاع ضبطُ الحفظ. يُمحى عند الإيقاف والفشل.
+    var sessionRepeat: Int?
     @Published var reciterId: String = AyahReciters.all[0].id { didSet { UserDefaults.standard.set(reciterId, forKey: "athar.ayahAudio.reciter") } }
     /// مدى التشغيل: يقف عند آخر آية فيه (nil = يتابع إلى آخر السورة).
     @Published var stopAt: AyahRef?
@@ -55,6 +58,9 @@ final class AyahAudio: NSObject, ObservableObject {
     private var playedTimes = 0
     private var onAdvance: ((AyahRef) -> Void)?
     private var onFinish: (() -> Void)?
+    /// أكانت الآية تُتلى حين قطعها النظام؟ كما في التلاوة: إيقافُ المستخدم أو الفشل
+    /// يُبقي المشغّل، فلولاه لأعادت نهايةُ المكالمة ما أوقفه هو.
+    private var wasPlayingAtInterruption = false
 
     var isActive: Bool { current != nil }
     var reciter: AyahReciter { AyahReciters.reciter(id: reciterId) }
@@ -65,8 +71,10 @@ final class AyahAudio: NSObject, ObservableObject {
         if d.object(forKey: "athar.ayahAudio.repeat") != nil { repeatCount = max(1, d.integer(forKey: "athar.ayahAudio.repeat")) }
         if let r = d.string(forKey: "athar.ayahAudio.reciter") { reciterId = r }
         // مكالمة أو سيري تقطع الصوت: يعكس الشريط التوقّف، ويستأنف إن أذن النظام.
+        // في الحال لا بقفزة Task: حالُ التشغيل تُلتقط عند القطع قبل أن يُطفئها رصدُ المشغّل.
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
-            Task { @MainActor in self?.handleInterruption(n) }
+            guard let self else { return }
+            MainActor.assumeIsolated { self.handleInterruption(n) }
         }
         // نزعُ السمّاعة يوقف المشغّل من دوننا، وكان الشريط يبقى يقول «يُتلى» فلا يعود
         // إلا بضغطتين — كما ترصده التلاوة والإذاعة، ولم يكن هذا يرصده.
@@ -89,13 +97,16 @@ final class AyahAudio: NSObject, ObservableObject {
         guard player != nil, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         switch type {
-        case .began: isPlaying = false; updateNowPlayingRate()
+        case .began:
+            wasPlayingAtInterruption = isPlaying
+            isPlaying = false; updateNowPlayingRate()
         case .ended:
             let opts = AVAudioSession.InterruptionOptions(rawValue: n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
-            if opts.contains(.shouldResume) {
+            if opts.contains(.shouldResume), wasPlayingAtInterruption, !failed {
                 try? AVAudioSession.sharedInstance().setActive(true); player?.play(); isPlaying = true
                 updateNowPlayingRate()
             }
+            wasPlayingAtInterruption = false
         @unknown default: break
         }
     }
@@ -232,7 +243,7 @@ final class AyahAudio: NSObject, ObservableObject {
     private func finishedOne() {
         guard let ref = current else { return }
         playedTimes += 1
-        if playedTimes < repeatCount {
+        if playedTimes < (sessionRepeat ?? repeatCount) {
             player?.seek(to: .zero)
             player?.play()
             return
@@ -271,6 +282,7 @@ final class AyahAudio: NSObject, ObservableObject {
         failed = true
         isLoading = false
         isPlaying = false
+        sessionRepeat = nil
         let done = onFinish
         onFinish = nil
         done?()
@@ -297,6 +309,8 @@ final class AyahAudio: NSObject, ObservableObject {
         isPlaying = false
         isLoading = false
         stopAt = nil
+        sessionRepeat = nil
+        wasPlayingAtInterruption = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         // يُستدعى بلا شرط عند إغلاق القارئ والتفسير، فلا نُطفئ الجلسة تحت التلاوة ولا الإذاعة.
         if !Recitation.shared.isPlaying, !RadioPlayer.shared.isPlaying {
