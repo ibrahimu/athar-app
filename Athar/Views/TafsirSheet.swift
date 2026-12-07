@@ -181,11 +181,7 @@ struct TafsirSheet: View {
                     .frame(width: 46, height: 3)
                     .opacity(0.8)
 
-                Text(Quran.text(current) ?? "")
-                    .font(Theme.dhikrFont(size: 20, scale: store.fontScale))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(10)
-                    .multilineTextAlignment(.center)
+                MushafAyahText(ref: current, size: 20, scale: store.fontScale)
                     .padding(.horizontal, 4)
 
                 HStack(spacing: Theme.Space.sm) {

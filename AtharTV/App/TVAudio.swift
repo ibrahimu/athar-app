@@ -27,6 +27,12 @@ import Combine
 // (`TVPlayerView`) من هنا لا من الشاشة التي ضُغط فيها الزرّ — فالبدءُ يقع في
 // ثلاثة مواضع (مربّعُ الإذاعة، وشاشةُ القرّاء، وزرُّ التشغيل في المِرقاب)، ولو
 // عُلّق فتحُ المشغّل بأحدها لبقيت المواضعُ الأخرى تُسمِع بلا أن تُري.
+//
+// **والإذاعةُ موقوفةٌ الآن في التلفاز**: Apple طلبت إذنًا مكتوبًا من هيئة الإذاعة
+// والتلفزيون قبل اعتماد النسخة (البند 5.2.3، 7 ديسمبر 2026)، فأُخرج البثّ من
+// البناء كلِّه — لا يُخفى بمفتاحٍ في الإعدادات — حتى يصل الإذن. كلُّ ما يخصّها
+// هنا وفي الشاشتين تحت `#if ATHAR_TV_RADIO`، ومكانُها في المجلس «متابعة
+// الاستماع» (`listen()`). ويعيدها سطرٌ واحد في project.yml.
 @MainActor
 final class TVAudio: ObservableObject {
     static let shared = TVAudio()
@@ -90,6 +96,13 @@ final class TVAudio: ObservableObject {
         return .silent
     }
 
+    /// هل الإذاعةُ في هذا البناء؟ الشاشاتُ تسأل هذه حيث لا يصلح `#if`.
+    #if ATHAR_TV_RADIO
+    static let hasRadio = true
+    #else
+    static let hasRadio = false
+    #endif
+
     var isPlaying: Bool { radio.isPlaying || quran.isPlaying }
     var isBuffering: Bool { radio.isBuffering || quran.isBuffering }
 
@@ -100,10 +113,16 @@ final class TVAudio: ObservableObject {
     var title: String {
         switch now {
         case .silent: return ""
-        case .radio:  return LiveSource.radio.title
+        case .radio:  return Self.radioTitle
         case .surah(let id): return Quran.surah(id).map { loc("سورة %1$@", $0.name) } ?? ""
         }
     }
+
+    #if ATHAR_TV_RADIO
+    private static var radioTitle: String { LiveSource.radio.title }
+    #else
+    private static var radioTitle: String { "" }
+    #endif
 
     var voice: String {
         switch now {
@@ -153,6 +172,13 @@ final class TVAudio: ObservableObject {
         TVPlayerPresenter.present()
     }
 
+    /// أقربُ صوتٍ بضغطةٍ واحدة حين لا إذاعة: آخرُ ما سُمع من موضعه، ولمن لم
+    /// يسمع شيئًا بعدُ المصحفُ من أوّله. وبه يعمل زرُّ التشغيل في المِرقاب.
+    func listen() {
+        play(surah: resumable ?? 1)
+    }
+
+    #if ATHAR_TV_RADIO
     /// الإذاعة. `RadioPlayer.play` يُنهي التلاوة عنده، ونُصرّح بها للسبب نفسه.
     func playRadio() {
         // البثّ الجاري لا يُعاد وصلُه: مربّعُ الإذاعة في المجلس هو طريقُ العودة
@@ -166,14 +192,21 @@ final class TVAudio: ObservableObject {
         radio.play(.radio)
         TVPlayerPresenter.present()
     }
+    #endif
 
     /// زرُّ التشغيل في المِرقاب وفي الشاشة: يُوقف الجاريَ ويُعيده، وإن لم يكن
-    /// شيءٌ جاريًا بدأ الإذاعة — فهي ما يُفتح بلا اختيار.
+    /// شيءٌ جاريًا بدأ ما يُفتح بلا اختيار — الإذاعةَ إن كانت في البناء، وإلّا
+    /// التلاوةَ من حيث وقفت.
     func toggle() {
         switch now {
         case .radio:  radio.toggle()
         case .surah:  quran.isPlaying ? quran.pause() : quran.resume()
-        case .silent: playRadio()
+        case .silent:
+            #if ATHAR_TV_RADIO
+            playRadio()
+            #else
+            listen()
+            #endif
         }
     }
 

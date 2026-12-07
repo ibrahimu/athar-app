@@ -32,7 +32,8 @@ struct TVMajlisView: View {
     /// حيث يهبط التركيزُ بعد أن يُغلق غطاء: يُضبط عند الإغلاق ويُصرف بعده.
     @State private var landing: Focus?
 
-    private enum Focus: Hashable { case player, radio, reciters, settings }
+    /// `lead` أوّلُ المربّعات: الإذاعةُ إن كانت في البناء، وإلّا «متابعة الاستماع».
+    private enum Focus: Hashable { case player, lead, reciters, settings }
     private enum Route: Hashable, Identifiable {
         case player, reciters, settings
         var id: Self { self }
@@ -90,7 +91,7 @@ struct TVMajlisView: View {
             // الجوابُ المرئيّ على الضغطة، والبابُ إلى المشغّل. وسكت: الشريطُ
             // زال، فلا يبقى التركيزُ معلّقًا على ما لم يعد موجودًا.
             if old == .silent, new != .silent { focus = .player }
-            if new == .silent, focus == .player { focus = .radio }
+            if new == .silent, focus == .player { focus = .lead }
         }
         .onChange(of: audio.isPlaying) { _, playing in
             // الشاشة تبقى مضيئة ما دام هناك صوت، وتُترك للنظام متى سكت.
@@ -105,7 +106,9 @@ struct TVMajlisView: View {
     /// الأوامر. و`#if DEBUG` يمحوها من الإصدار محوًا، كعتبتَي `TVIdle`.
     private func rehearse() {
         switch UserDefaults.standard.string(forKey: "atharTVPlay") {
+        #if ATHAR_TV_RADIO
         case "radio": audio.playRadio()
+        #endif
         case "surah": audio.play(surah: audio.resumable ?? 2)
         default: break
         }
@@ -115,9 +118,9 @@ struct TVMajlisView: View {
     #endif
 
     /// أين يقف التركيزُ حين تُرى الشاشة أوّلَ مرّة: على الشريط إن كان شيءٌ يُسمَع،
-    /// وإلا على الإذاعة — أقربُ صوتٍ بضغطةٍ واحدة.
+    /// وإلا على أوّل المربّعات — أقربُ صوتٍ بضغطةٍ واحدة.
     private func settle() {
-        focus = audio.now == .silent ? .radio : .player
+        focus = audio.now == .silent ? .lead : .player
     }
 
     /// بعد إغلاق الغطاء. يُؤجَّل دورةً لأنّ النظام يُعيد التركيزَ إلى ما كان قبل
@@ -208,23 +211,7 @@ struct TVMajlisView: View {
 
     private var choices: some View {
         HStack(spacing: TVMetric.gridGap) {
-            // الإذاعةُ وهي تُبثّ بالفعل: الضغطةُ تفتح المشغّل لا تُعيد الاتصال
-            // من أوّله — من ضغط على ما يسمعه إنّما يُريد أن يراه.
-            Button {
-                if audio.now == .radio { route = .player } else { audio.playRadio() }
-                idle.poke()
-            } label: {
-                TVTile(title: loc("الإذاعة"),
-                       subtitle: LiveSource.radio.channelName,
-                       symbol: "dot.radiowaves.left.and.right",
-                       tint: Theme.accent,
-                       focused: focus == .radio,
-                       playing: audio.now == .radio && audio.isPlaying,
-                       aspect: Row.wide / Row.height)
-                    .frame(width: Row.wide, height: Row.height)
-            }
-            .focused($focus, equals: .radio)
-            .tvButton(focus == .radio, radius: TVMetric.tileRadius)
+            lead
 
             Button { route = .reciters } label: {
                 TVTile(title: loc("القرّاء"),
@@ -243,6 +230,52 @@ struct TVMajlisView: View {
         }
         .focusSection()
     }
+
+    #if ATHAR_TV_RADIO
+    /// الإذاعةُ وهي تُبثّ بالفعل: الضغطةُ تفتح المشغّل لا تُعيد الاتصال من أوّله —
+    /// من ضغط على ما يسمعه إنّما يُريد أن يراه.
+    private var lead: some View {
+        Button {
+            if audio.now == .radio { route = .player } else { audio.playRadio() }
+            idle.poke()
+        } label: {
+            TVTile(title: loc("الإذاعة"),
+                   subtitle: LiveSource.radio.channelName,
+                   symbol: "dot.radiowaves.left.and.right",
+                   tint: Theme.accent,
+                   focused: focus == .lead,
+                   playing: audio.now == .radio && audio.isPlaying,
+                   aspect: Row.wide / Row.height)
+                .frame(width: Row.wide, height: Row.height)
+        }
+        .focused($focus, equals: .lead)
+        .tvButton(focus == .lead, radius: TVMetric.tileRadius)
+    }
+    #else
+    /// «متابعة الاستماع» مكانَ الإذاعة: ضغطةٌ واحدة تُسمِع — آخرُ سورةٍ سُمعت من
+    /// موضعها، ولمن لم يسمع شيئًا بعدُ المصحفُ من الفاتحة. وتحت الاسم ما سيُسمَع
+    /// بلفظه، فلا يضغط أحدٌ على مجهول. وهي والقرّاءُ لا تُضيئان معًا: هذه تقول
+    /// «شغِّل»، وتلك تقول «اختر».
+    private var lead: some View {
+        let resume = audio.resumable
+        let name = Quran.surah(resume ?? 1).map { loc("سورة %1$@", $0.name) }
+        return Button {
+            audio.listen()
+            idle.poke()
+        } label: {
+            TVTile(title: resume == nil ? loc("ابدأ الاستماع") : loc("متابعة الاستماع"),
+                   subtitle: name,
+                   symbol: "play.circle",
+                   tint: Theme.accent,
+                   focused: focus == .lead,
+                   playing: false,
+                   aspect: Row.wide / Row.height)
+                .frame(width: Row.wide, height: Row.height)
+        }
+        .focused($focus, equals: .lead)
+        .tvButton(focus == .lead, radius: TVMetric.tileRadius)
+    }
+    #endif
 
     /// الإعداداتُ مربّعٌ هادئ: حبرٌ لا لونُ طابع، وأضيقُ من جارَيه، وتحت اسمه
     /// ما فيه — فمن يفتحه مرّةً في الشهر يعرف قبل أن يفتحه أنّ اللونَ والنقشَ هناك.

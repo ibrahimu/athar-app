@@ -62,8 +62,10 @@ struct TVPlayerView: View {
         // DEBUG` يمحوهما من الإصدار.
         let d = UserDefaults.standard
         if audio.now == .silent {
-            if d.bool(forKey: "atharTVRadio") { audio.playRadio() }
-            else if (1...114).contains(d.integer(forKey: "atharTVSurah")) { audio.play(surah: d.integer(forKey: "atharTVSurah")) }
+            #if ATHAR_TV_RADIO
+            if d.bool(forKey: "atharTVRadio") { audio.playRadio(); focus = .play; return }
+            #endif
+            if (1...114).contains(d.integer(forKey: "atharTVSurah")) { audio.play(surah: d.integer(forKey: "atharTVSurah")) }
         }
         #endif
         focus = .play
@@ -122,7 +124,11 @@ struct TVPlayerView: View {
         case .surah(let id):
             if let su = Quran.surah(id) { surah(su) }
         case .radio:
+            #if ATHAR_TV_RADIO
             radio
+            #else
+            silent   // لا يقع: لا إذاعةَ في هذا البناء
+            #endif
         case .silent:
             silent
         }
@@ -162,6 +168,7 @@ struct TVPlayerView: View {
         }
     }
 
+    #if ATHAR_TV_RADIO
     /// الإذاعة: الاسمُ والجهة وشارةُ «مباشر»، وزرُّ التشغيل وحده في صفّ النقل.
     private var radio: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -195,6 +202,8 @@ struct TVPlayerView: View {
         }
     }
 
+    #endif
+
     /// لا صوت: لا يُفتح المشغّلُ على هذا عادةً، لكنّ المصحفَ ينتهي بالناس والمؤقّتَ
     /// يُطفئ — فتبقى الشاشةُ صادقةً ولا تعرض شريطًا لشيءٍ ليس هناك.
     private var silent: some View {
@@ -210,7 +219,9 @@ struct TVPlayerView: View {
                         .font(Theme.display(TVType.hero, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.leading)
-                    Text(loc("التشغيل يبدأ الإذاعة، والرجوع يعود إلى المجلس لاختيار قارئ."))
+                    Text(TVAudio.hasRadio
+                         ? loc("التشغيل يبدأ الإذاعة، والرجوع يعود إلى المجلس لاختيار قارئ.")
+                         : loc("زرّ التشغيل يكمل التلاوة من حيث توقّفت، وزرّ الرجوع يعيدك لاختيار قارئ."))
                         .font(Theme.display(TVType.body, weight: .regular))
                         .foregroundStyle(Theme.inkSoft)
                         .multilineTextAlignment(.leading)

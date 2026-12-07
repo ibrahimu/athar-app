@@ -53,6 +53,11 @@ struct LiveSource: Identifiable, Hashable {
 
     // البثّ الرسمي: عنوان HLS الذي يستخدمه مشغّل «Saudi Radio +» التابع لهيئة الإذاعة والتلفزيون
     // (radioplus.sba.sa ← api/v1.1/channels/4/player/audio)، تحقّقنا منه في 6 سبتمبر 2026.
+    //
+    // وليس في نسخة التلفاز: Apple طلبت (7 ديسمبر 2026، البند 5.2.3) إذنًا مكتوبًا من الهيئة
+    // قبل اعتمادها، فأُخرج البثّ منها حتى يصل الإذن — وطُلب بالبريد في اليوم نفسه. ويعود
+    // بإضافة `ATHAR_TV_RADIO` إلى شروط البناء في هدف AtharTV (project.yml)، لا بغير ذلك.
+    #if !os(tvOS) || ATHAR_TV_RADIO
     static let radio = LiveSource(
         id: "radio",
         title: "إذاعة القرآن الكريم",
@@ -61,6 +66,7 @@ struct LiveSource: Identifiable, Hashable {
         channelName: "إذاعة القرآن الكريم")
 
     static let all: [LiveSource] = [makkah, madinah, radio]
+    #endif
 
     /// تضمين البثّ بمعرّف القناة لا يعمل لكل القنوات («هذا الفيديو غير متاح» لقناة القرآن الكريم)، بينما تضمين
     /// معرّف الفيديو الجاري يعمل — لكنه يتغيّر حين تُعاد إذاعة البثّ. فنستخرج المعرّف الجاري من صفحة

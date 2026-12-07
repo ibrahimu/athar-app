@@ -105,7 +105,7 @@ final class RadioPlayer: ObservableObject {
 
     /// يبدأ بثّ الإذاعة. يُنهي التلاوة والآية أولًا (لا إيقافًا مؤقّتًا: الإيقاف المؤقّت يُبقي
     /// التلاوة تستجيب لزرّ «تشغيل» في شاشة القفل ولنهاية المكالمة، فتعود فوق الإذاعة).
-    func play(_ src: LiveSource = .radio) {
+    func play(_ src: LiveSource) {
         guard let url = src.streamURL else { return }
         Recitation.shared.stop()
         AyahAudio.shared.stop()
@@ -164,7 +164,14 @@ final class RadioPlayer: ObservableObject {
     }
 
     func toggle() {
-        if isPlaying { pause() } else if source != nil { resume() } else { play() }
+        if isPlaying { pause() } else if source != nil { resume() } else { startDefault() }
+    }
+
+    /// ما يبدأ بلا اختيار: الإذاعة — وليست في بناء التلفاز (انظر `LiveSource.radio`).
+    private func startDefault() {
+        #if !os(tvOS) || ATHAR_TV_RADIO
+        play(.radio)
+        #endif
     }
 
     /// إنهاء كامل: لا اتصال ولا شاشة قفل ولا جلسة صوت.

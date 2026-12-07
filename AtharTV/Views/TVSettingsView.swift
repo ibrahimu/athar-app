@@ -82,6 +82,11 @@ struct TVSettingsView: View {
                 }
                 .focusSection()
             }
+            // من أين الصوت: سطرٌ هادئ في آخر الشاشة، يُقرأ ولا يُركَّز عليه.
+            Text(loc("مصدر التلاوات: موقع MP3Quran.net"))
+                .font(Theme.display(TVType.footnote, weight: .regular))
+                .foregroundStyle(Theme.inkFaint)
+                .multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -197,7 +197,7 @@ targets:
         # رقمُ التلفاز مستقلٌّ عن رقم الجوال: App Store Connect يفتح لكل منصّةٍ
         # نسختَها، وسمّى أولى نسخ tvOS «1.0» — فلا يُورَّث 1.5 من المشروع.
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "2"
         INFOPLIST_FILE: AtharTV/Resources/Info.plist
         # أيقونةُ tvOS طبقيّةٌ داخل حزمة Brand Assets لا أيقونةَ iOS المسطّحة،
         # وبلا هذا السطر يرفض App Store Connect الرفعَ لفقد أيقونة الحزمة —
@@ -207,6 +207,10 @@ targets:
         TARGETED_DEVICE_FAMILY: "3"
         SUPPORTS_MACCATALYST: NO
         SWIFT_EMIT_LOC_STRINGS: YES
+        # إذاعةُ القرآن (بثّ هيئة الإذاعة والتلفزيون) خارجَ بناء التلفاز حتى يصل إذنُ
+        # الهيئة المكتوب الذي طلبته Apple (5.2.3). متى وصل: أزِل علامةَ التعليق
+        # عن السطر التالي وأعِد `xcodegen generate` — ولا شيءَ غير ذلك.
+        # SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ATHAR_TV_RADIO"
 
   AtharWidget:
     type: app-extension

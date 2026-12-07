@@ -44,16 +44,12 @@ struct ReadingSettingsView: View {
             SettingsGroupTitle(text: loc("العرض"), tint: Theme.accent(for: "green"))
             SettingsCard {
                 chipsBlock(icon: "book.pages.fill", tint: Theme.accent(for: "green"), title: loc("displayMode")) {
-                    ForEach(ReadingMode.allCases) { mode in
-                        chip(icon: mode.icon, title: mode.title, on: store.readingMode == mode) {
-                            store.readingMode = mode
-                        }
-                    }
+                    ReadingModePicker()
                 }
 
                 // في وضعَي الصفحة: تصغيرٌ تلقائي حتى تظهر الصفحة كاملةً بلا تمرير
                 // كالمصحف المطبوع. لا معنى له في «آية آية» فيُخفى هناك.
-                if store.readingMode != .ayah {
+                if store.readingMode == .page || store.readingMode == .framed {
                     SettingsDivider()
                     SettingsRow(icon: "arrow.down.left.and.arrow.up.right", tint: Theme.accent(for: "noon"),
                                 title: loc("الصفحة كاملة على الشاشة"),

@@ -186,6 +186,7 @@ struct SurahReaderView: View {
                     selected: selected,
                     isDark: effectiveTheme == .night,
                     framed: store.readingMode == .framed,
+                    madinah: store.readingMode == .madinah,
                     spread: twoPages,
                     bottomInset: bottomOverlay,
                     playerOverlay: max(0, bottomReserve - Self.positionBarHeight),
@@ -234,7 +235,9 @@ struct SurahReaderView: View {
         .onPreferenceChange(ReaderWidthKey.self) { w in readerWidth = w }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "bookmark.badge.plus") }
+                // «bookmark.badge.plus» ليس من رموز النظام: كان الزرّ يُرسم فارغًا ويأخذ مكانه،
+                // فتميل أيقونات الشريط إلى جانبٍ وكأنّ فيه فراغًا بلا سبب.
+                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "bookmark") }
                     .accessibilityLabel("احفظ الموضع كقراءة مستقلة")
             }
         }
@@ -324,7 +327,8 @@ struct SurahReaderView: View {
                         }
                     } label: { Label(loc("تكرار كل آية"), systemImage: "repeat") }
                 } label: {
-                    Image(systemName: "waveform.and.mic")
+                    // رموز الشريط من فصيلةٍ واحدة (خطّية بلا دائرة ولا لاقط): لا لاقط هنا، هذا استماع.
+                    Image(systemName: "waveform")
                 }
                 .accessibilityLabel(loc("تلاوة آية بآية"))
             }
@@ -332,7 +336,7 @@ struct SurahReaderView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 let playing = audio.surah == visibleSurahId && audio.isPlaying
                 Button { audio.toggle(surah: visibleSurahId) } label: {
-                    Image(systemName: playing ? "pause.circle" : "play.circle")
+                    Image(systemName: playing ? "pause" : "play")
                 }
                 .accessibilityLabel(playing ? loc("إيقاف التلاوة مؤقتًا") : loc("تشغيل تلاوة السورة"))
             }
@@ -623,6 +627,8 @@ struct MushafPager: View {
     var selected: AyahRef? = nil
     let isDark: Bool
     var framed: Bool = false
+    /// صفحة مصحف المدينة بأسطرها الخمسة عشر وخطّ المجمع.
+    var madinah: Bool = false
     /// صفحتان متقابلتان تُقلَّبان معًا كالمصحف حين يُفتح — للشاشة العريضة وحدها.
     var spread: Bool = false
     /// ارتفاع ما يعلو حافّة الصفحة السفلية — شريط الموضع وحده، فهو الثابت.
@@ -727,14 +733,27 @@ struct MushafPager: View {
 
     /// صفحةٌ واحدة كما تُرسم دائمًا — تبنيها العَرضة والصفحة المفردة جميعًا،
     /// فلا يُنسخ رسمُ الصفحة مرّتين.
+    @ViewBuilder
     private func pageView(_ page: Int) -> some View {
-        MushafPageContent(page: page, palette: palette, scale: scale,
-                          bookmarks: bookmarks, highlights: highlights,
-                          noted: noted,
-                          playing: playing, selected: selected,
-                          isDark: isDark, framed: framed,
-                          bottomInset: bottomInset, playerOverlay: playerOverlay,
-                          onTapAyah: onTapAyah)
+        // مصحف المدينة يحتاج خطّه وجدوله؛ إن غاب أحدهما (ولا يغيب) عُرضت الصفحة
+        // بالرصّ المتّصل بدل أن تُرسم بخطٍّ ليس خطَّ المصحف.
+        if madinah, MadinahMushaf.isAvailable {
+            MadinahPageView(page: page, palette: palette,
+                            bookmarks: bookmarks, highlights: highlights,
+                            noted: noted,
+                            playing: playing, selected: selected,
+                            isDark: isDark,
+                            bottomInset: bottomInset, playerOverlay: playerOverlay,
+                            onTapAyah: onTapAyah)
+        } else {
+            MushafPageContent(page: page, palette: palette, scale: scale,
+                              bookmarks: bookmarks, highlights: highlights,
+                              noted: noted,
+                              playing: playing, selected: selected,
+                              isDark: isDark, framed: framed,
+                              bottomInset: bottomInset, playerOverlay: playerOverlay,
+                              onTapAyah: onTapAyah)
+        }
     }
 
     /// عَرضة: الأولى يمينًا وتاليتها يسارًا — الترتيب من اتجاه البيئة، والتطبيق عربي.
@@ -1250,56 +1269,49 @@ struct ReaderControls: View {
             // تُقتطع «سِمة الصفحة» أسفل الورقة ولا سبيل للوصول إليها.
             ScrollView {
                 VStack(spacing: 22) {
-                    VStack(spacing: 12) {
-                        HStack {
-                            Text(loc("readerFont")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                            Spacer()
-                            Text(String(format: "%.0f٪", store.mushafFontScale * 100))
-                                .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
+                    // مصحف المدينة بمقاس صفحته كما طُبع: لا مكبِّر له، فالسطر لا يُعاد كسره.
+                    if store.readingMode == .madinah {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "textformat.size").font(.system(size: 15)).foregroundStyle(Theme.accent)
+                            Text(loc("مصحف المدينة يُعرض بمقاس صفحته كما طُبع. للخطّ الأكبر اختر «صفحة» أو «آية آية»."))
+                                .font(Theme.display(12.5, weight: .regular)).foregroundStyle(Theme.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                         }
-                        HStack(spacing: 12) {
-                            Button { bump(-0.1) } label: { stepper("textformat.size.smaller") }
-                                .accessibilityLabel(loc("تصغير الخط"))
-                            Slider(value: Binding(get: { store.mushafFontScale },
-                                                  set: { store.mushafFontScale = $0 }),
-                                   in: 0.7...2.2, step: 0.05)
-                                .tint(Theme.accent)
-                                .accessibilityLabel(loc("readerFont"))
-                            Button { bump(0.1) } label: { stepper("textformat.size.larger") }
-                                .accessibilityLabel(loc("تكبير الخط"))
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
+                    } else {
+                        VStack(spacing: 12) {
+                            HStack {
+                                Text(loc("readerFont")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                                Spacer()
+                                Text(String(format: "%.0f٪", store.mushafFontScale * 100))
+                                    .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
+                            }
+                            HStack(spacing: 12) {
+                                Button { bump(-0.1) } label: { stepper("textformat.size.smaller") }
+                                    .accessibilityLabel(loc("تصغير الخط"))
+                                Slider(value: Binding(get: { store.mushafFontScale },
+                                                      set: { store.mushafFontScale = $0 }),
+                                       in: 0.7...2.2, step: 0.05)
+                                    .tint(Theme.accent)
+                                    .accessibilityLabel(loc("readerFont"))
+                                Button { bump(0.1) } label: { stepper("textformat.size.larger") }
+                                    .accessibilityLabel(loc("تكبير الخط"))
+                            }
+                            Text(loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
+                                .font(Theme.dhikrFont(size: 21, scale: store.mushafFontScale))
+                                .foregroundStyle(Theme.ink)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
+                                .animation(Motion.snappy, value: store.mushafFontScale)
                         }
-                        Text(loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
-                            .font(Theme.dhikrFont(size: 21, scale: store.mushafFontScale))
-                            .foregroundStyle(Theme.ink)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
-                            .animation(Motion.snappy, value: store.mushafFontScale)
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(loc("displayMode")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                        HStack(spacing: 10) {
-                            ForEach(ReadingMode.allCases) { mode in
-                                let on = store.readingMode == mode
-                                Button {
-                                    store.readingMode = mode
-                                    Haptics.tap(enabled: store.hapticsEnabled)
-                                } label: {
-                                    HStack(spacing: 7) {
-                                        Image(systemName: mode.icon).font(.system(size: 14))
-                                        Text(mode.title).font(Theme.display(14, weight: on ? .semibold : .regular))
-                                    }
-                                    .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .fill(on ? Theme.accent : Theme.surfaceAlt))
-                                }
-                                .pressable()
-                                .accessibilityAddTraits(on ? .isSelected : [])
-                            }
-                        }
+                        ReadingModePicker()
                         // الشاشة العريضة تحمل أكثر من صفحة: صفحتين متقابلتين كالمصحف
                         // حين يُفتح، أو صفحةً والتفسير إلى جانبها. وفي «آية آية» تمريرٌ
                         // متصل لا صفحات، فلا موضع للخيار.
@@ -1317,7 +1329,7 @@ struct ReaderControls: View {
 
                         // في وضعَي الصفحة: تصغيرٌ تلقائي حتى تظهر الصفحة كاملةً بلا تمرير
                         // كالمصحف المطبوع. لا معنى له في «آية آية» فيُخفى هناك.
-                        if store.readingMode != .ayah {
+                        if store.readingMode == .page || store.readingMode == .framed {
                             Toggle(isOn: Binding(get: { store.fitPage }, set: { store.fitPage = $0 })) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(loc("الصفحة كاملة على الشاشة")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
@@ -1696,11 +1708,7 @@ struct AyahActions: View {
                                 .font(Theme.display(13, weight: .semibold))
                                 .foregroundStyle(Theme.accent)
 
-                            Text(text)
-                                .font(Theme.dhikrFont(size: 19))
-                                .foregroundStyle(Theme.ink)
-                                .lineSpacing(10)
-                                .multilineTextAlignment(.center)
+                            MushafAyahText(ref: ref, size: 19)
                                 .padding(.horizontal, 4)
 
                             // معلومات الموضع — ذهبية أنيقة، مكية/مدنية والجزء والصفحة

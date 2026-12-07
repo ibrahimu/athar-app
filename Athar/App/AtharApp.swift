@@ -17,6 +17,8 @@ struct AtharApp: App {
         store.applyStoredTheme()
         // Preserve the pre-update position before any deep link opens another passage.
         store.prepareReadingPaths()
+        // جدول مصحف المدينة يُفكّ في الخلفية، فلا يتعثّر فتح المصحف أول مرّة.
+        MadinahMushaf.warmUp()
         _store = StateObject(wrappedValue: store)
     }
 

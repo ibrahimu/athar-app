@@ -73,6 +73,7 @@ extension AtharStore {
         static let highlights    = "athar.mushaf.highlights"
         // التدبّرات مفاتيحها في NoteArchive (أرشيف نسخٍ لا معجمًا)، فلا تُكرَّر هنا.
         static let readingMode   = "athar.mushaf.readingMode"
+        static let madinahOffered = "athar.mushaf.madinahOffered"
         static let spread        = "athar.mushaf.spread"
         static let khatmahDays   = "athar.khatmah.totalDays"
         static let khatmahStart  = "athar.khatmah.startDay"
@@ -143,8 +144,20 @@ extension AtharStore {
     }
 
     /// نمط عرض المصحف: صفحة متصلة، أو صفحة داخل إطار، أو آية آية.
+    /// مصحف المدينة هو الأصل: هو ما اعتادته العين في كل مصحف. ومن كان على
+    /// «صفحة» أو «مؤطَّر» قبل أن يوجد يُنقل إليه مرّةً واحدة (وله أن يعود)،
+    /// ومن اختار «آية آية» يبقى على اختياره.
     var readingMode: ReadingMode {
-        get { ReadingMode(rawValue: defaults.string(forKey: MKey.readingMode) ?? "") ?? .page }
+        get {
+            if !defaults.bool(forKey: MKey.madinahOffered) {
+                defaults.set(true, forKey: MKey.madinahOffered)
+                let stored = defaults.string(forKey: MKey.readingMode)
+                if stored == ReadingMode.page.rawValue || stored == ReadingMode.framed.rawValue {
+                    defaults.set(ReadingMode.madinah.rawValue, forKey: MKey.readingMode)
+                }
+            }
+            return ReadingMode(rawValue: defaults.string(forKey: MKey.readingMode) ?? "") ?? .madinah
+        }
         set { defaults.set(newValue.rawValue, forKey: MKey.readingMode); objectWillChange.send() }
     }
 
@@ -509,8 +522,9 @@ enum HighlightColor: String, CaseIterable, Identifiable {
 }
 
 
-/// أنماط عرض المصحف الثلاثة.
+/// أنماط عرض المصحف.
 enum ReadingMode: String, CaseIterable, Identifiable {
+    case madinah // صفحة مصحف المدينة كما طُبعت: خمسة عشر سطرًا بخطّ المجمع
     case page    // نص متصل كصفحة المصحف المطبوع
     case framed  // الصفحة نفسها داخل إطار مزخرف كالمصحف المطبوع
     case ayah    // كل آية في سطرها، أوضح للقراءة والتدبّر
@@ -519,14 +533,26 @@ enum ReadingMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .madinah: return loc("مصحف المدينة")
         case .page:   return loc("modePage")
         case .framed: return loc("modeFramed")
         case .ayah:   return loc("modeAyah")
         }
     }
 
+    /// سطرٌ يشرح الوضع تحت اسمه في خانة الاختيار.
+    var hint: String {
+        switch self {
+        case .madinah: return loc("كالمصحف المطبوع")
+        case .page:    return loc("نص متصل بخط أكبر")
+        case .framed:  return loc("النص داخل إطار")
+        case .ayah:    return loc("كل آية في سطر")
+        }
+    }
+
     var icon: String {
         switch self {
+        case .madinah: return "book.closed.fill"
         case .page:   return "book.pages.fill"
         case .framed: return "rectangle.portrait.inset.filled"
         case .ayah:   return "list.bullet"
