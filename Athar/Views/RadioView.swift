@@ -21,14 +21,13 @@ struct RadioView: View {
                 VStack(spacing: 18) {
                     player.appearStagger(0)
                     LiveSleepRow(tint: tint).appearStagger(1)
-                    note.appearStagger(2)
                     NavigationLink { LiveView() } label: {
                         AtharLinkRow(icon: "dot.radiowaves.left.and.right", tint: tint,
                                      title: loc("البث المباشر"),
                                      subtitle: loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين"))
                     }
                     .pressable()
-                    .appearStagger(3)
+                    .appearStagger(2)
                 }
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 8)
@@ -75,6 +74,7 @@ struct RadioView: View {
                     }
                     .pressable()
                 }
+                note
             }
             .frame(maxWidth: .infinity)
         }
@@ -159,16 +159,18 @@ struct RadioView: View {
         }
     }
 
+    /// تذييل بطاقة المشغّل: كان سطرًا سائبًا بين بطاقتين، وهو وصفٌ لهذا الزرّ وحده.
     private var note: some View {
-        HStack(alignment: .top, spacing: 12) {
-            IconChip(icon: "lock.iphone", tint: tint, size: .md)
+        HStack(spacing: 6) {
+            Image(systemName: "lock.iphone")
+                .font(.system(size: 11, weight: .semibold))
             Text(loc("يستمر في الخلفية وتتحكّم به من شاشة القفل"))
-                .font(Theme.display(13))
-                .foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
+        .font(Theme.display(11))
+        .foregroundStyle(Theme.inkFaint)
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
     }
 }
 

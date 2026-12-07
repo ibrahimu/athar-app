@@ -54,6 +54,14 @@ final class RamadanReadingTests: XCTestCase {
         }
     }
 
+    /// الترتيب الافتراضي يبدأ باليوم وينتهي بالقضاء، وترتيبٌ محفوظ بالترتيب القديم يبقى كما هو.
+    func testRamadanDefaultOrderAndStoredOrderKept() throws {
+        XCTAssertEqual(RamadanPreferences().sections, [.timetable, .qiyam, .readings, .adhkar, .qada])
+        let old = #"{"sections":["timetable","qada","readings","qiyam","adhkar"],"hidden":[],"color":"indigo","pattern":"stars","icon":"moon.stars.fill"}"#
+        let decoded = try JSONDecoder().decode(RamadanPreferences.self, from: Data(old.utf8))
+        XCTAssertEqual(decoded.sections, [.timetable, .qada, .readings, .qiyam, .adhkar])
+    }
+
     func testRamadanCustomizationAndQadaPersist() {
         let name = "athar.tests.ramadan.\(UUID())"
         let defaults = UserDefaults(suiteName: name)!

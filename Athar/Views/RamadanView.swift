@@ -71,7 +71,7 @@ struct RamadanView: View {
             }.buttonStyle(.plain)
         case .readings:
             NavigationLink { ReadingPathsView() } label: {
-                tile("قراءاتي", detail: "لكل ختمة ومراجعة موضعها المحفوظ", icon: "bookmark.fill")
+                tile("قراءاتي", detail: "لكل ختمة ومراجعة موضعها المحفوظ", icon: "signpost.right.fill")
             }.buttonStyle(.plain)
         case .qiyam:
             NavigationLink { QiyamReaderView() } label: {
@@ -79,7 +79,7 @@ struct RamadanView: View {
             }.buttonStyle(.plain)
         case .adhkar:
             NavigationLink { AdhkarIndexView(embedded: true) } label: {
-                tile("أذكار اليوم", detail: "الصباح والمساء والأدعية من مصادرها", icon: "sparkles")
+                tile("الأذكار", detail: "الصباح والمساء والأدعية من مصادرها", icon: "sparkles")
             }.buttonStyle(.plain)
         }
     }
@@ -116,9 +116,10 @@ private struct RamadanCustomizationView: View {
     var body: some View {
         NavigationStack {
             Form {
-                appearanceSection
+                // بداية الشهر أولًا: تصحيح اليوم الأول يسوق الإمساكية كلها، والهوية زينةٌ آخرًا.
                 dateSection
                 cardsSection
+                appearanceSection
             }
             .scrollContentBackground(.hidden)
             .background { AtharBackground(tint: Theme.accent) }

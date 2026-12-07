@@ -231,7 +231,7 @@ struct KhatmahView: View {
                 KhatmahRing(progress: progress, lineWidth: 13, glow: true,
                             accent: Theme.accent, gold: Theme.gold)
                 VStack(spacing: 3) {
-                    Text("\(Int((progress * 100).rounded()).counterText)٪")
+                    Text(verbatim: "\(Int((progress * 100).rounded()).counterText)٪")
                         .font(.system(size: 40, weight: .bold, design: .rounded))
                         .foregroundStyle(percentJewel)
                         .contentTransition(.numericText())

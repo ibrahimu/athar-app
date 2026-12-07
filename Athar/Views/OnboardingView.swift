@@ -366,7 +366,7 @@ struct OnboardingView: View {
                                 .multilineTextAlignment(.leading)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
-                            Text(sound.detail)
+                            Text(Self.detailWithoutLicence(sound.detail))
                                 .font(Theme.display(11))
                                 .foregroundStyle(Theme.inkFaint)
                                 .multilineTextAlignment(.leading)
@@ -439,14 +439,13 @@ struct OnboardingView: View {
 
             VStack(spacing: 8) {
                 SettingsGroupTitle(text: loc("colorTheme"), tint: Theme.accent(for: "gold"))
-                ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
-                        ForEach(AppTheme.allCases) { themeDot($0) }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 6)
+                // الطوابع الاثنا عشر كلّها في صفّين: الشريط الأفقي كان يُظهر خمسة منها بلا
+                // أثرٍ للتمرير، فظُنّ أن الألوان خمسة.
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6),
+                          spacing: 12) {
+                    ForEach(AppTheme.allCases) { themeDot($0) }
                 }
-                .scrollIndicators(.hidden)
+                .padding(.vertical, 6)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(loc("colorTheme"))
             }
@@ -595,16 +594,19 @@ struct OnboardingView: View {
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
             VStack(spacing: 6) {
+                // ارتفاعٌ ثابت للعيّنة والاسم: لكل خطٍّ ارتفاع سطره، فتفاوتت البلاطات طولًا.
                 Text("أثر")
                     .font(font.font(size: Theme.scaled(30), weight: .bold))
                     .foregroundStyle(Theme.ink)
+                    .frame(height: Theme.scaled(48))
                 Text(font.title)
                     .font(font.font(size: Theme.scaled(13), weight: on ? .semibold : .regular))
                     .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .frame(height: Theme.scaled(22))
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: Theme.scaled(76))
             .padding(.vertical, 14)
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
@@ -639,10 +641,12 @@ struct OnboardingView: View {
         } label: {
             VStack(spacing: 6) {
                 ZStack {
+                    // الكرة تأخذ عرض عمودها حتى 44 نقطة: ستّة أعمدة على شاشة 320 تضيق عن 44.
                     Circle()
                         .fill(LinearGradient(colors: [accent, accent2],
                                              startPoint: .topTrailing, endPoint: .bottomLeading))
-                        .frame(width: 44, height: 44)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: 44)
                         .shadow(color: accent.opacity(0.35), radius: 4, y: 2)
                     if on {
                         // لون الورق لا الأبيض: بعض الطوابع لها لون فاتح في الوضع الداكن،
@@ -653,12 +657,14 @@ struct OnboardingView: View {
                     }
                 }
                 .overlay(Circle().strokeBorder(on ? accent : .clear, lineWidth: 2).padding(-4))
+                .padding(.horizontal, 5)   // متّسعٌ لحلقة الاختيار فلا تمسّ الكرة المجاورة
                 Text(theme.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
                     .foregroundStyle(on ? accent : Theme.inkSoft)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
-            .frame(width: 62)
+            .frame(maxWidth: .infinity)
             .scaleEffect(on ? 1.05 : 1)
         }
         .buttonStyle(.plain)
@@ -702,8 +708,9 @@ struct OnboardingView: View {
             case .welcome:
                 primary(loc("التالي")) { advance() }
             case .location:
-                primary(loc("التالي")) { advance() }
-                later { advance() }
+                // الأساسيّ في هذه الخطوة زرّ السماح بالموقع فوق؛ «التالي» هنا ثانويّ، ولا
+                // «لاحقًا» معه لأنها تفعل ما يفعله «التالي» بعينه.
+                secondary(loc("التالي")) { advance() }
             case .reminders:
                 // بلا اختيار لا يوجد ما يُفعَّل، فيصدق الزر ويقول «التالي».
                 primary(anySelected ? loc("فعّل التذكيرات") : loc("التالي"), busy: working) { enable() }
@@ -741,12 +748,28 @@ struct OnboardingView: View {
         .disabled(busy)
     }
 
+    private func secondary(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Theme.display(16, weight: .semibold))
+                .softButton()
+        }
+        .pressable()
+    }
+
     private func later(_ action: @escaping () -> Void) -> some View {
         Button(loc("later"), action: action)
             .font(Theme.display(14))
             .foregroundStyle(Theme.inkSoft)
             .frame(minWidth: 88, minHeight: 44)     // هدف لمس كامل لا سطر نص وحده
             .contentShape(Rectangle())
+    }
+
+    /// رمز الرخصة («CC BY-SA») رطانةٌ في ترحيبٍ أوّل؛ والعزو كاملًا بمصدره ورخصته
+    /// باقٍ في صفحة «المصادر»، وفي منتقي الأذان في الإعدادات.
+    static func detailWithoutLicence(_ detail: String) -> String {
+        guard let r = detail.range(of: " — CC") else { return detail }
+        return String(detail[..<r.lowerBound])
     }
 
     private var anySelected: Bool {

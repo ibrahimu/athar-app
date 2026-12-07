@@ -1056,7 +1056,7 @@ struct StudioPassagePicker: View {
                     Text(loc("سورة %1$@", surah.name))
                         .font(Theme.display(15, weight: .medium))
                         .foregroundStyle(Theme.ink)
-                    Text("\(surah.revelation) · \(surah.ayahCount.ayahCountText)")
+                    Text(verbatim: "\(surah.revelation) · \(surah.ayahCount.ayahCountText)")
                         .font(Theme.display(11))
                         .foregroundStyle(Theme.inkFaint)
                 }

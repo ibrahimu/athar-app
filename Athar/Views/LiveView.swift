@@ -93,19 +93,24 @@ private struct LiveVideoCard: View {
     let source: LiveSource
     var tint: Color
     var live: Color
-    /// رابط التضمين بعد استخراج معرّف البثّ الجاري (أو تضمين القناة إن تعذّر).
+    /// رابط التضمين بعد استخراج معرّف البثّ الجاري.
     @State private var embed: URL?
+    /// تعذّر البثّ: لم يُستخرج معرّفه، أو أبلغ المشغّل نفسه بخطأ. يُعرض بديلٌ عربي
+    /// بدل شاشة YouTube السوداء برسالتها الإنجليزية، وتُخفى شارة «مباشر» فلا تكذب.
+    @State private var unavailable = false
+    @Environment(\.openURL) private var openURL
     /// الشاشة معروضة الآن؟ نحتاجه لنعيد بناء المشغّل عند العودة من الخلفية،
     /// ولا نبنيه لشاشةٍ غادرها المستخدم.
     @State private var visible = false
     @StateObject private var gate = LivePlayerGate()
+    @EnvironmentObject private var store: AtharStore
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         AtharCard(padding: 14, tint: tint) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    IconChip(icon: source.id == "makkah" ? "building.columns.fill" : "moon.stars.fill", tint: tint, size: .md)
+                    IconChip(icon: cardIcon, tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(source.title)
                             .font(Theme.display(16, weight: .semibold))
@@ -116,14 +121,20 @@ private struct LiveVideoCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 6)
-                    LivePill(color: live)
+                    if !unavailable { LivePill(color: live) }
                 }
                 ZStack {
-                    RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Color.black)
                     if let url = embed {
-                        LiveWebView(url: url, gate: gate)
+                        RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Color.black)
+                        LiveWebView(url: url, gate: gate) {
+                            // خطأ من المشغّل (لا يُضمَّن، أو انتهى البثّ): يُهدم ويحلّ البديل محلّه.
+                            embed = nil
+                            unavailable = true
+                        }
+                    } else if unavailable {
+                        unavailablePanel
                     } else {
-                        ProgressView().tint(.white)
+                        resolvingPanel
                     }
                 }
                 .aspectRatio(16 / 9, contentMode: .fit)
@@ -153,12 +164,66 @@ private struct LiveVideoCard: View {
         }
     }
 
+    private var cardIcon: String { source.id == "makkah" ? "building.columns.fill" : "moon.stars.fill" }
+
+    /// ما يُرى في إطار المشغّل ريثما يُستخرج معرّف البثّ — لا مستطيلًا أسود صامتًا.
+    private var resolvingPanel: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(tint.opacity(0.08))
+            VStack(spacing: 10) {
+                Image(systemName: cardIcon)
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(tint.opacity(0.7))
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small).tint(tint)
+                    Text(loc("جارٍ فتح البث…"))
+                }
+                .font(Theme.display(12))
+                .foregroundStyle(Theme.inkSoft)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// البديل العربي حين يتعذّر البثّ: يحيل إلى صفحة البثّ الحيّ للقناة نفسها على YouTube.
+    private var unavailablePanel: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
+            VStack(spacing: 10) {
+                Image(systemName: "play.slash.fill")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
+                Text(loc("البث غير متاح الآن"))
+                    .font(Theme.display(14, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                if let url = source.liveURL {
+                    Button {
+                        Haptics.tap(enabled: store.hapticsEnabled)
+                        openURL(url)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(loc("افتحه في YouTube"))
+                            Image(systemName: "arrow.up.forward").font(.system(size: 11, weight: .bold))
+                        }
+                        .font(Theme.display(13, weight: .semibold))
+                        .softButton(tint)
+                        .frame(maxWidth: 220)
+                    }
+                    .pressable()
+                }
+            }
+            .padding(14)
+        }
+    }
+
     /// يُستخرج معرّف البثّ الجاري ثم يُبنى المشغّل — مرّة واحدة ما دام قائمًا.
+    /// وتعذّرٌ سابق يُعاد امتحانه مع كل ظهور: البثّ المنقطع قد عاد.
     private func load() async {
         guard embed == nil, case .youtubeChannel(let channel) = source.kind else { return }
         gate.engaged = false   // مشغّل جديد لم تُلمَس شاشته بعد
+        unavailable = false
         if let id = await LiveSource.resolveLiveVideoId(channel: channel), let u = LiveSource.embedURL(videoId: id) { embed = u }
-        else { embed = source.embedURL }
+        else { unavailable = true }
     }
 
     /// إفراغ الحالة يسرّح WKWebView (dismantleUIView) فينقطع تنزيله وتُغلق عملية محتواه.
@@ -172,6 +237,8 @@ private struct LiveVideoCard: View {
 private struct LiveWebView: UIViewRepresentable {
     let url: URL
     let gate: LivePlayerGate
+    /// يُنادى حين يُبلغ مشغّل YouTube بخطأ (onError) — فيُبدَّل البديلُ العربي برسالته الإنجليزية.
+    var onUnavailable: () -> Void = {}
 
     func makeCoordinator() -> Coordinator { Coordinator(gate: gate) }
 
@@ -181,6 +248,8 @@ private struct LiveWebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         // مخزن غير دائم: لا تبقى كعكات Google ومعرّفاته بعد إغلاق القسم — كما تعد سياسة الخصوصية.
         config.websiteDataStore = .nonPersistent()
+        context.coordinator.onUnavailable = onUnavailable
+        config.userContentController.add(context.coordinator, name: Coordinator.errorChannel)
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
         web.backgroundColor = .clear
@@ -193,7 +262,19 @@ private struct LiveWebView: UIViewRepresentable {
         let html = """
         <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>html,body{margin:0;background:transparent;height:100%;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
-        </head><body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen playsinline></iframe></body></html>
+        </head><body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen playsinline></iframe>
+        <script>
+        // بروتوكول واجهة المشغّل (enablejsapi) بلا تحميل مكتبتها: «listening» يطلب أحداثه،
+        // ومنها onError حين لا يُضمَّن الفيديو أو انتهى بثّه — فيُبلَّغ التطبيق ليعرض بديله العربي.
+        var p=document.getElementById('p');
+        function listen(){p.contentWindow.postMessage(JSON.stringify({event:'listening',id:'p',channel:'widget'}),'*');}
+        p.addEventListener('load',function(){listen();setTimeout(listen,1500);});
+        window.addEventListener('message',function(e){
+          if(e.origin!=='https://www.youtube-nocookie.com'&&e.origin!=='https://www.youtube.com')return;
+          var d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch(x){return;}
+          if(d&&d.event==='onError'){window.webkit.messageHandlers.\(Coordinator.errorChannel).postMessage(String(d.info));}
+        });
+        </script></body></html>
         """
         web.loadHTMLString(html, baseURL: URL(string: "https://ibrahimu.github.io/athar-app/"))
         context.coordinator.attach(web)
@@ -215,7 +296,10 @@ private struct LiveWebView: UIViewRepresentable {
     /// ونوقف نحن الفيديو — وإلا سُمع صوتان معًا وعرضت شاشة القفل الإذاعة بينما YouTube يصدح.
     /// وكذلك انطفاء مؤقّت النوم: مَن نام على بثّ الحرم لا يوقظه الفيديو يعمل إلى الفجر.
     /// وهو أيضًا من يرصد لمسة المستخدم على المشغّل ليرفع بوابة الهدم.
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate, WKScriptMessageHandler {
+        static let errorChannel = "atharPlayerError"
+        var onUnavailable: () -> Void = {}
+
         /// المشغّل داخل iframe من أصلٍ آخر فلا نصل إلى عنصر الفيديو؛ نرسل أمر الإيقاف عبر واجهة YouTube.
         private static let pauseScript = "document.getElementById('p')?.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}), '*')"
 
@@ -258,12 +342,21 @@ private struct LiveWebView: UIViewRepresentable {
             if recognizer.state == .began { gate.engaged = true }
         }
 
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == Self.errorChannel else { return }
+            let report = onUnavailable
+            DispatchQueue.main.async { report() }
+        }
+
         func gestureRecognizer(_ recognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
         func detach() {
             for o in observers { NotificationCenter.default.removeObserver(o) }
             observers = []
+            // المتحكّم يمسك معالج الرسائل بقوّة: يُفكّ هنا فلا يبقى المنسّق حيًّا بعد المشغّل.
+            web?.configuration.userContentController.removeScriptMessageHandler(forName: Self.errorChannel)
+            onUnavailable = {}
             web = nil
         }
     }

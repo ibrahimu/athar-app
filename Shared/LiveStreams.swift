@@ -32,6 +32,17 @@ struct LiveSource: Identifiable, Hashable {
         return URL(string: "https://www.youtube-nocookie.com/embed/live_stream?channel=\(channel)&playsinline=1&rel=0&modestbranding=1")
     }
 
+    /// صفحة البثّ الحيّ للقناة على YouTube: منها يُستخرج معرّف البثّ الجاري، وإليها يُحال
+    /// من تعذّر عليه المشغّل المضمّن — الرابط نفسه، فلا مضيف جديد.
+    var liveURL: URL? {
+        guard case .youtubeChannel(let channel) = kind else { return nil }
+        return Self.liveURL(channel: channel)
+    }
+
+    static func liveURL(channel: String) -> URL? {
+        URL(string: "https://www.youtube.com/channel/\(channel)/live")
+    }
+
     var streamURL: URL? {
         guard case .radio(let url) = kind else { return nil }
         return url
@@ -70,9 +81,9 @@ struct LiveSource: Identifiable, Hashable {
 
     /// تضمين البثّ بمعرّف القناة لا يعمل لكل القنوات («هذا الفيديو غير متاح» لقناة القرآن الكريم)، بينما تضمين
     /// معرّف الفيديو الجاري يعمل — لكنه يتغيّر حين تُعاد إذاعة البثّ. فنستخرج المعرّف الجاري من صفحة
-    /// «/live» للقناة عند فتح القسم ونسقط إلى تضمين القناة إن تعذّر.
+    /// «/live» للقناة عند فتح القسم؛ وإن تعذّر عرضت البطاقة بديلًا عربيًا يفتح الصفحة نفسها.
     static func resolveLiveVideoId(channel: String) async -> String? {
-        guard let url = URL(string: "https://www.youtube.com/channel/\(channel)/live") else { return nil }
+        guard let url = liveURL(channel: channel) else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 12)
         req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", forHTTPHeaderField: "User-Agent")
         req.setValue("ar,en", forHTTPHeaderField: "Accept-Language")

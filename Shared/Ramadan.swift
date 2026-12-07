@@ -2,7 +2,9 @@ import Foundation
 
 /// A local planner; dates can be matched to the user's announced Ramadan start.
 enum RamadanSection: String, Codable, CaseIterable, Identifiable {
-    case timetable, qada, readings, qiyam, adhkar
+    // ترتيبُ الحالات هو الترتيب الافتراضي للصفحة وحده: المحفوظ يُخزَّن بقيمه النصّية
+    // فيبقى كما رتّبه صاحبه. اليومُ أولًا (الإمساكية والقيام والورد)، والقضاءُ آخرًا.
+    case timetable, qiyam, readings, adhkar, qada
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -10,7 +12,7 @@ enum RamadanSection: String, Codable, CaseIterable, Identifiable {
         case .qada: return "قضاء الصيام"
         case .readings: return "قراءاتي"
         case .qiyam: return "مصحف القيام"
-        case .adhkar: return "أذكار اليوم"
+        case .adhkar: return "الأذكار"
         }
     }
 }

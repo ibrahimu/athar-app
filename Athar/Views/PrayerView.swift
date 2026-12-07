@@ -669,7 +669,7 @@ struct PrayerView: View {
                             IconChip(icon: "globe.asia.australia.fill", tint: Theme.accent(for: "sea"), size: .sm)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(city.name).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                                Text("\(city.country) · \(secondClock(now, tz: city.tz))")
+                                Text(verbatim: "\(city.country) · \(secondClock(now, tz: city.tz))")
                                     .font(Theme.display(11)).foregroundStyle(Theme.inkFaint).monospacedDigit()
                             }
                             Spacer()
@@ -837,17 +837,32 @@ struct PrayerView: View {
         }
     }
 
+    /// الملاحظة تسمّي طريقة الحساب، فهي أقرب باب إلى ضبطها — ولم يكن للشاشة طريقٌ
+    /// إلى إعداداتها غيره. الشاشة داخل مكدّس دائمًا (MaybeStack أو مكدّس «الأقسام»).
     private var methodNote: some View {
-        noteCard(icon: "function", tint: Theme.accent) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(loc("طريقة الحساب: %1$@", store.calculationMethod.title))
-                    .font(Theme.display(12, weight: .medium))
-                    .foregroundStyle(Theme.inkSoft)
-                Text(loc("الأوقات محسوبة على جهازك فلكيًا — قد تختلف دقائق عن مسجد حيّك."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
+        NavigationLink { PrayerSettingsView() } label: {
+            noteCard(icon: "slider.horizontal.3", tint: Theme.accent) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(loc("طريقة الحساب: %1$@", store.calculationMethod.title))
+                            .font(Theme.display(12, weight: .medium))
+                            .foregroundStyle(Theme.inkSoft)
+                        Text(loc("الأوقات محسوبة على جهازك فلكيًا — قد تختلف دقائق عن مسجد حيّك."))
+                            .font(Theme.display(11))
+                            .foregroundStyle(Theme.inkFaint)
+                        Text(loc("اضغط لضبط المواقيت والتنبيهات"))
+                            .font(Theme.display(11))
+                            .foregroundStyle(Theme.inkFaint)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.inkFaint)
+                }
             }
+            .multilineTextAlignment(.leading)
         }
+        .pressable()
     }
 
     /// بطاقة ملاحظة ثانوية: خلفية سطح ثانوي، وشارة أيقونة مصبوغة على الحافة

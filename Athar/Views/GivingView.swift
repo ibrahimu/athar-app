@@ -52,12 +52,7 @@ struct GivingView: View {
             AtharCard(padding: 16, tint: gold) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center, spacing: 14) {
-                        Image("EhsanLogo")
-                            .renderingMode(store.unifyIcons ? .template : .original)
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundStyle(Theme.accent)
-                            .frame(height: 54)
+                        EhsanLogoMark(height: 54)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(loc("المنصة الوطنية للعمل الخيري"))
@@ -154,21 +149,29 @@ struct GivingView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(loc("يفتح موقع المنصة"))
-                    if i < Giving.platforms.count - 1 { SettingsDivider() }
+                    SettingsDivider()
                 }
-            }
-            NavigationLink { ZakatView() } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "plus.forwardslash.minus").font(.system(size: 12, weight: .semibold))
-                    Text(loc("احسب زكاتك أولًا في حاسبة الزكاة"))
-                    Image(systemName: "chevron.forward").font(.system(size: 10, weight: .bold))
+                // حاسبة الزكاة آخرُ صفوف البطاقة بنسقها نفسه — كانت رابطًا سائبًا بين قسمين.
+                NavigationLink { ZakatView() } label: {
+                    HStack(spacing: 13) {
+                        IconChip(icon: "plus.forwardslash.minus", tint: Theme.accent, size: .sm)
+                        Text(loc("احسب زكاتك أولًا في حاسبة الزكاة"))
+                            .font(Theme.display(16, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.inkFaint)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
+                    .contentShape(Rectangle())
                 }
-                .font(Theme.display(13, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 6)
-                .tapTarget()
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 
@@ -267,12 +270,7 @@ struct GivingPickCard: View {
                         .background(Capsule().fill(gold.opacity(0.14)))
                     Spacer(minLength: 8)
                     // شعار إحسان بألوانه، وفي وضع الأيقونات الموحّد قالبًا بلون واحد.
-                    Image("EhsanLogo")
-                        .renderingMode(store.unifyIcons ? .template : .original)
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(Theme.accent)
-                        .frame(height: detailed ? 30 : 34)
+                    EhsanLogoMark(height: detailed ? 30 : 34)
                         .accessibilityLabel(loc("منصة إحسان"))
                 }
 
@@ -337,5 +335,33 @@ struct GivingPickCard: View {
                 .padding(.top, 2)
             }
         }
+    }
+}
+
+// MARK: - شعار إحسان
+
+/// شعار إحسان بألوانه، وفي وضع الأيقونات الموحّد قالبًا بلون واحد. ألوانه الأصلية
+/// فيروزيّةٌ داكنة تذوب في بطاقة الوضع الداكن، فتُوضع هناك على رقاقةٍ فاتحة صغيرة.
+private struct EhsanLogoMark: View {
+    var height: CGFloat
+    @EnvironmentObject private var store: AtharStore
+    @Environment(\.colorScheme) private var scheme
+
+    private var onChip: Bool { scheme == .dark && !store.unifyIcons }
+
+    var body: some View {
+        Image("EhsanLogo")
+            .renderingMode(store.unifyIcons ? .template : .original)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(Theme.accent)
+            .frame(height: onChip ? height - 10 : height)
+            .padding(onChip ? 5 : 0)
+            .background {
+                if onChip {
+                    RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                        .fill(Color.white.opacity(0.92))
+                }
+            }
     }
 }

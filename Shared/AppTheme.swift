@@ -4,18 +4,20 @@ import SwiftUI
 /// ويتبع الوضع الفاتح والداكن من نفسه. البيانات في جدول واحد (Palette)
 /// حتى تبقى الأدوار متّسقة ويسهل زيادة الألوان.
 enum AppTheme: String, CaseIterable, Identifiable, Codable {
+    // ترتيب الحالات للعرض وحده (شبكتا الترحيب والمظهر تقرآن allCases): طيفٌ متّصل
+    // تتجاور فيه الألوان المتقاربة. المحفوظ قيمٌ نصّية، فالترتيب لا يمسّ اختيار أحد.
     case green      // الأصل — أخضر مصحفي
-    case sand       // رملي دافئ
-    case sea        // أزرق بحري
-    case rose       // وردي هادئ
-    case violet     // بنفسجي
-    case charcoal   // فحمي محايد
-    case olive      // زيتوني
-    case indigo     // نيلي
-    case plum       // برقوقي
-    case amber      // عسلي
     case mint       // نعناعي
+    case olive      // زيتوني
+    case sand       // رملي دافئ
+    case amber      // عسلي
+    case rose       // وردي هادئ
+    case plum       // برقوقي
+    case violet     // بنفسجي
+    case indigo     // نيلي
+    case sea        // أزرق بحري
     case slate      // إردوازي
+    case charcoal   // فحمي محايد
 
     var id: String { rawValue }
 
