@@ -2,7 +2,8 @@ import SwiftUI
 import WidgetKit
 
 /// الصلاة والمواقيت: كل ما يخصّ المواقيت في صفحة واحدة — الموقع وطريقة الحساب
-/// وضبط الدقائق أولًا، ثم تنبيهات الأذان وما حولها — بدل تبعثرها في جذر الإعدادات.
+/// وضبط الدقائق أولًا، ثم تنبيهات الأذان وما حولها، والسفر آخرًا لأنه عارض —
+/// فلا يفصل بين المواقيت وتنبيهاتها.
 struct PrayerSettingsView: View {
     @EnvironmentObject private var store: AtharStore
     @State private var showCityPicker = false
@@ -12,8 +13,8 @@ struct PrayerSettingsView: View {
         ScrollView {
             VStack(spacing: 30) {
                 times
-                travel
                 alerts
+                travel
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 8)
@@ -136,28 +137,6 @@ struct PrayerSettingsView: View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("تنبيهات الصلاة"), tint: Theme.accent(for: "gold"))
             SettingsCard {
-                // «تخصيص كل صلاة» لا يُجدوِل شيئًا والمفتاح العام مطفأ (scheduleAthan
-                // يرتدّ عند أوّله)، فكان يَعِد بما لا يقع. فموضعه حيث موضع أخواته:
-                // تحت المفتاح، لا فوقه.
-                // النشاط الحيّ: عدّ الصلاة القادمة على شاشة القفل والجزيرة في النصف ساعة
-                // الأخيرة قبل الأذان. إيقافه يُنهي ما هو قائم فورًا؛ وتشغيله يطلبه إن كان الأذان قريبًا.
-                // مطفأ افتراضيًا: النشاط الحيّ لا يُسكته وضعُ التركيز، فمن وضع «عدم الإزعاج»
-                // كان يرى «حان الوقت» على الجزيرة رغمًا عنه. فلا يُوضع فيهما شيء حتى يُطلب.
-                SettingsRow(icon: "timer", tint: Theme.accent(for: "sea"),
-                            title: loc("النشاط الحيّ"),
-                            subtitle: loc("عدّ تنازلي للصلاة القادمة على شاشة القفل والجزيرة التفاعلية قبل الأذان بنصف ساعة. متوقف حتى تشغّله")) {
-                    Toggle("", isOn: Binding(
-                        get: { store.liveActivityEnabled },
-                        set: { enabled in
-                            store.liveActivityEnabled = enabled
-                            if enabled { LiveActivityManager.sync(store: store) } else { LiveActivityManager.endAll() }
-                        }
-                    ))
-                    .labelsHidden()
-                    .accessibilityLabel(loc("النشاط الحيّ"))
-                }
-
-                SettingsDivider()
                 SettingsRow(icon: "bell.and.waves.left.and.right.fill", tint: Theme.accent,
                             title: loc("rowAthan"),
                             subtitle: loc("subAthan")) {
@@ -183,35 +162,6 @@ struct PrayerSettingsView: View {
                 // صوت الأذان والتنبيه القبلي والإقامة لا معنى لها والتنبيه موقوف،
                 // فتظهر تحت المفتاح حين يُفعَّل — كما كانت في جذر الإعدادات.
                 if store.athanAlerts {
-                    SettingsDivider()
-                    // من وضع «عدم الإزعاج» فله فيه غرض — يسجّل شاشته، أو يجلس مع أهله.
-                    // فلا يُملى عليه ما يستحقّ أن يقطع صمته: الأذان يصله فيه ما لم يمنعه،
-                    // وإن منعه نزل إلى المستوى العادي فينتظره في مركز الإشعارات.
-                    SettingsRow(icon: "moon.zzz.fill", tint: Theme.accent(for: "night"),
-                                title: loc("يصلك في وضع التركيز"),
-                                subtitle: store.athanBreaksFocus
-                                    ? loc("يصلك الأذان حتى لو كان جهازك على «عدم الإزعاج»")
-                                    : loc("لا يقاطعك الأذان في وضع التركيز، وتجده في مركز الإشعارات")) {
-                        Toggle("", isOn: Binding(
-                            get: { store.athanBreaksFocus },
-                            set: { on in
-                                store.athanBreaksFocus = on
-                                Task { await Reminders.rescheduleAthan(store: store) }
-                            }))
-                        .labelsHidden()
-                        .accessibilityLabel(loc("يصلك في وضع التركيز"))
-                    }
-
-                    SettingsDivider()
-                    NavigationLink { PrayerAlertsView() } label: {
-                        SettingsRow(icon: "slider.horizontal.below.rectangle", tint: Theme.accent(for: "dusk"),
-                                    title: loc("تخصيص كل صلاة"),
-                                    subtitle: store.hasCustomPrayerPrefs ? loc("مخصَّصة — اضغط للمراجعة") : loc("صوت أو صمت أو تنبيه مسبق لكل صلاة")) {
-                            chevron
-                        }
-                    }
-                    .buttonStyle(.plain)
-
                     SettingsDivider()
                     // شاشة مخصّصة لا SettingsChoiceList: فيها استماع لكل صوت،
                     // والاختيار لا يُغلقها حتى يقارن المستخدم بين الأصوات.
@@ -249,6 +199,56 @@ struct PrayerSettingsView: View {
                                 store.iqamahMinutes = choice.rawValue
                                 Task { await Reminders.rescheduleAthan(store: store) }
                             }))
+                    SettingsDivider()
+                    // «تخصيص كل صلاة» لا يُجدوِل شيئًا والمفتاح العام مطفأ (scheduleAthan
+                    // يرتدّ عند أوّله)، فكان يَعِد بما لا يقع. فموضعه حيث موضع أخواته:
+                    // تحت المفتاح، لا فوقه.
+                    NavigationLink { PrayerAlertsView() } label: {
+                        SettingsRow(icon: "slider.horizontal.below.rectangle", tint: Theme.accent(for: "dusk"),
+                                    title: loc("تخصيص كل صلاة"),
+                                    subtitle: store.hasCustomPrayerPrefs ? loc("مخصَّصة — اضغط للمراجعة") : loc("صوت أو صمت أو تنبيه مسبق لكل صلاة")) {
+                            chevron
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    SettingsDivider()
+                    // من وضع «عدم الإزعاج» فله فيه غرض — يسجّل شاشته، أو يجلس مع أهله.
+                    // فلا يُملى عليه ما يستحقّ أن يقطع صمته: الأذان يصله فيه ما لم يمنعه،
+                    // وإن منعه نزل إلى المستوى العادي فينتظره في مركز الإشعارات.
+                    SettingsRow(icon: "moon.zzz.fill", tint: Theme.accent(for: "night"),
+                                title: loc("يصلك في وضع التركيز"),
+                                subtitle: store.athanBreaksFocus
+                                    ? loc("يصلك الأذان حتى لو كان جهازك على «عدم الإزعاج»")
+                                    : loc("لا يقاطعك الأذان في وضع التركيز، وتجده في مركز الإشعارات")) {
+                        Toggle("", isOn: Binding(
+                            get: { store.athanBreaksFocus },
+                            set: { on in
+                                store.athanBreaksFocus = on
+                                Task { await Reminders.rescheduleAthan(store: store) }
+                            }))
+                        .labelsHidden()
+                        .accessibilityLabel(loc("يصلك في وضع التركيز"))
+                    }
+                }
+
+                SettingsDivider()
+                // النشاط الحيّ: عدّ الصلاة القادمة على شاشة القفل والجزيرة في النصف ساعة
+                // الأخيرة قبل الأذان. إيقافه يُنهي ما هو قائم فورًا؛ وتشغيله يطلبه إن كان الأذان قريبًا.
+                // مطفأ افتراضيًا: النشاط الحيّ لا يُسكته وضعُ التركيز، فمن وضع «عدم الإزعاج»
+                // كان يرى «حان الوقت» على الجزيرة رغمًا عنه. فلا يُوضع فيهما شيء حتى يُطلب.
+                SettingsRow(icon: "timer", tint: Theme.accent(for: "sea"),
+                            title: loc("النشاط الحيّ"),
+                            subtitle: loc("عدّ تنازلي للصلاة القادمة على شاشة القفل والجزيرة التفاعلية قبل الأذان بنصف ساعة. متوقف حتى تشغّله")) {
+                    Toggle("", isOn: Binding(
+                        get: { store.liveActivityEnabled },
+                        set: { enabled in
+                            store.liveActivityEnabled = enabled
+                            if enabled { LiveActivityManager.sync(store: store) } else { LiveActivityManager.endAll() }
+                        }
+                    ))
+                    .labelsHidden()
+                    .accessibilityLabel(loc("النشاط الحيّ"))
                 }
 
                 // الجاهزية تُعرض ولو كان الأذان موقوفًا: الأذكار والورد والختمة تمرّ

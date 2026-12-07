@@ -30,16 +30,6 @@ struct SourcesView: View {
                     )
 
                     block(
-                        icon: "text.book.closed.fill",
-                        title: loc("الأذكار"),
-                        body: loc("الأذكار من القرآن الكريم والسنة النبوية الصحيحة، وكل ذكر مقترن بتخريجه من مصادره: البخاري، ومسلم، وأبي داود، والترمذي، والنسائي، وابن ماجه، وأحمد."),
-                        linkTitle: nil, url: nil,
-                        note: loc("نصوص الوحي وأحاديث الكتب الستة تراث عام."),
-                        accent: Theme.accent(for: "sea"),
-                        index: 1
-                    )
-
-                    block(
                         icon: "character.book.closed.fill",
                         title: loc("التفسير"),
                         body: loc("تفسير **السعدي** (تيسير الكريم الرحمن في تفسير كلام المنّان) وتفسير **الجلالين** للمحلّي والسيوطي، وكلاهما تراث عام. النص من بيانات quran.com المفتوحة (مشروع tafsir_api) منقولًا كما هو."),
@@ -51,6 +41,27 @@ struct SourcesView: View {
                     )
 
                     block(
+                        icon: "waveform",
+                        title: loc("التلاوة الصوتية"),
+                        body: loc("التلاوات من موقع **MP3Quran.net**، متاحة للعموم بلا مقابل ولا اشتراك، وكلها برواية حفص عن عاصم مرتّلة."),
+                        linkTitle: "mp3quran.net",
+                        url: "https://mp3quran.net",
+                        note: loc("لا يتصل التطبيق بالإنترنت إلا عند ضغط «تشغيل» أو «تنزيل». وما نزّلته يعمل بدون إنترنت."),
+                        accent: Theme.accent(for: "dusk"),
+                        index: 3
+                    )
+
+                    block(
+                        icon: "text.book.closed.fill",
+                        title: loc("الأذكار"),
+                        body: loc("الأذكار من القرآن الكريم والسنة النبوية الصحيحة، وكل ذكر مقترن بتخريجه من مصادره: البخاري، ومسلم، وأبي داود، والترمذي، والنسائي، وابن ماجه، وأحمد."),
+                        linkTitle: nil, url: nil,
+                        note: loc("نصوص الوحي وأحاديث الكتب الستة تراث عام."),
+                        accent: Theme.accent(for: "sea"),
+                        index: 4
+                    )
+
+                    block(
                         icon: "text.quote",
                         title: loc("الحديث"),
                         body: loc("**رياض الصالحين** و**الأربعون النووية** للإمام النووي رحمه الله، والنص من موقع sunnah.com. والعزو (متفق عليه، رواه مسلم…) من كلام النووي نفسه، ولا يُنقل في التطبيق تصحيحُ أحدٍ ولا تضعيفه."),
@@ -58,7 +69,7 @@ struct SourcesView: View {
                         url: "https://sunnah.com",
                         note: loc("حديث اليوم يُختار مما عزاه المؤلف إلى الصحيحين أو أحدهما."),
                         accent: Theme.accent(for: "dusk"),
-                        index: 3
+                        index: 5
                     )
 
                     block(
@@ -69,7 +80,7 @@ struct SourcesView: View {
                         url: "https://shamela.ws/book/10090",
                         note: loc("كل اسم مقرون بدليله من الكتاب أو السنّة."),
                         accent: Theme.accent(for: "gold"),
-                        index: 4
+                        index: 6
                     )
 
                     block(
@@ -80,18 +91,7 @@ struct SourcesView: View {
                         url: "https://binbaz.org.sa",
                         note: loc("الأحكام إرشاد عام، وما اختلفت فيه الأحوال فاسأل أهل العلم في بلدك."),
                         accent: Theme.accent(for: "sea"),
-                        index: 5
-                    )
-
-                    block(
-                        icon: "textformat",
-                        title: loc("الخط"),
-                        body: loc("خط **Noto Naskh Arabic** من مشروع Noto، مرخّص برخصة الخطوط المفتوحة SIL Open Font License 1.1 التي تتيح التضمين في التطبيقات. وخط **ثمانية** — © شركة ثمانية للنشر والتوزيع، مضمَّن بترخيصها للتطبيقات."),
-                        linkTitle: "notofonts.github.io",
-                        url: "https://notofonts.github.io",
-                        note: nil,
-                        accent: Theme.accent(for: "calm"),
-                        index: 6
+                        index: 7
                     )
 
                     block(
@@ -101,17 +101,6 @@ struct SourcesView: View {
                         linkTitle: nil, url: nil,
                         note: loc("الأوقات تقريبية وقد تختلف دقائق عن تقويم مسجد حيّك."),
                         accent: Theme.accent(for: "green"),
-                        index: 7
-                    )
-
-                    block(
-                        icon: "waveform",
-                        title: loc("التلاوة الصوتية"),
-                        body: loc("التلاوات من موقع **MP3Quran.net**، متاحة للعموم بلا مقابل ولا اشتراك، وكلها برواية حفص عن عاصم مرتّلة."),
-                        linkTitle: "mp3quran.net",
-                        url: "https://mp3quran.net",
-                        note: loc("لا يتصل التطبيق بالإنترنت إلا عند ضغط «تشغيل» أو «تنزيل». وما نزّلته يعمل بدون إنترنت."),
-                        accent: Theme.accent(for: "dusk"),
                         index: 8
                     )
 
@@ -127,6 +116,17 @@ struct SourcesView: View {
                     )
 
                     block(
+                        icon: "textformat",
+                        title: loc("الخط"),
+                        body: loc("خط **Noto Naskh Arabic** من مشروع Noto، مرخّص برخصة الخطوط المفتوحة SIL Open Font License 1.1 التي تتيح التضمين في التطبيقات. وخط **ثمانية** — © شركة ثمانية للنشر والتوزيع، مضمَّن بترخيصها للتطبيقات."),
+                        linkTitle: "notofonts.github.io",
+                        url: "https://notofonts.github.io",
+                        note: nil,
+                        accent: Theme.accent(for: "calm"),
+                        index: 10
+                    )
+
+                    block(
                         icon: "heart.circle.fill",
                         title: loc("الشعارات"),
                         body: loc("شعار **إحسان** — منصة إحسان الوطنية للعمل الخيري، يُستخدم للتعريف بالمنصة فقط."),
@@ -134,10 +134,10 @@ struct SourcesView: View {
                         url: "https://ehsan.sa",
                         note: nil,
                         accent: Theme.accent(for: "maghrib"),
-                        index: 10
+                        index: 11
                     )
 
-                    closing.appearStagger(11)
+                    closing.appearStagger(12)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)

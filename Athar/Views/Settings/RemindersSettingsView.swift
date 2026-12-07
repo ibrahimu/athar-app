@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// التذكيرات كلها في صفحة واحدة: اليومية (الأذكار والحديث والورد وقيام الليل والاستغفار)
-/// ثم السنن (الجمعة والصيام والأيام البيض) — فيعرف المستخدم أين يبحث عن أي تذكير.
+/// التذكيرات كلها في صفحة واحدة: اليومية (الأذكار والحديث والورد وقيام الليل والاستغفار
+/// وورد الختمة) ثم الجمعة والصيام والعطاء، وجاهزية التنبيهات آخرًا — فيعرف المستخدم
+/// أين يبحث عن أي تذكير، وأين يسأل إن لم يصله.
 struct RemindersSettingsView: View {
     @EnvironmentObject private var store: AtharStore
     @State private var rescheduleTask: Task<Void, Never>?
@@ -42,11 +43,26 @@ struct RemindersSettingsView: View {
         )
     }
 
+    /// الربط نفسه الذي في شاشة الختمة: يُحفظ الوقت ويُعاد جدولة تذكيرها.
+    private var khatmahTimeBinding: Binding<Date> {
+        Binding(
+            get: { Calendar.current.date(bySettingHour: store.khatmahReminderMinutes / 60,
+                                         minute: store.khatmahReminderMinutes % 60,
+                                         second: 0, of: Date()) ?? Date() },
+            set: {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                store.khatmahReminderMinutes = (c.hour ?? 20) * 60 + (c.minute ?? 30)
+                Task { await Reminders.rescheduleKhatmah(store: store) }
+            }
+        )
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 30) {
                 daily
                 sunan
+                health
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 8)
@@ -213,6 +229,9 @@ struct RemindersSettingsView: View {
                                 Task { await Reminders.rescheduleIstighfar(store: store) }
                             }))
                 }
+
+                SettingsDivider()
+                khatmahRows
             }
         }
         .animation(Motion.smooth, value: store.remindersEnabled)
@@ -220,13 +239,58 @@ struct RemindersSettingsView: View {
         .animation(Motion.smooth, value: store.hadithReminder)
         .animation(Motion.smooth, value: store.wirdEnabled)
         .animation(Motion.smooth, value: store.istighfarAlerts)
+        .animation(Motion.smooth, value: store.khatmahReminder)
+    }
+
+    /// تذكير ورد الختمة كما في شاشة الختمة (المفتاح والوقت والجدولة نفسها). بلا ختمةٍ
+    /// قائمة لا يُجدوَل شيء، فيُعرض الصفّ خافتًا يدلّ على طريقه بدل مفتاحٍ لا يفعل.
+    @ViewBuilder
+    private var khatmahRows: some View {
+        if store.khatmahReminderApplies {
+            SettingsRow(icon: "bell.fill", tint: Theme.accent(for: "dusk"), title: loc("تذكير ورد الختمة")) {
+                Toggle("", isOn: Binding(
+                    get: { store.khatmahReminder },
+                    set: { on in
+                        store.khatmahReminder = on
+                        Task {
+                            if on, await !Reminders.requestAuthorization() {
+                                store.khatmahReminder = false
+                                permissionDenied = true
+                                return
+                            }
+                            await Reminders.rescheduleKhatmah(store: store)
+                        }
+                    }
+                ))
+                .labelsHidden()
+                .accessibilityLabel(loc("تذكير ورد الختمة"))
+            }
+
+            if store.khatmahReminder {
+                SettingsDivider()
+                SettingsRow(icon: "clock.fill", tint: Theme.accent(for: "dawn"), title: loc("وقت التذكير")) {
+                    DatePicker("", selection: khatmahTimeBinding, displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                        .accessibilityLabel(loc("وقت تذكير الختمة"))
+                }
+            }
+        } else {
+            SettingsRow(icon: "bell.fill", tint: Theme.accent(for: "dusk"),
+                        title: loc("تذكير ورد الختمة"), subtitle: loc("ابدأ ختمة لتفعيله")) {
+                Toggle("", isOn: .constant(false))
+                    .labelsHidden()
+                    .disabled(true)
+                    .accessibilityLabel(loc("تذكير ورد الختمة"))
+            }
+            .opacity(0.6)
+        }
     }
 
     // MARK: السنن
 
     private var sunan: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("السنن"), tint: Theme.accent(for: "dusk"))
+            SettingsGroupTitle(text: loc("الجمعة والصيام والعطاء"), tint: Theme.accent(for: "dusk"))
             SettingsCard {
                 SettingsRow(icon: "sparkles", tint: Theme.accent(for: "gold"), title: loc("rowJumuah"),
                             subtitle: loc("subJumuah")) {
@@ -262,6 +326,25 @@ struct RemindersSettingsView: View {
                             }
                         }))
             }
+        }
+    }
+
+    // MARK: الجاهزية
+
+    /// التنبيهات كلها تمرّ من طريقٍ واحد، فمن لم يصله تذكير الأذكار يسأل هنا كما يسأل
+    /// صاحب الأذان في صفحة الصلاة — الصفّ نفسه، آخرَ الصفحة.
+    private var health: some View {
+        SettingsCard {
+            NavigationLink { NotificationHealthView() } label: {
+                SettingsRow(icon: "checkmark.seal.fill", tint: Theme.accent(for: "sea"),
+                            title: loc("جاهزية التنبيهات"),
+                            subtitle: loc("الإذن والصوت وعدد التنبيهات المجدولة")) {
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.inkFaint)
+                }
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -333,4 +416,13 @@ private enum IstighfarInterval: Int, CaseIterable, SettingsChoice {
     static func from(hours: Int) -> IstighfarInterval {
         allCases.min { abs($0.rawValue - hours) < abs($1.rawValue - hours) } ?? .h3
     }
+}
+
+extension AtharStore {
+    /// تذكير الختمة لا يُجدوَل إلا لختمةٍ قائمة لم تتمّ (شرط `scheduleKhatmah` نفسه)،
+    /// فبه يُعرض مفتاحه في صفحة التذكيرات.
+    var khatmahReminderApplies: Bool { khatmahActive && khatmahPagesDone < Quran.pageCount }
+
+    /// مفعّلٌ فعلًا: مفتاحه مرفوع وله ختمةٌ يذكّر بها — وبه يُعدّ في جذر الإعدادات.
+    var khatmahReminderLive: Bool { khatmahReminder && khatmahReminderApplies }
 }

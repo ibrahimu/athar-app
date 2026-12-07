@@ -61,7 +61,16 @@ struct ReadingSettingsView: View {
                 }
 
                 SettingsDivider()
-                // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة.
+                SettingsPickerRow(
+                    icon: "doc.plaintext.fill", tint: Theme.accent(for: "dawn"),
+                    title: loc("pageTheme"), options: ReadingTheme.allCases,
+                    selection: Binding(
+                        get: { store.readingTheme },
+                        set: { store.readingTheme = $0 }))
+
+                SettingsDivider()
+                // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة —
+                // فيأتي بعد لون الصفحة الذي يتجاوزه، لا قبله.
                 SettingsRow(icon: "moon.fill", tint: Theme.accent(for: "night"),
                             title: loc("ليلي تلقائيًّا"),
                             subtitle: loc("بين العشاء والفجر حسب مواقيتك")) {
@@ -69,14 +78,6 @@ struct ReadingSettingsView: View {
                         .labelsHidden()
                         .accessibilityLabel(loc("ليلي تلقائيًّا"))
                 }
-
-                SettingsDivider()
-                SettingsPickerRow(
-                    icon: "doc.plaintext.fill", tint: Theme.accent(for: "dawn"),
-                    title: loc("pageTheme"), options: ReadingTheme.allCases,
-                    selection: Binding(
-                        get: { store.readingTheme },
-                        set: { store.readingTheme = $0 }))
 
                 SettingsDivider()
                 // وضع الحفظ: يخفي بعض الكلمات فيُسمّع القارئ نفسه، والنقر على الآية يكشفها.

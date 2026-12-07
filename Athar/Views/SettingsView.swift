@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// جذر الإعدادات: سبع مجموعات قصيرة يُتوقَّع مكان كل شيء فيها — المظهر والخط في
-/// الجذر لأنها الأكثر لمسًا، وما سواها صفٌّ واحد يفتح صفحته (الصلاة، التذكيرات،
-/// المصحف، البيانات) بدل عشرات الصفوف المبعثرة في شاشة واحدة.
+/// جذر الإعدادات: «التفضيلات» أولًا — بطاقةٌ واحدة بأبواب صفحاتها الأربع (الصلاة،
+/// التذكيرات، المصحف، البيانات)، فالموقع والأذان أكثر ما يُفتح له هذا الباب — ثم
+/// المظهر والخط في الجذر لأنهما الأكثر لمسًا، ثم التطبيق، فالعطاء، فعن أثر.
 struct SettingsView: View {
     /// حين تُعرض داخل مكدّس تنقّل قائم، لا نغلّفها بمكدّس آخر.
     var embedded = false
@@ -18,14 +18,12 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: 30) {
                 if !AppConfig.arabicOnly { languageRow.appearStagger(0) }
-                appearance.appearStagger(1)
-                prayer.appearStagger(2)
-                reminders.appearStagger(3)
-                reading.appearStagger(4)
-                data.appearStagger(5)
-                app.appearStagger(6)
-                about.appearStagger(7)
-                blessing.appearStagger(8)
+                preferences.appearStagger(1)
+                appearance.appearStagger(2)
+                app.appearStagger(3)
+                giving.appearStagger(4)
+                about.appearStagger(5)
+                blessing.appearStagger(6)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 6)
@@ -114,10 +112,11 @@ struct SettingsView: View {
                 fontChips
 
                 SettingsDivider()
-                fontScale
-
-                SettingsDivider()
                 lighting
+
+                // الحجم آخرًا: لا يمسّ الواجهة ولا المصحف، بل نصّ الأذكار والحديث وحده.
+                SettingsDivider()
+                fontScale
             }
         }
     }
@@ -157,14 +156,18 @@ struct SettingsView: View {
         } label: {
             VStack(spacing: 3) {
                 // العيّنة بالخط نفسه لا بخط الواجهة الحالي.
+                // ولكل خطٍّ ارتفاعُ سطره، فيُثبَّت إطار العيّنة والرقاقة حتى تستوي الثلاث.
                 Text("أثر")
                     .font(font.font(size: Theme.scaled(19), weight: .medium))
                     .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                    .frame(height: Theme.scaled(32))
                 Text(font.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
                     .foregroundStyle(on ? Theme.onAccent.opacity(0.85) : Theme.inkSoft)
+                    .lineLimit(1)
+                    .frame(height: Theme.scaled(16))
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: Theme.scaled(64))
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
@@ -198,7 +201,7 @@ struct SettingsView: View {
                     in: 0.85...1.6, step: 0.05
                 )
                 .tint(Theme.accent)
-                .accessibilityLabel(loc("حجم الخط"))
+                .accessibilityLabel(loc("rowFont"))
                 .accessibilityValue(String(format: "%.0f٪", store.fontScale * 100))
                 Text("أ").font(.system(size: 21)).foregroundStyle(Theme.inkFaint)
             }
@@ -270,16 +273,48 @@ struct SettingsView: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    // MARK: الصلاة والمواقيت
+    // MARK: التفضيلات
 
-    private var prayer: some View {
+    /// أبواب الصفحات الأربع في بطاقة واحدة: عنوان كل صفٍّ هو عنوان الصفحة التي يفتحها،
+    /// فلا يقرأ المستخدم اسمًا هنا ويجد غيره هناك.
+    private var preferences: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("الصلاة والمواقيت"), tint: Theme.accent(for: "night"))
+            SettingsGroupTitle(text: loc("التفضيلات"), tint: Theme.accent(for: "night"))
             SettingsCard {
                 NavigationLink { PrayerSettingsView() } label: {
                     SettingsRow(icon: "moon.stars.fill", tint: Theme.accent(for: "night"),
-                                title: loc("المواقيت والتنبيهات"),
+                                title: loc("الصلاة والمواقيت"),
                                 subtitle: "\(store.placeName) · \(store.calculationMethod.shortTitle)") {
+                        chevron
+                    }
+                }
+                .buttonStyle(.plain)
+
+                SettingsDivider()
+                NavigationLink { RemindersSettingsView() } label: {
+                    SettingsRow(icon: "bell.badge.fill", tint: Theme.accent(for: "gold"),
+                                title: loc("التذكيرات"),
+                                subtitle: remindersSubtitle) {
+                        chevron
+                    }
+                }
+                .buttonStyle(.plain)
+
+                SettingsDivider()
+                NavigationLink { ReadingSettingsView() } label: {
+                    SettingsRow(icon: "book.closed.fill", tint: Theme.accent(for: "green"),
+                                title: loc("المصحف والقراءة"),
+                                subtitle: "\(store.readingMode.title) · \(store.readingTheme.title)") {
+                        chevron
+                    }
+                }
+                .buttonStyle(.plain)
+
+                SettingsDivider()
+                NavigationLink { DataSettingsView() } label: {
+                    SettingsRow(icon: "externaldrive.fill.badge.icloud", tint: Theme.accent(for: "sea"),
+                                title: loc("بياناتك"),
+                                subtitle: store.cloudSyncEnabled ? loc("مزامنة iCloud مفعّلة") : loc("المزامنة والنسخ والإحصاءات")) {
                         chevron
                     }
                 }
@@ -288,13 +323,12 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: التذكيرات
-
-    /// عدد التذكيرات المفعّلة — تنبيه الأذان ليس منها؛ مكانه مجموعة الصلاة.
+    /// عدد التذكيرات المفعّلة — تنبيه الأذان ليس منها؛ مكانه صفحة الصلاة. وتذكير
+    /// الختمة يُعدّ ما دامت ختمةٌ قائمة لم تتمّ، فبلاها لا يُجدوَل ولو بقي مفتاحه مرفوعًا.
     private var activeReminders: Int {
         [store.remindersEnabled, store.hadithReminder, store.wirdEnabled, store.qiyamAlert,
          store.istighfarAlerts, store.jumuahAlert, store.fastingAlert, store.whiteDaysAlert,
-         store.givingReminder != .off]
+         store.givingReminder != .off, store.khatmahReminderLive]
             .filter { $0 }.count
     }
 
@@ -307,64 +341,19 @@ struct SettingsView: View {
         }
     }
 
-    private var reminders: some View {
-        VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("التذكيرات"), tint: Theme.accent(for: "gold"))
-            SettingsCard {
-                NavigationLink { RemindersSettingsView() } label: {
-                    SettingsRow(icon: "bell.badge.fill", tint: Theme.accent(for: "gold"),
-                                title: loc("الأذكار والحديث والورد والسنن"),
-                                subtitle: remindersSubtitle) {
-                        chevron
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    // MARK: المصحف والقراءة
-
-    private var reading: some View {
-        VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("المصحف والقراءة"), tint: Theme.accent(for: "green"))
-            SettingsCard {
-                NavigationLink { ReadingSettingsView() } label: {
-                    SettingsRow(icon: "book.closed.fill", tint: Theme.accent(for: "green"),
-                                title: loc("وضع القراءة والصوت"),
-                                subtitle: "\(store.readingMode.title) · \(store.readingTheme.title)") {
-                        chevron
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    // MARK: بياناتك
-
-    private var data: some View {
-        VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("بياناتك"), tint: Theme.accent(for: "sea"))
-            SettingsCard {
-                NavigationLink { DataSettingsView() } label: {
-                    SettingsRow(icon: "externaldrive.fill.badge.icloud", tint: Theme.accent(for: "sea"),
-                                title: loc("المزامنة والنسخ والإحصاء"),
-                                subtitle: store.cloudSyncEnabled ? loc("مزامنة iCloud مفعّلة") : loc("التصدير والاستيراد، وإحصاءاتك وتصفيرها")) {
-                        chevron
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
     // MARK: التطبيق
 
     private var app: some View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("التطبيق"), tint: Theme.accent(for: "dusk"))
             SettingsCard {
+                SettingsPickerRow(
+                    icon: "hand.point.up.left.fill", tint: Theme.accent(for: "calm"),
+                    title: loc("منطقة العدّ"), options: CountTapArea.allCases,
+                    selection: Binding(
+                        get: { store.countTapArea },
+                        set: { store.countTapArea = $0 }))
+                SettingsDivider()
                 SettingsRow(icon: "hand.tap.fill", tint: Theme.accent(for: "gold"), title: loc("rowHaptics")) {
                     Toggle("", isOn: Binding(
                         get: { store.hapticsEnabled },
@@ -373,13 +362,6 @@ struct SettingsView: View {
                     .labelsHidden()
                     .accessibilityLabel(loc("rowHaptics"))
                 }
-                SettingsDivider()
-                SettingsPickerRow(
-                    icon: "hand.point.up.left.fill", tint: Theme.accent(for: "calm"),
-                    title: loc("منطقة العدّ"), options: CountTapArea.allCases,
-                    selection: Binding(
-                        get: { store.countTapArea },
-                        set: { store.countTapArea = $0 }))
                 SettingsDivider()
                 // الساعة هنا مع ما يضبط التطبيق نفسه، لا صفًّا يتيمًا بين المجموعات.
                 NavigationLink { WatchSetupView() } label: {
@@ -394,10 +376,21 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: العطاء
+
+    /// العطاء بطاقةٌ وحدها لا صفٌّ في «عن أثر»: هناك يُقرأ «تبرّع للتطبيق»، والحقّ
+    /// أنه بابٌ إلى منصات رسمية لا يمرّ منه شيءٌ بأثر.
+    private var giving: some View {
+        SettingsCard {
+            NavigationLink { GivingView() } label: { sadaqahRow }
+                .buttonStyle(.plain)
+        }
+    }
+
     // MARK: عن أثر
 
-    /// ما يُسأل عنه مرةً لا ما يُضبط: المصادر والخصوصية والدعم، ثم باب الخير
-    /// (العطاء والمشاركة)، والإصدار آخرًا كما يُتوقَّع.
+    /// ما يُسأل عنه مرةً لا ما يُضبط: المصادر، ثم المشاركة، فالدعم والخصوصية،
+    /// والإصدار آخرًا كما يُتوقَّع.
     private var about: some View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("عن أثر"), tint: Theme.accent(for: "green"))
@@ -411,15 +404,6 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 SettingsDivider()
-                linkRow("hand.raised.fill", Theme.accent(for: "calm"), loc("rowPrivacy"),
-                        "https://ibrahimu.github.io/athar-app/privacy.html")
-                SettingsDivider()
-                linkRow("lifepreserver.fill", Theme.accent(for: "sea"), loc("rowSupport"),
-                        "https://ibrahimu.github.io/athar-app/support.html")
-                SettingsDivider()
-                NavigationLink { GivingView() } label: { sadaqahRow }
-                    .buttonStyle(.plain)
-                SettingsDivider()
                 ShareLink(item: Self.appStoreURL,
                           message: Text(loc("تطبيق أثر — أذكار وأوقات الصلاة ومسبحة. مجاني بدون إعلانات، ويعمل بدون إنترنت."))) {
                     // يفتح ورقة المشاركة لا شاشة، والرقاقة تحمل رمز المشاركة أصلًا؛ فلا سهم.
@@ -427,6 +411,12 @@ struct SettingsView: View {
                                 title: loc("rowShare"), subtitle: loc("مَن دلَّ على خيرٍ فله مثل أجر فاعله"))
                 }
                 .buttonStyle(.plain)
+                SettingsDivider()
+                linkRow("lifepreserver.fill", Theme.accent(for: "sea"), loc("rowSupport"),
+                        "https://ibrahimu.github.io/athar-app/support.html")
+                SettingsDivider()
+                linkRow("hand.raised.fill", Theme.accent(for: "calm"), loc("rowPrivacy"),
+                        "https://ibrahimu.github.io/athar-app/privacy.html")
                 SettingsDivider()
                 // الإصدار وحاله: من فتح «عن التطبيق» يسأل عن نسخته، فيُقال له معها
                 // أهي الأحدث أم في المتجر ما بعدها — وبابُ التحديث معها لا في شاشة أخرى.
@@ -468,10 +458,10 @@ struct SettingsView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(loc("rowSadaqah"))
+                Text(loc("العطاء"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
-                Text(loc("منصة إحسان والمنصات الرسمية للتبرع"))
+                Text(loc("تبرّع عبر منصات رسمية — لا يمرّ بأثر"))
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)

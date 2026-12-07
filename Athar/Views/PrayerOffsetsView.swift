@@ -58,7 +58,7 @@ struct PrayerOffsetsView: View {
         } message: {
             Text(loc("ستُحذف الدقائق التي ضبطتها لكل الصلوات، ولا يمكن التراجع."))
         }
-        .navigationTitle(loc("ضبط المواقيت"))
+        .navigationTitle(loc("ضبط المواقيت بالدقائق"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
     }

@@ -162,7 +162,7 @@ struct DataSettingsView: View {
         .padding(.bottom, 14)
     }
 
-    // MARK: أثري
+    // MARK: إحصاءاتك
 
     private var stats: some View {
         VStack(spacing: 8) {
