@@ -8,7 +8,7 @@ struct WhatsNewView: View {
     var onClose: () -> Void = {}
 
     /// يُرفع مع كل إصدار يستحق العرض.
-    static let version = "1.7"
+    static let version = "2.0"
 
     struct Item: Identifiable {
         let id: String
@@ -23,16 +23,20 @@ struct WhatsNewView: View {
     /// وهذا شرطٌ يُحرَس لا يُتذكَّر — الرقم الهنديّ هنا يخالف ما يقرؤه المستخدم في
     /// الإشعار نفسه وفي كل عدّادٍ في التطبيق.
     static let items: [Item] = [
-        .init(id: "travel", icon: "airplane", accent: "sea", title: "وضع السفر",
-              detail: "ركعتان في الرباعية، ويمكنك جمع الظهر مع العصر والمغرب مع العشاء — فيصلك أذان واحد للصلاتين بدل اثنين. تشغّله بيدك، ويعرض عليك حين تتغيّر منطقتك الزمنية.", tab: .prayer),
-        .init(id: "fridayColor", icon: "sparkles", accent: "gold", title: "لون خاص ليوم الجمعة",
-              detail: "اختر لونًا يلبسه أثر يوم الجمعة وحده، ويرجع لونك بعده — ومعه الودجات والساعة.", tab: .settings),
-        .init(id: "fridayWidget", icon: "calendar.badge.clock", accent: "gold", title: "ودجت الجمعة",
-              detail: "سنن الجمعة وحصيلتها وساعة الإجابة، وكم بقي على الجمعة سائر الأسبوع. وتذكيراتها صارت ثلاثة في مواضعها من النهار.", tab: .friday),
-        .init(id: "wide", icon: "rectangle.split.2x1.fill", accent: "green", title: "الشاشات العريضة",
-              detail: "على الآيباد: شاشة اليوم والصلاة وفهرسا السور والأذكار في عمودين بدل عمود واحد يترك نصف الشاشة فارغًا.", tab: .home),
-        .init(id: "updates", icon: "arrow.down.circle.fill", accent: "dusk", title: "لا تبقى على نسخة قديمة",
-              detail: "يسألك أثر عن التحديث في الخلفية أيضًا، فيبلغك أن فيه جديدًا ولو لم تفتحه.", tab: nil),
+        .init(id: "madinah", icon: "book.pages.fill", accent: "green", title: "مصحف المدينة صفحة بصفحة",
+              detail: "اقرأ كما في المصحف المطبوع: 604 صفحات بخط مجمع الملك فهد، وكل صفحة بأسطرها الخمسة عشر.", tab: .mushaf),
+        .init(id: "comfort", icon: "textformat.size.larger", accent: "calm", title: "القراءة المريحة",
+              detail: "خط كبير يتحرّك وحده بالسرعة التي تختارها، بلا لمس ولا تقليب. مناسبة لكبار السن ولمن يتعبه الخط الصغير.", tab: .mushaf),
+        .init(id: "studio", icon: "photo.on.rectangle.angled", accent: "gold", title: "استوديو الآيات",
+              detail: "ضع آية بخط المصحف على صورتك أو على خلفية جاهزة، صورة ثابتة أو مقطعًا تظهر فيه الآية كلمة كلمة، وشاركها.", tab: .phrases),
+        .init(id: "giving", icon: "heart.fill", accent: "maghrib", title: "العطاء",
+              detail: "باب خير يختاره لك أثر كل يوم عبر منصة إحسان، ومعه المنصات الرسمية الأخرى للتبرع. أثر لا يجمع التبرعات، يوصلك إلى المنصة فقط.", tab: .giving),
+        .init(id: "athan", icon: "bell.badge.fill", accent: "dusk", title: "أذان لا ينقطع",
+              detail: "أصلحنا سبب اختفاء الأذان عند بعض المستخدمين، وصار وقت الصلاة يبقى ظاهرًا مدة أطول بعد الأذان. وإن طال غيابك عن أثر نبّهك قبل أن تتوقف التنبيهات.", tab: .prayer),
+        .init(id: "city", icon: "location.fill", accent: "sea", title: "يعرف أنك انتقلت",
+              detail: "إذا وصلت مدينة أخرى رحّب بك أثر وعرض عليك مواقيتها، وأسماء المدن صارت بالعربية.", tab: .prayer),
+        .init(id: "more", icon: "sparkles", accent: "noon", title: "وأشياء أخرى",
+              detail: "سورة الكهف تُحتسب لك من ليلة الجمعة، والتنقل بين الأدعية بالسحب، وحذف عدة سور محمّلة مرة واحدة، وتخريج الحديث بين قوسين.", tab: nil),
     ]
 
     var onOpen: ((AppTab) -> Void)? = nil
@@ -47,7 +51,7 @@ struct WhatsNewView: View {
                         Text(loc("جديد أثر %1$@", Self.version))
                             .font(Theme.display(24, weight: .bold))
                             .foregroundStyle(Theme.ink)
-                        Text(loc("وضع السفر، ولون الجمعة، وودجتها — والشاشات العريضة في عمودين."))
+                        Text(loc("مصحف المدينة، والقراءة المريحة، واستوديو الآيات، والعطاء."))
                             .font(Theme.display(13))
                             .foregroundStyle(Theme.inkSoft)
                             .multilineTextAlignment(.center)
