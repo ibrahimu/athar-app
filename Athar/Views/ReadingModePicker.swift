@@ -10,8 +10,13 @@ struct ReadingModePicker: View {
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(ReadingMode.allCases) { tile($0) }
+        VStack(spacing: 10) {
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(ReadingMode.pageModes) { tile($0) }
+            }
+            // «القراءة المريحة» ليست صفحةً خامسة بل طريقةٌ أخرى في القراءة، فلها
+            // سطرٌ كامل تحت الشبكة يسع شرحَها.
+            tile(.comfort)
         }
     }
 

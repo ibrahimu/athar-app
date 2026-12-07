@@ -73,6 +73,8 @@ extension AtharStore {
         static let highlights    = "athar.mushaf.highlights"
         // التدبّرات مفاتيحها في NoteArchive (أرشيف نسخٍ لا معجمًا)، فلا تُكرَّر هنا.
         static let readingMode   = "athar.mushaf.readingMode"
+        static let comfortSpeed  = "athar.mushaf.comfortSpeed"
+        static let comfortScale  = "athar.mushaf.comfortScale"
         static let madinahOffered = "athar.mushaf.madinahOffered"
         static let spread        = "athar.mushaf.spread"
         static let khatmahDays   = "athar.khatmah.totalDays"
@@ -117,6 +119,28 @@ extension AtharStore {
             return v == 0 ? 1.0 : max(0.7, min(2.2, v))
         }
         set { defaults.set(max(0.7, min(2.2, newValue)), forKey: MKey.fontScale); objectWillChange.send() }
+    }
+
+    /// «القراءة المريحة»: درجة سرعة التمرير، من ١ (الأبطأ) إلى `ComfortPace.levels`.
+    var comfortSpeed: Int {
+        get {
+            let v = defaults.integer(forKey: MKey.comfortSpeed)
+            return v == 0 ? ComfortPace.defaultLevel : max(1, min(ComfortPace.levels, v))
+        }
+        set { defaults.set(max(1, min(ComfortPace.levels, newValue)), forKey: MKey.comfortSpeed); objectWillChange.send() }
+    }
+
+    /// «القراءة المريحة»: مكبِّر خطّها — مستقلٌّ عن مكبِّر المصحف، فمن يكبّر هنا
+    /// لا يجد صفحته المعتادة قد تغيّرت حين يعود إليها.
+    var comfortScale: Double {
+        get {
+            let v = defaults.double(forKey: MKey.comfortScale)
+            return v == 0 ? ComfortPace.defaultScale : max(ComfortPace.minScale, min(ComfortPace.maxScale, v))
+        }
+        set {
+            defaults.set(max(ComfortPace.minScale, min(ComfortPace.maxScale, newValue)), forKey: MKey.comfortScale)
+            objectWillChange.send()
+        }
     }
 
     // MARK: العلامات
@@ -528,8 +552,12 @@ enum ReadingMode: String, CaseIterable, Identifiable {
     case page    // نص متصل كصفحة المصحف المطبوع
     case framed  // الصفحة نفسها داخل إطار مزخرف كالمصحف المطبوع
     case ayah    // كل آية في سطرها، أوضح للقراءة والتدبّر
+    case comfort // «القراءة المريحة»: خطّ كبير يصعد وحده من أسفل الشاشة — لكبار السنّ ومن يُتعبه التقليب
 
     var id: String { rawValue }
+
+    /// أوضاع الصفحة الأربعة في شبكة الاختيار؛ «المريحة» بلاطةٌ وحدها تحتها.
+    static let pageModes: [ReadingMode] = [.madinah, .page, .framed, .ayah]
 
     var title: String {
         switch self {
@@ -537,6 +565,7 @@ enum ReadingMode: String, CaseIterable, Identifiable {
         case .page:   return loc("modePage")
         case .framed: return loc("modeFramed")
         case .ayah:   return loc("modeAyah")
+        case .comfort: return loc("القراءة المريحة")
         }
     }
 
@@ -547,6 +576,7 @@ enum ReadingMode: String, CaseIterable, Identifiable {
         case .page:    return loc("نص متصل بخط أكبر")
         case .framed:  return loc("النص داخل إطار")
         case .ayah:    return loc("كل آية في سطر")
+        case .comfort: return loc("خط كبير يتحرك تلقائيًا، مناسب لكبار السن")
         }
     }
 
@@ -556,7 +586,27 @@ enum ReadingMode: String, CaseIterable, Identifiable {
         case .page:   return "book.pages.fill"
         case .framed: return "rectangle.portrait.inset.filled"
         case .ayah:   return "list.bullet"
+        case .comfort: return "textformat.size.larger"
         }
+    }
+}
+
+/// سرعاتُ «القراءة المريحة» ومقاساتُ خطّها.
+enum ComfortPace {
+    static let levels = 7
+    static let defaultLevel = 3
+    static let defaultScale = 1.7
+    static let minScale = 1.2
+    static let maxScale = 2.8
+
+    /// نقاطٌ في الثانية عند المقياس الافتراضي. الدرجةُ الثالثة سطرٌ في نحو ثلاث
+    /// ثوانٍ — قراءةُ متمهّل — والأولى لمن يتهجّى، والسابعةُ لمن يراجع محفوظه.
+    private static let base: [Double] = [9, 14, 20, 27, 35, 45, 58]
+
+    /// السرعة تكبر مع الخطّ: السطرُ الأكبر أطولُ قامةً وأقلُّ كلمات، فلو ثبتت
+    /// النقاطُ لأبطأت القراءةُ كلّما كُبّر الخطّ.
+    static func pointsPerSecond(level: Int, scale: Double) -> Double {
+        base[max(1, min(levels, level)) - 1] * (scale / defaultScale)
     }
 }
 

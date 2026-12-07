@@ -371,7 +371,7 @@ struct MushafAyahText: View {
     @EnvironmentObject private var store: AtharStore
 
     var body: some View {
-        if store.readingMode == .madinah, MadinahMushaf.isAvailable,
+        if store.readingMode == .madinah || store.readingMode == .comfort, MadinahMushaf.isAvailable,
            let text = MadinahMushaf.book?.text(surah: ref.surah, ayah: ref.ayah, withMarker: true) {
             // خطّ المجمع أصغر جِرمًا من النسخ عند الحجم نفسه وأطول ساقًا، فيُكبَّر قليلًا ويُضمّ سطره.
             Text(text)

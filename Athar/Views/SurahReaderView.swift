@@ -77,6 +77,9 @@ struct SurahReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var audio = Recitation.shared
     @StateObject private var ayahAudio = AyahAudio.shared
+    /// محرّك «القراءة المريحة» — يعيش مع القارئ ويقف بخروجه.
+    @StateObject private var comfort = ComfortScroller()
+    private var isComfort: Bool { store.readingMode == .comfort }
     @State private var showControls = false
     /// هل القارئ معروضٌ فعلًا؟ (لا يكفي بقاؤه حيًّا في تبويب غير مختار)
     @State private var isShown = false
@@ -174,7 +177,9 @@ struct SurahReaderView: View {
             palette.paper.ignoresSafeArea()
                 .animation(Motion.smooth, value: store.readingTheme)
 
-            if store.readingMode != .ayah {
+            if isComfort {
+                comfortBody
+            } else if store.readingMode != .ayah {
                 MushafPager(
                     startPage: Quran.page(of: currentRef ?? scrollTo ?? AyahRef(surah: surahId, ayah: 1)),
                     palette: palette,
@@ -253,7 +258,11 @@ struct SurahReaderView: View {
                 // سطحٌ واحد يطفو أثناء التلاوة: كانت الكبسولة تحت المشغّل بفجوة ٦ نقاط
                 // يظهر فيها نصّ الآية مقطوعًا ويلتفّ حولها. الجزء والصفحة يبقيان في
                 // وضع «صفحة» برقم الصفحة، وفي المشغّل الكامل.
-                if audio.surah == nil && !ayahAudio.isActive { positionBar }
+                // «القراءة المريحة»: شريطُها يبقى مع تلاوة السورة (يسمع ويقرأ)، ويغيب
+                // مع تلاوة الآية بالآية لأنّ الصوتَ هناك هو الذي يقود الموضع.
+                if isComfort, !ayahAudio.isActive { ComfortBar(scroller: comfort, palette: palette) }
+                // وشريطُ الموضع يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
+                if audio.surah == nil && !ayahAudio.isActive && !(isComfort && comfort.isRunning) { positionBar }
             }
             // يُقاس الشريط كما رُسم فعلًا ويصعد ارتفاعه ليُحجز أسفل الصفحة — بالنمط
             // نفسه الذي تقيس به الصفحةُ ارتفاعَها للملاءمة (PageHeightKey).
@@ -465,6 +474,108 @@ struct SurahReaderView: View {
                     withAnimation(Motion.smooth) { proxy.scrollTo(ref.ayah, anchor: .center) }
                 }
             }
+        }
+    }
+
+    // MARK: القراءة المريحة
+
+    /// الآياتُ بخطٍّ كبير في قائمةٍ واحدة تتحرّك وحدها. كلُّ ما في «آية آية» هنا:
+    /// الموضعُ يُحفظ والختمةُ تتقدّم والنقرُ يفتح خيارات الآية — إلا أنّ النقرةَ
+    /// والحركةُ جارية تُوقفها أوّلًا، فمن وضع إصبعه أراد أن يقف لا أن تُفتح عليه ورقة.
+    private var comfortBody: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    Color.clear.frame(height: 1).id("comfort-top")
+                    header
+                    if let surah, surah.hasBasmalah, surah.id != 1 {
+                        Text(MadinahMushaf.book?.basmala ?? Quran.basmalah)
+                            .font(MadinahMushaf.isAvailable
+                                  ? .custom(MadinahTypesetter.fontName, fixedSize: 24 * store.comfortScale)
+                                  : Theme.dhikrFont(fixed: 21 * store.comfortScale))
+                            .foregroundStyle(palette.accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 18)
+                    }
+
+                    ComfortAyahList(surahId: activeSurahId, palette: palette,
+                                    scale: store.comfortScale,
+                                    bookmarks: Set(store.bookmarks),
+                                    highlights: store.highlights,
+                                    noted: noted,
+                                    playing: ayahAudio.current,
+                                    selected: selected,
+                                    isDark: effectiveTheme == .night,
+                                    onTapAyah: { ref in
+                                        if comfort.isRunning { comfort.pause() } else { selected = ref }
+                                    },
+                                    onVisible: {
+                                        store.lastRead = $0
+                                        if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
+                                        if $0 == AyahRef(surah: 18, ayah: 110), Calendar.current.component(.weekday, from: Date()) == 6 { store.noteKahfRead() }
+                                        countPage(Quran.page(of: $0))
+                                        currentRef = $0
+                                    })
+
+                    endOfSurah
+                }
+                .padding(.horizontal, 14)
+                // فسحةٌ بقدر الشريطين وزيادة: آخرُ آيةٍ تصعد فوق الأزرار ولا تقف تحتها.
+                .padding(.bottom, 230 + bottomReserve)
+                .readableWidth(860)
+                .background(ScrollViewGrabber { comfort.scrollView = $0 })
+            }
+            .scrollIndicators(.hidden)
+            .onAppear {
+                comfort.pointsPerSecond = comfortPace
+                comfort.onReachedEnd = { nextSurahInComfort(proxy) }
+                if let t = currentRef ?? scrollTo, t.ayah > 1 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        proxy.scrollTo(t.ayah, anchor: .top)
+                    }
+                }
+            }
+            .onDisappear { comfort.pause() }
+            .onChange(of: store.comfortSpeed) { _, _ in comfort.pointsPerSecond = comfortPace }
+            .onChange(of: store.comfortScale) { _, _ in comfort.pointsPerSecond = comfortPace }
+            // ورقةٌ فُتحت أو التطبيقُ غادر الواجهة: لا تمضي الآياتُ وحدها خلف ستار.
+            .onChange(of: selected) { _, ref in if ref != nil { comfort.pause() } }
+            .onChange(of: showControls) { _, open in if open { comfort.pause() } }
+            .onChange(of: showGoToPage) { _, open in if open { comfort.pause() } }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { comfort.pause() } }
+            // تلاوةُ الآية بالآية تقود الموضعَ بنفسها: الحركةُ الآليّة تقف، والقائمةُ
+            // تتبع الآيةَ المتلوّة فتبقى أمام العين.
+            .onChange(of: ayahAudio.isActive) { _, active in if active { comfort.pause() } }
+            .onChange(of: ayahAudio.current) { _, ref in
+                guard let ref, ref.surah == activeSurahId else { return }
+                withAnimation(Motion.smooth) { proxy.scrollTo(ref.ayah, anchor: .center) }
+            }
+            .onChange(of: jumpPage) { _, page in
+                guard let page else { return }
+                let ref = Quran.firstAyah(ofPage: page)
+                currentRef = ref
+                jumpPage = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    proxy.scrollTo(ref.ayah, anchor: .top)
+                }
+            }
+        }
+    }
+
+    private var comfortPace: CGFloat {
+        CGFloat(ComfortPace.pointsPerSecond(level: store.comfortSpeed, scale: store.comfortScale))
+    }
+
+    /// بلغت الحركةُ آخرَ السورة: التاليةُ تُفتح تحت القائمة نفسها وتمضي القراءة،
+    /// كما يمضي القارئ في المصحف بلا أن يقوم إلى زرّ. وعند «الناس» تقف.
+    private func nextSurahInComfort(_ proxy: ScrollViewProxy) {
+        guard activeSurahId < 114 else { comfort.pause(); return }
+        let next = AyahRef(surah: activeSurahId + 1, ayah: 1)
+        currentRef = next
+        store.lastRead = next
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            proxy.scrollTo("comfort-top", anchor: .top)
+            comfort.resetEnd()
         }
     }
 
@@ -1270,7 +1381,9 @@ struct ReaderControls: View {
             ScrollView {
                 VStack(spacing: 22) {
                     // مصحف المدينة بمقاس صفحته كما طُبع: لا مكبِّر له، فالسطر لا يُعاد كسره.
-                    if store.readingMode == .madinah {
+                    if store.readingMode == .comfort {
+                        comfortFont
+                    } else if store.readingMode == .madinah {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "textformat.size").font(.system(size: 15)).foregroundStyle(Theme.accent)
                             Text(loc("مصحف المدينة يُعرض بحجم صفحته كما في المصحف المطبوع. لتكبير الخط اختر «صفحة» أو «آية آية»."))
@@ -1315,7 +1428,7 @@ struct ReaderControls: View {
                         // الشاشة العريضة تحمل أكثر من صفحة: صفحتين متقابلتين كالمصحف
                         // حين يُفتح، أو صفحةً والتفسير إلى جانبها. وفي «آية آية» تمريرٌ
                         // متصل لا صفحات، فلا موضع للخيار.
-                        if wide, store.readingMode != .ayah {
+                        if wide, store.readingMode != .ayah, store.readingMode != .comfort {
                             Picker("", selection: spreadChoice) {
                                 ForEach(MushafSpread.allCases) { Text($0.title).tag($0) }
                             }
@@ -1344,7 +1457,7 @@ struct ReaderControls: View {
 
                     // الإخفاء لا يُطبَّق إلا في وضعَي الصفحة والمؤطَّرة (AyahListPage لا تعرفه)،
                     // فكان الخيار يُعرض في وضع الآيات ويَعِد «المخفيّ يظهر بالنقر» ولا يُخفى شيء.
-                    if store.readingMode != .ayah {
+                    if store.readingMode != .ayah, store.readingMode != .comfort {
                     // وضع الحفظ: يخفي بعض الكلمات فيُسمّع القارئ نفسه، والنقر على الآية يكشفها.
                     VStack(alignment: .leading, spacing: 10) {
                         Text(loc("وضع الحفظ")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
@@ -1414,6 +1527,48 @@ struct ReaderControls: View {
 
     private func bump(_ d: Double) {
         store.mushafFontScale = max(0.7, min(2.2, store.mushafFontScale + d))
+        Haptics.tap(enabled: store.hapticsEnabled)
+    }
+
+    /// مكبِّر «القراءة المريحة»: مقياسُها وحدها، ومعاينتُه بخطّها.
+    private var comfortFont: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text(loc("readerFont")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(String(format: "%.0f٪", store.comfortScale * 100))
+                    .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
+            }
+            HStack(spacing: 12) {
+                Button { bumpComfort(-0.1) } label: { stepper("textformat.size.smaller") }
+                    .accessibilityLabel(loc("تصغير الخط"))
+                Slider(value: Binding(get: { store.comfortScale }, set: { store.comfortScale = $0 }),
+                       in: ComfortPace.minScale...ComfortPace.maxScale, step: 0.05)
+                    .tint(Theme.accent)
+                    .accessibilityLabel(loc("readerFont"))
+                Button { bumpComfort(0.1) } label: { stepper("textformat.size.larger") }
+                    .accessibilityLabel(loc("تكبير الخط"))
+            }
+            Text(MadinahMushaf.book?.basmala ?? loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
+                .font(MadinahMushaf.isAvailable
+                      ? .custom(MadinahTypesetter.fontName, fixedSize: 20 * store.comfortScale)
+                      : Theme.dhikrFont(fixed: 18 * store.comfortScale))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
+                .animation(Motion.snappy, value: store.comfortScale)
+            Text(loc("الآيات تتحرك تلقائيًا من أسفل الشاشة إلى أعلاها. المس النص لإيقافها، واسحب بإصبعك للرجوع أو التقدّم."))
+                .font(Theme.display(12, weight: .regular)).foregroundStyle(Theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func bumpComfort(_ d: Double) {
+        store.comfortScale = store.comfortScale + d
         Haptics.tap(enabled: store.hapticsEnabled)
     }
 
