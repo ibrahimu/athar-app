@@ -77,6 +77,8 @@ final class AtharStore: ObservableObject {
     init(defaults: UserDefaults? = nil) {
         self.defaults = defaults ?? UserDefaults(suiteName: AtharStore.appGroup) ?? .standard
         registerDefaults()
+        // قبل أول قراءةٍ لرقم اليوم: الفرق يُثبَّت من مخزن هذا المتجر نفسه.
+        Self.settleDayNumberBias(in: self.defaults)
         // قبل أول رسم: وإلا رُسمت الشاشات بالطابع الافتراضي ولم تُعد.
         // عبر `effectiveTheme` لا عن المفتاح مباشرةً: من لبس لباس الجمعة يجده
         // من أوّل رسمٍ يومَها، لا بعد أن تُرسم الشاشة بطابعه الأصل ثم تُعاد.
@@ -145,7 +147,7 @@ final class AtharStore: ObservableObject {
     /// Category ids completed today.
     var completedToday: Set<String> {
         get {
-            guard defaults.string(forKey: Key.completedDayStamp) == Self.dayStamp() else { return [] }
+            guard Self.isDayStamp(defaults.string(forKey: Key.completedDayStamp), for: Date()) else { return [] }
             return Set(defaults.stringArray(forKey: Key.completedToday) ?? [])
         }
         set {
@@ -165,12 +167,16 @@ final class AtharStore: ObservableObject {
 
     /// Records activity for today and rolls the streak forward (or resets it).
     func touchStreak() {
-        let today = Self.dayStamp()
+        let now = Date()
+        let today = Self.dayStamp(for: now)
         let last = defaults.string(forKey: Key.lastActiveDay)
-        guard last != today else { return }
+        guard !Self.isDayStamp(last, for: now) else {
+            // ختمٌ بالصيغة القديمة ليومنا: يُعاد كتابته بالثابتة ولا تُمسّ السلسلة.
+            if last != today { defaults.set(today, forKey: Key.lastActiveDay) }
+            return
+        }
 
-        let yesterday = Self.dayStamp(for: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date())
-        let newStreak = (last == yesterday) ? defaults.integer(forKey: Key.streak) + 1 : 1
+        let newStreak = Self.isDayStamp(last, for: Self.dayBefore(now)) ? defaults.integer(forKey: Key.streak) + 1 : 1
 
         defaults.set(newStreak, forKey: Key.streak)
         defaults.set(today, forKey: Key.lastActiveDay)
@@ -183,9 +189,8 @@ final class AtharStore: ObservableObject {
     /// Streak is only "alive" if the user was active today or yesterday.
     var displayStreak: Int {
         guard let last = defaults.string(forKey: Key.lastActiveDay) else { return 0 }
-        let today = Self.dayStamp()
-        let yesterday = Self.dayStamp(for: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date())
-        return (last == today || last == yesterday) ? streak : 0
+        let now = Date()
+        return (Self.isDayStamp(last, for: now) || Self.isDayStamp(last, for: Self.dayBefore(now))) ? streak : 0
     }
 
     // MARK: - Preferences
@@ -363,9 +368,40 @@ final class AtharStore: ObservableObject {
 
     // MARK: - Helpers
 
+    /// ختمُ اليوم بتقويمٍ ميلاديٍّ ثابت لا بتقويم الجهاز: من بدّل تقويم جهازه إلى الهجري
+    /// صار ختمُ يومه «1448-6-18» فلا يطابق المحفوظ «2026-12-8»، فيُمحى ما أتمّه اليوم
+    /// وتُصفَّر سلسلته. والصيغة نفسها على الأجهزة الميلادية، فلا يتغيّر عندها شيء.
     static func dayStamp(for date: Date = Date()) -> String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        dayStamp(for: date, calendar: stampCalendar)
+    }
+
+    /// الختم كما كتبته النسخ السابقة بتقويم الجهاز — للقراءة وحدها.
+    static func legacyDayStamp(for date: Date = Date(), calendar: Calendar = .current) -> String {
+        dayStamp(for: date, calendar: calendar)
+    }
+
+    private static func dayStamp(for date: Date, calendar: Calendar) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
         return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    private static var stampCalendar: Calendar {
+        var g = Calendar(identifier: .gregorian)
+        g.timeZone = .current
+        return g
+    }
+
+    /// أهو ختمُ ذلك اليوم؟ يُقبل الختم القديم بتقويم الجهاز كذلك، فلا يضيع يومُ
+    /// التحديث على من جهازُه بالهجري. ولا يلتبس التقويمان: سنةٌ في الألف والأربعمئة
+    /// لا توافق سنةً في الألفين.
+    static func isDayStamp(_ stored: String?, for date: Date, deviceCalendar: Calendar = .current) -> Bool {
+        guard let stored else { return false }
+        return stored == dayStamp(for: date) || stored == legacyDayStamp(for: date, calendar: deviceCalendar)
+    }
+
+    /// أمسِ ذلك اليوم بالتقويم الثابت نفسه.
+    static func dayBefore(_ date: Date) -> Date {
+        stampCalendar.date(byAdding: .day, value: -1, to: date) ?? date.addingTimeInterval(-86400)
     }
 
     func resetAllProgress() {

@@ -86,9 +86,66 @@ extension AtharStore {
         static let stopMark      = "athar.mushaf.stopMark"
     }
 
-    /// عدد الأيام منذ مرجع ثابت — أساس جدولة المراجعة.
+    /// عدد الأيام منذ مرجع ثابت — أساس جدولة المراجعة وأيام الختمة.
+    ///
+    /// يُعدّ بأيام التقويم لا بقسمة الثواني: منتصفُ الليل المحلي مقسومًا على ٨٦٤٠٠ يتبع
+    /// إشارة الفرق عن غرينتش، فكان يومان يحملان رقمًا واحدًا ويُتخطّى رقمٌ عند تبدّل
+    /// التوقيت في لندن والدار البيضاء، ويقفز «اليوم» يومًا لمن سافر عبر غرينتش.
+    /// والفرق المحفوظ يُبقي ما خُزّن بالصيغة القديمة (بداية الختمة، موعدها، مواعيد
+    /// المراجعة) على معناه: شرقَ غرينتش كان الرقم القديم ينقص واحدًا عن التقويمي.
     static func dayNumber(_ date: Date = Date()) -> Int {
-        Int(Calendar.current.startOfDay(for: date).timeIntervalSince1970 / 86400)
+        calendarDayNumber(date) + dayNumberBias
+    }
+
+    /// اليوم التقويمي المحلي معدودًا من ١٩٧٠: سنةُ اليوم وشهره ويومه كما يراها صاحب
+    /// المنطقة، تُبنى عند منتصف ليل غرينتش ثم تُقسم — فالأيام متتابعة أيًّا كان الفرق.
+    static func calendarDayNumber(_ date: Date, in zone: TimeZone = .current) -> Int {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = zone
+        let c = local.dateComponents([.year, .month, .day], from: date)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? zone
+        guard let day = utc.date(from: DateComponents(year: c.year, month: c.month, day: c.day)) else {
+            return legacyDayNumber(date, in: zone)
+        }
+        return Int((day.timeIntervalSince1970 / 86400).rounded())
+    }
+
+    /// الصيغة التي عدّت بها النسخ السابقة — لا تُستعمل إلا لحساب الفرق مرةً واحدة.
+    static func legacyDayNumber(_ date: Date, in zone: TimeZone = .current) -> Int {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        return Int(cal.startOfDay(for: date).timeIntervalSince1970 / 86400)
+    }
+
+    static let dayNumberBiasKey = "athar.dayNumber.bias"
+    private static let dayNumberLock = NSLock()
+    private static var settledDayNumberBias: Int?
+
+    /// ما يُضاف إلى اليوم التقويمي ليوافق ما خُزّن قبل هذا الإصلاح.
+    static var dayNumberBias: Int {
+        dayNumberLock.lock()
+        let settled = settledDayNumberBias
+        dayNumberLock.unlock()
+        return settled ?? settleDayNumberBias(in: UserDefaults(suiteName: appGroup) ?? .standard)
+    }
+
+    /// يثبّت الفرق: المحفوظُ إن وُجد (ويسافر مع النسخة الاحتياطية فتبقى أرقامها على
+    /// معناها)، وإلا فرقُ الصيغتين الآن — فيقرأ الجهاز اليومَ الرقمَ الذي كان يقرؤه
+    /// قبل التحديث، ثم تتتابع الأيام بعده بلا تكرارٍ ولا قفز.
+    @discardableResult
+    static func settleDayNumberBias(in defaults: UserDefaults, now: Date = Date(), zone: TimeZone = .current) -> Int {
+        let bias: Int
+        if let stored = defaults.object(forKey: dayNumberBiasKey) as? Int {
+            bias = stored
+        } else {
+            bias = legacyDayNumber(now, in: zone) - calendarDayNumber(now, in: zone)
+            defaults.set(bias, forKey: dayNumberBiasKey)
+        }
+        dayNumberLock.lock()
+        settledDayNumberBias = bias
+        dayNumberLock.unlock()
+        return bias
     }
 
     // MARK: القراءة
@@ -491,7 +548,7 @@ extension AtharStore {
 
     var wirdDoneToday: Int {
         get {
-            guard defaults.string(forKey: MKey.wirdDay) == Self.dayStamp() else { return 0 }
+            guard Self.isDayStamp(defaults.string(forKey: MKey.wirdDay), for: Date()) else { return 0 }
             return defaults.integer(forKey: MKey.wirdDone)
         }
         set {

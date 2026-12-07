@@ -43,8 +43,17 @@ struct RootView: View {
         .onChange(of: store.inSettings) { _, inside in
             if !inside, fontKey != store.uiFont { fontKey = store.uiFont }
         }
-        .onChange(of: selection) { _, _ in
+        // تبديل التبويب مغادرةٌ للإعدادات حيثما كانت (جذرَ تبويبها أو مدفوعةً في مكدّس):
+        // يُطبَّق الخط المؤجَّل، والعلم يتبع التبويب الجديد لا ترتيبَ onAppear معه —
+        // لو سبق ظهورُ الإعدادات هذا المعالجَ لأنزل علمًا رُفع للتوّ.
+        .onChange(of: selection) { _, tab in
+            store.inSettings = tab == .settings
             if fontKey != store.uiFont { fontKey = store.uiFont }
+        }
+        // والغطاءان (قسمٌ فتحه «سيري»، ووجهةٌ فتحها رابط أو بحث iOS) ليسا داخل التبويبات،
+        // فلا مستضيف يشهد إغلاقهما غير الجذر: متى خلت الواجهة منهما فقد غودرت الإعدادات.
+        .onChange(of: coveredTab == nil && coveredRoute == nil) { _, clear in
+            if clear { store.inSettings = false }
         }
         // تغيّر المنطقة الزمنية (سفر): تُعاد جدولة التنبيهات وتُحدَّث الودجات فورًا،
         // وإلا بقيت تنبيهات الأذان على توقيت البلد السابق حتى الفتح التالي.

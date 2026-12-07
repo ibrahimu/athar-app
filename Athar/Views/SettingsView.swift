@@ -9,8 +9,6 @@ struct SettingsView: View {
 
     @EnvironmentObject private var store: AtharStore
     @StateObject private var updates = UpdateCheck.shared
-    /// أمعروضةٌ هي نفسها (مدفوعة أو مغطّاة)؟ يميّز خروجها من دفع شاشةٍ فوقها.
-    @Environment(\.isPresented) private var isPresented
 
     var body: some View {
         if embedded { content } else { NavigationStack { content } }
@@ -48,15 +46,12 @@ struct SettingsView: View {
         }
         .navigationTitle(loc("settings"))
         .navigationBarTitleDisplayMode(.inline)
-        // ما دامت معروضةً يُؤجَّل تبديل الخط: تطبيقُه يعيد بناء التبويب فيطويها.
-        // ولا يُرفع العلم في onDisappear وحده: يقع أيضًا حين تدفع شاشةً فرعية فوقها،
-        // فيُطبَّق الخط في منتصف الدفع ويُطوى المكدّس. يُرفع حين تُغلق هي فقط؛
-        // وفي جذر تبويبها لا تُغلق، ويُطبَّق الخط المؤجَّل عند تبديل التبويب.
+        // ما دامت الإعدادات (أو صفحةٌ من صفحاتها) معروضةً يُؤجَّل تبديل الخط: تطبيقُه
+        // يعيد بناء التبويب فيطوي مكدّسه. وهذه الشاشة ترفع العلم ولا تُنزله أبدًا:
+        // لا شيء فيها يميّز إغلاقَها من دفع صفحةٍ فرعية فوقها (onDisappear يقع في
+        // الحالين، وisPresented جُرِّب فطُوي المكدّس عند فتح «المظهر»). يُنزله من
+        // يستضيفها حين يعود هو إلى الواجهة — انظر `settingsHost()`.
         .onAppear { store.inSettings = true }
-        .onChange(of: isPresented) { _, shown in
-            if !shown { store.inSettings = false }
-        }
-        .onDisappear { if embedded, !isPresented { store.inSettings = false } }
     }
 
     /// طبقات ضوئية ناعمة فوق الخلفية: توهّج لوني علوي، بركة ذهبية سفلية،
@@ -519,5 +514,14 @@ struct SettingsView: View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(v) (\(b))"
+    }
+}
+
+extension View {
+    /// شاشةٌ تُفتح منها «الإعدادات» (اليوم، الأقسام): ظهورها من جديد يعني أن المستخدم
+    /// غادر الإعدادات وكلَّ ما دُفع فوقها — فيُنزَل العلم ويُطبَّق الخط المؤجَّل.
+    /// المستضيف أصدق شاهدٍ على المغادرة: لا يظهر ما دام فوقه شيء من صفحات الإعدادات.
+    func settingsHost(_ store: AtharStore) -> some View {
+        onAppear { if store.inSettings { store.inSettings = false } }
     }
 }

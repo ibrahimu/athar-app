@@ -188,6 +188,12 @@ enum Reminders {
                     NotificationDelegate.prayerKey: entry.prayer.rawValue,
                     NotificationDelegate.dateKey: entry.date.timeIntervalSinceReferenceDate,
                 ]
+                // النداء الجامع يحمل أختها: «صلّيتها في وقتها» تسجّل الصلاتين، والمضمومة
+                // لا نداء لها وحدها تُسجَّل منه.
+                if let pair = join.pair(at: entry.prayer) {
+                    let other = pair.first == entry.prayer ? pair.second : pair.first
+                    content.userInfo[NotificationDelegate.pairedPrayerKey] = other.rawValue
+                }
 
                 let request = UNNotificationRequest(
                     identifier: "\(athanPrefix)\(dayOffset).\(entry.prayer.rawValue)",
@@ -268,10 +274,13 @@ enum Reminders {
             let content = UNMutableNotificationContent()
             content.title = loc("حديث اليوم")
             content.subtitle = hadith.citation
-            content.body = truncated(hadith.text, to: 180)
+            // المتن كاملًا: كان يُقصّ عند 180 حرفًا ويُختم بنقاط، فيصل الحديث مبتورًا
+            // وتخريجه فوقه كأنه له كلّه. والنظام يطوي الطويل في الشريط ويبسطه عند فتحه.
+            content.body = hadith.text
             content.sound = .default
 
-            let comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            var comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            comps.calendar = calendar   // كما في pinned: المكوّنات تُطابَق بتقويم استخراجها
             let request = UNNotificationRequest(
                 identifier: "\(hadithPrefix)\(dayOffset)",
                 content: content,
@@ -279,17 +288,6 @@ enum Reminders {
             )
             collect(request)
         }
-    }
-
-    /// يقصّ النص عند آخر كلمة كاملة قبل الحدّ ويختمه بعلامة الحذف — لا يغيّر
-    /// حرفًا مما بقي، فالحديث يصل بلفظه إلى حيث قُطع.
-    private static func truncated(_ text: String, to limit: Int) -> String {
-        guard text.count > limit else { return text }
-        let head = text.prefix(limit)
-        if let cut = head.lastIndex(of: " ") {
-            return String(head[..<cut]) + "…"
-        }
-        return String(head) + "…"
     }
 
     /// تذكير الورد اليومي من القرآن.
@@ -391,7 +389,9 @@ enum Reminders {
 
         // الثلث الأخير محسوب من مغرب المكان وفجره، فيتبع منطقته لا منطقة الجهاز.
         let cal = placeCalendar(store)
-        for day in 0..<7 {
+        // من ليلة أمس: من أعاد الجدولة بعد منتصف الليل فليلتُه القائمة بدأت بمغرب أمس،
+        // وكانت تسقط من الخطة فلا يُوقَظ لثلثها. وما فات ثلثُه يُسقطه شرط الموعد.
+        for day in -1..<7 {
             guard let d = cal.date(byAdding: .day, value: day, to: planningDate),
                   let t = store.prayerTimes(for: d),
                   let next = cal.date(byAdding: .day, value: 1, to: d),
@@ -408,7 +408,7 @@ enum Reminders {
             // الصلاة لهذا المتن، فاستوى ما يُقرأ في الشاشة وما يصل في التنبيه.
             content.body = loc("«ينزل ربنا إلى السماء الدنيا حين يبقى ثلث الليل الآخر فيقول: من يدعوني فأستجيب له» (متفق عليه)")
             content.sound = .default
-            let r = UNNotificationRequest(identifier: "\(qiyamPrefix)\(day)", content: content,
+            let r = UNNotificationRequest(identifier: "\(qiyamPrefix)\(day + 1)", content: content,
                                           trigger: UNCalendarNotificationTrigger(dateMatching: pinned(q.lastThird, cal), repeats: false))
             collect(r)
         }
@@ -483,16 +483,8 @@ enum Reminders {
 
         // الأيام البيض: مساء 12 هجري للأشهر الثلاثة القادمة
         if store.whiteDaysAlert {
-            let hijri = Calendar(identifier: .islamicUmmAlQura)
-            var cursor = planningDate
-            for i in 0..<3 {
-                guard let raw = hijri.nextDate(after: cursor,
-                        matching: DateComponents(day: 12, hour: 20), matchingPolicy: .nextTime)
-                else { break }
-                // بعكس إزاحة المطالع يقع التذكير في اليوم الذي يراه صاحبه ثاني عشرَ لا
-                // في يوم الحساب الفلكيّ: من عدّل تقويمه يومًا فشبكتُه ومناسباتُه وتذكيرُه سواء.
-                let eve = Hijri.unshifted(raw)
-                cursor = eve.addingTimeInterval(86400 * 3)
+            let cal = Calendar.current
+            for (i, eve) in whiteDayEves(after: planningDate).enumerated() {
                 let c = UNMutableNotificationContent()
                 c.title = loc("الأيام البيض")
                 // خبر فضلٍ بكلامنا لا لفظُ حديثٍ بعينه، وحديثُ «صوم ثلاثة أيام من كل شهر»
@@ -500,11 +492,40 @@ enum Reminders {
                 // عبارةٍ تزيد عليه. يبقى الأمر لصاحب البيانات: متنٌ بمعرّفه أو لا عزو.
                 c.body = loc("غدًا 13 من الشهر الهجري — صيام 13 و14 و15 كصيام الدهر.")
                 c.sound = .default
-                let dc = Calendar.current.dateComponents([.year, .month, .day, .hour], from: eve)
+                var dc = cal.dateComponents([.year, .month, .day, .hour], from: eve)
+                dc.calendar = cal   // كما في pinned: المكوّنات تُطابَق بتقويم استخراجها
                 collect(UNNotificationRequest(identifier: "\(whitePrefix)\(i)",
                     content: c, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)))
             }
         }
+    }
+
+    /// أمسياتُ الثاني عشر الهجري القادمة (الثامنة مساءً) كما يراها صاحبُ الإزاحة —
+    /// مواعيد تذكير الأيام البيض.
+    ///
+    /// - البحث في الإطار المُزاح: من كان تقويمه متأخّرًا يومًا فثاني عشرِه هو الثالث عشر
+    ///   الفلكي، وبحثٌ يبدأ من «الآن» بلا إزاحة كان يقفز إلى الشهر القادم في اليوم
+    ///   الذي قبل موعده فيضيع تذكير الشهر.
+    /// - ذو الحجة يُتخطّى ولا يُحسب من العدد: ثالث عشره من أيام التشريق ولا يُصام،
+    ///   كما تستثنيه `Occasions` من الأيام البيض.
+    nonisolated static func whiteDayEves(after now: Date, count: Int = 3) -> [Date] {
+        let hijri = Hijri.calendar
+        var cursor = Hijri.shifted(now)
+        var eves: [Date] = []
+        var attempts = 0
+        while eves.count < count, attempts < count + 3 {
+            attempts += 1
+            guard let raw = hijri.nextDate(after: cursor,
+                    matching: DateComponents(day: 12, hour: 20), matchingPolicy: .nextTime)
+            else { break }
+            cursor = raw.addingTimeInterval(86400 * 3)
+            if hijri.component(.month, from: raw) == 12 { continue }
+            // بعكس إزاحة المطالع يقع التذكير في اليوم الذي يراه صاحبه ثاني عشرَ لا
+            // في يوم الحساب الفلكيّ: من عدّل تقويمه يومًا فشبكتُه ومناسباتُه وتذكيرُه سواء.
+            let eve = Hijri.unshifted(raw)
+            if eve > now { eves.append(eve) }
+        }
+        return eves
     }
 
     /// تذكير العطاء: اختياريّ وصامت (بلا صوت ولا إضاءة شاشة). الجمعةُ تكرارٌ أسبوعيّ

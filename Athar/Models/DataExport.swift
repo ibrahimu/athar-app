@@ -133,6 +133,9 @@ enum DataExport {
         notes.save(defaults)
         settlePlace(preview.values, in: defaults)
         settleSync(in: defaults)
+        // أرقام الأيام في النسخة (بداية الختمة، موعدها، مواعيد المراجعة) تُقرأ بفرقها
+        // الذي سافر معها؛ فإن لم تحمله بقي فرق هذا الجهاز.
+        AtharStore.settleDayNumberBias(in: defaults)
         return preview.values.count
     }
 

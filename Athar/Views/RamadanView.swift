@@ -11,12 +11,9 @@ struct RamadanView: View {
         let p = preferences.color.palette.accent
         return Color(hex: scheme == .dark ? p.dark : p.light)
     }
-    private var start: Date {
-        preferences.start ?? RamadanCalendar.start(now: Date(), zone: store.placeTimeZone, offset: store.hijriOffset)
-    }
-    private var length: Int {
-        preferences.length ?? RamadanCalendar.length(start: start, zone: store.placeTimeZone, offset: store.hijriOffset)
-    }
+    // ضبطُ اليد يخصّ رمضانَ سنتِه وحده — يحكم فيه المتجر، فلا تفترق الشاشة وورقة الضبط.
+    private var start: Date { store.ramadanStart }
+    private var length: Int { store.ramadanLength }
 
     var body: some View {
         ScrollView {
@@ -111,8 +108,10 @@ private struct RamadanCustomizationView: View {
         })
     }
     private var date: Binding<Date> {
-        Binding(get: { store.ramadanPreferences.start ?? RamadanCalendar.start(now: Date(), zone: store.placeTimeZone, offset: store.hijriOffset) },
-                set: { var p = store.ramadanPreferences; p.start = $0; store.ramadanPreferences = p })
+        Binding(get: { store.ramadanStart }, set: { store.setRamadanManual(start: $0) })
+    }
+    private var manualLength: Binding<Int?> {
+        Binding(get: { store.ramadanManual.length }, set: { store.setRamadanManual(length: $0) })
     }
     var body: some View {
         NavigationStack {
@@ -129,7 +128,7 @@ private struct RamadanCustomizationView: View {
             .environment(\.defaultMinListRowHeight, 50)
             .environment(\.editMode, .constant(.active))
             .environment(\.timeZone, store.placeTimeZone)
-            .environment(\.locale, Locale(identifier: "ar_SA"))
+            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
             .navigationTitle("رمضان على طريقتك")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
@@ -157,13 +156,11 @@ private struct RamadanCustomizationView: View {
     private var dateSection: some View {
                 Section {
                     DatePicker("أول أيام رمضان", selection: date, displayedComponents: .date)
-                    Picker("عدد الأيام", selection: binding(\.length)) {
+                    Picker("عدد الأيام", selection: manualLength) {
                         Text("حسب التقويم").tag(Optional<Int>.none)
                         Text("29 يومًا").tag(Optional(29)); Text("30 يومًا").tag(Optional(30))
                     }
-                    Button("العودة إلى التاريخ المحسوب") {
-                        var p = store.ramadanPreferences; p.start = nil; p.length = nil; store.ramadanPreferences = p
-                    }
+                    Button("العودة إلى التاريخ المحسوب") { store.clearRamadanManual() }
                 } header: { Text("بداية الشهر") } footer: {
                     Text("التاريخ المحسوب وفق أم القرى وضبط التاريخ الهجري. عدّله بما يوافق إعلان بلدك؛ أوقات الإمساكية تتبع المدينة وطريقة الحساب في إعدادات الصلاة.")
                 }
@@ -193,7 +190,8 @@ struct FastingQadaView: View {
         Form {
             Section {
                 Label("قضاء الصيام", systemImage: "calendar.badge.clock").font(Theme.display(22, weight: .bold))
-                Text("الأيام المتبقية: \(store.fastingDaysOwed)").font(Theme.display(20))
+                // رقمٌ غربيّ كسائر التطبيق: الاستيفاء في مفتاح الترجمة يصوغه بلغة الجهاز «١٢».
+                Text(verbatim: "الأيام المتبقية: \(store.fastingDaysOwed.counterText)").font(Theme.display(20))
                 Stepper("عدد الأيام المتبقية", value: Binding(get: { store.fastingDaysOwed }, set: { store.fastingDaysOwed = $0; lastValue = nil }), in: 0...10000)
                 Button("سجّل إتمام يوم قضاء") {
                     lastValue = store.fastingDaysOwed; store.fastingDaysOwed -= 1
@@ -246,7 +244,7 @@ struct RamadanTimetableView: View {
                     AtharCard(padding: 16) {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                Text("\(index + 1) رمضان").font(Theme.display(17, weight: .bold))
+                                Text(verbatim: "\((index + 1).counterText) رمضان").font(Theme.display(17, weight: .bold))
                                 Spacer()
                                 Text(gregorian(day)).font(Theme.display(12))
                             }

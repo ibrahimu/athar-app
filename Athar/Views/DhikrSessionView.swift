@@ -467,7 +467,7 @@ struct DhikrSessionView: View {
     /// كي لا يفسد المحفوظ الحسابَ لو تغيّرت البيانات في تحديث.
     private func restoreSession() -> Bool {
         let defaults = store.defaults
-        guard defaults.string(forKey: sessionDayKey) == AtharStore.dayStamp(),
+        guard AtharStore.isDayStamp(defaults.string(forKey: sessionDayKey), for: Date()),
               let saved = defaults.dictionary(forKey: sessionKey) as? [String: Int]
         else { return false }
 

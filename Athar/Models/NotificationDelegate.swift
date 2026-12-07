@@ -17,6 +17,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let prayedAction = "athar.action.prayed"
     static let snoozeAction = "athar.action.snooze"
     static let prayerKey = "athar.prayer"
+    /// الصلاة المضمومة إلى صاحبة النداء في جمع السفر — تُسجَّل معها.
+    static let pairedPrayerKey = "athar.prayer.paired"
     static let dateKey = "athar.at"
     /// بادئة «athar.» تُدخل التأجيل في نطاق التطبيق فيُدار مع بقيّة تنبيهاته.
     static let snoozePrefix = "athar.snooze."
@@ -60,6 +62,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let identifier = response.notification.request.identifier
         let action = response.actionIdentifier
         let prayer = Self.prayer(in: response.notification.request.content.userInfo)
+        let paired = Self.prayer(in: response.notification.request.content.userInfo, key: Self.pairedPrayerKey)
         let moment = Self.moment(in: response.notification.request.content.userInfo)
 
         Task { @MainActor in
@@ -72,8 +75,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             switch action {
             case Self.prayedAction:
                 Self.recordOnTime(prayer: prayer, at: moment)
+                Self.recordOnTime(prayer: paired, at: moment)
             case Self.snoozeAction:
-                await Self.snooze(prayer: prayer, at: moment)
+                await Self.snooze(prayer: prayer, paired: paired, at: moment)
             case UNNotificationDefaultActionIdentifier:
                 // النقر على البطاقة نفسها: وجهةٌ معلّقة يستهلكها الجذر متى رُسم.
                 if let tab = Self.tab(for: identifier) {
@@ -89,8 +93,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - قراءة ما يحمله التنبيه
 
-    private static func prayer(in userInfo: [AnyHashable: Any]) -> Prayer? {
-        guard let raw = userInfo[prayerKey] as? String else { return nil }
+    private static func prayer(in userInfo: [AnyHashable: Any], key: String = prayerKey) -> Prayer? {
+        guard let raw = userInfo[key] as? String else { return nil }
         return Prayer(rawValue: raw)
     }
 
@@ -114,16 +118,25 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// تنبيه واحد بعد عشر دقائق، بمعرّفٍ يحمل اسم الصلاة: تأجيلٌ ثانٍ لنفس الصلاة
     /// يحلّ محلّ الأول فلا يتراكم على المستخدم نداءان.
     @MainActor
-    private static func snooze(prayer: Prayer?, at moment: Date) async {
+    private static func snooze(prayer: Prayer?, paired: Prayer? = nil, at moment: Date) async {
         guard let prayer else { return }
         let content = UNMutableNotificationContent()
-        content.title = loc("تذكير %1$@", prayer.title)
+        // النداء الجامع يُؤجَّل جامعًا: الصلاتان بترتيبهما في العنوان، والمضمومة في حمولته.
+        if let paired {
+            let order = Prayer.allCases
+            let pairedFirst = (order.firstIndex(of: paired) ?? 0) < (order.firstIndex(of: prayer) ?? 0)
+            let (first, second) = pairedFirst ? (paired, prayer) : (prayer, paired)
+            content.title = loc("تذكير %1$@", loc("%1$@ و%2$@", first.title, second.title))
+        } else {
+            content.title = loc("تذكير %1$@", prayer.title)
+        }
         content.body = loc("مرّت 10 دقائق — قم إليها قبل أن يخرج وقتها.")
         content.sound = .default
         content.interruptionLevel = AtharStore.shared.athanBreaksFocus ? .timeSensitive : .active
         content.categoryIdentifier = athanCategory
         content.userInfo = [prayerKey: prayer.rawValue,
                             dateKey: moment.timeIntervalSinceReferenceDate]
+        if let paired { content.userInfo[pairedPrayerKey] = paired.rawValue }
 
         let request = UNNotificationRequest(
             identifier: "\(snoozePrefix)\(prayer.rawValue)",

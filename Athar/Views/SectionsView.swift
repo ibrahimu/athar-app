@@ -60,6 +60,7 @@ struct SectionsView: View {
         .navigationTitle(loc("الأقسام"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .settingsHost(store)
     }
 
     /// الأقسام الغائبة عن الشريط تُدفع هنا؛ أما الحاضرة فيه فيُبدَّل إليها ويُغلق هذا المكدّس،

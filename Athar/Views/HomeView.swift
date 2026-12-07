@@ -53,6 +53,7 @@ struct HomeView: View {
             // طلب الرابط قد يسبق ظهور الشاشة (إقلاع بارد) وقد يأتي وهي قائمة — يُستهلك في الحالين.
             .navigationDestination(isPresented: $openFriday) { FridayView() }
             .onAppear { consumeFridayRequest() }
+            .settingsHost(store)
             .onChange(of: store.pendingFriday) { _, _ in consumeFridayRequest() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -297,8 +298,10 @@ struct HomeView: View {
         let fajr = t?[.fajr], maghrib = t?[.maghrib]
         // بعد المغرب ينقضي فجرُ اليوم فيسقط العدّ كلّه — وتلك ساعاتُ السحور التي
         // يُسأل فيها «كم بقي على الإمساك». فيُقرأ فجرُ الغد كما تفعل «الصلاة القادمة».
+        // وليلةُ العيد لا إمساك بعدها: فجرُ الغد لا يُعدّ إليه إلا والغدُ من رمضان،
+        // وإلا قيل لصاحبه «الإمساك بعد…» صبيحةَ يومٍ يحرم صومه.
         let tomorrowFajr = Calendar.current.date(byAdding: .day, value: 1, to: now)
-            .flatMap { store.prayerTimes(for: $0)?[.fajr] }
+            .flatMap { Occasions.hijriComponents($0).month == 9 ? store.prayerTimes(for: $0)?[.fajr] : nil }
         let target: (label: String, date: Date)? = {
             if let f = fajr, f > now { return (loc("الإمساك"), f) }
             if let m = maghrib, m > now { return (loc("الإفطار"), m) }
@@ -306,7 +309,7 @@ struct HomeView: View {
             return nil
         }()
         // ورقمُ الإمساك المعروض يتبعه: بعد المغرب يُعرض فجرُ الغد لا فجرٌ مضى.
-        let imsak = (maghrib.map { $0 <= now } ?? false) ? (tomorrowFajr ?? fajr) : fajr
+        let imsak = (maghrib.map { $0 <= now } ?? false) ? tomorrowFajr : fajr
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: loc("رمضان كريم"), tint: color)
             NavigationLink { RamadanView() } label: {

@@ -24,16 +24,57 @@ struct RamadanPreferences: Codable {
     var hidden: Set<RamadanSection> = []
     var start: Date?
     var length: Int? // nil follows the selected calendar; an announcement can override it.
+    /// السنة الهجرية التي ضُبطت لها البداية والعدّة باليد. بلا سنةٍ كان ضبطُ رمضانَ مضى
+    /// يحكم كلَّ رمضانَ بعده: إمساكيةُ السنة الماضية بتواريخها تحت «١ رمضان».
+    var hijriYear: Int?
     static let icons = ["moon.stars.fill", "moon.fill", "sparkles", "sun.horizon.fill"]
 }
 
+extension RamadanPreferences {
+    /// ما ضبطه صاحبه بيده لرمضانَ الجاري أو القادم — ولا شيء إن كان الضبط لرمضانَ مضى.
+    ///
+    /// - `year`: سنة رمضان الذي يعرضه التطبيق الآن، و`computedStart` بدايتُه المحسوبة.
+    /// - ضبطٌ من نسخةٍ سابقة لا يحمل سنته يُقبل إن جاور البداية المحسوبة: الإعلان
+    ///   يسبق الحساب أو يتأخر عنه يومًا أو يومين، وما بَعُد فمن رمضانَ مضى.
+    /// - ذيلُ الشهر المضبوط باليد: إعلانٌ تأخّر يومًا يجعل آخرَ صيامه أولَ شوّال
+    ///   الحسابي وقد انتقل الحساب إلى السنة التالية؛ فيبقى ضبطُه حتى ينقضي شهرُه.
+    func manual(year: Int, computedStart: Date, now: Date = Date()) -> (start: Date?, length: Int?) {
+        if let hijriYear {
+            if hijriYear == year { return (start, length) }
+            if hijriYear == year - 1, let start,
+               now < start.addingTimeInterval(Double(length ?? 30) * 86400) { return (start, length) }
+            return (nil, nil)
+        }
+        guard let start, abs(start.timeIntervalSince(computedStart)) <= 3 * 86400 else { return (nil, nil) }
+        return (start, length)
+    }
+
+    /// قبل كل ضبطٍ جديد: ما بقي من سنةٍ مضت يُمحى فلا يُنسب إلى هذه، والقائمُ يُوسَم بسنته.
+    mutating func claim(year: Int, computedStart: Date, now: Date = Date()) {
+        let valid = manual(year: year, computedStart: computedStart, now: now)
+        if valid.start == nil, valid.length == nil {
+            start = nil; length = nil; hijriYear = year
+        } else if hijriYear == nil {
+            hijriYear = year
+        }
+    }
+
+    mutating func clearManual() { start = nil; length = nil; hijriYear = nil }
+}
+
 enum RamadanCalendar {
-    static func start(now: Date, zone: TimeZone, offset: Int) -> Date {
+    /// سنة رمضان الجاري أو القادم: بعد انقضائه يُنتقل إلى رمضان السنة التالية.
+    static func year(now: Date, zone: TimeZone, offset: Int) -> Int {
         var c = Calendar(identifier: .islamicUmmAlQura)
         c.timeZone = zone
         let shifted = c.date(byAdding: .day, value: offset, to: now) ?? now
         let parts = c.dateComponents([.year, .month], from: shifted)
-        let year = (parts.year ?? 1448) + ((parts.month ?? 1) > 9 ? 1 : 0)
+        return (parts.year ?? 1448) + ((parts.month ?? 1) > 9 ? 1 : 0)
+    }
+    static func start(now: Date, zone: TimeZone, offset: Int) -> Date {
+        var c = Calendar(identifier: .islamicUmmAlQura)
+        c.timeZone = zone
+        let year = year(now: now, zone: zone, offset: offset)
         let first = c.date(from: DateComponents(year: year, month: 9, day: 1, hour: 12)) ?? now
         return c.date(byAdding: .day, value: -offset, to: first) ?? first
     }
@@ -61,6 +102,38 @@ extension AtharStore {
             objectWillChange.send()
         }
     }
+    // MARK: بداية رمضان وعدّته كما تُعرضان
+
+    private var ramadanYear: Int { RamadanCalendar.year(now: Date(), zone: placeTimeZone, offset: hijriOffset) }
+    private var ramadanComputedStart: Date { RamadanCalendar.start(now: Date(), zone: placeTimeZone, offset: hijriOffset) }
+
+    /// ضبطُ صاحبه لرمضانَ هذه السنة إن وُجد — مصدرٌ واحد للشاشة ولورقة الضبط.
+    var ramadanManual: (start: Date?, length: Int?) {
+        ramadanPreferences.manual(year: ramadanYear, computedStart: ramadanComputedStart)
+    }
+    var ramadanStart: Date { ramadanManual.start ?? ramadanComputedStart }
+    var ramadanLength: Int {
+        ramadanManual.length ?? RamadanCalendar.length(start: ramadanStart, zone: placeTimeZone, offset: hijriOffset)
+    }
+
+    func setRamadanManual(start: Date) {
+        var p = ramadanPreferences
+        p.claim(year: ramadanYear, computedStart: ramadanComputedStart)
+        p.start = start
+        ramadanPreferences = p
+    }
+    func setRamadanManual(length: Int?) {
+        var p = ramadanPreferences
+        p.claim(year: ramadanYear, computedStart: ramadanComputedStart)
+        p.length = length
+        ramadanPreferences = p
+    }
+    func clearRamadanManual() {
+        var p = ramadanPreferences
+        p.clearManual()
+        ramadanPreferences = p
+    }
+
     var fastingDaysOwed: Int {
         get { max(0, min(10000, defaults.integer(forKey: "athar.ramadan.qada"))) }
         set { defaults.set(max(0, min(10000, newValue)), forKey: "athar.ramadan.qada"); objectWillChange.send() }

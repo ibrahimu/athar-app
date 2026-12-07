@@ -302,6 +302,14 @@ struct SurahReaderView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
+            // العنوان بين خمسة أزرار: اسمٌ طويل كان يُبتر «سورة الإخلا…»، فيصغر قليلًا ولا يُقصّ.
+            ToolbarItem(placement: .principal) {
+                Text(loc("سورة %1$@", visibleSurahName))
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .topBarLeading) {
                 Button { showControls = true } label: {
                     Image(systemName: "textformat.size")
