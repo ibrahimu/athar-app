@@ -151,7 +151,7 @@ private struct AhkamTopicTile: View {
                 Text(topic.summary)
                     .font(Theme.display(10))
                     .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(3, reservesSpace: true)
+                    .lineLimit(4, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

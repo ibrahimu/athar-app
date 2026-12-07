@@ -223,7 +223,11 @@ private struct LiveVideoCard: View {
         guard embed == nil, case .youtubeChannel(let channel) = source.kind else { return }
         gate.engaged = false   // مشغّل جديد لم تُلمَس شاشته بعد
         unavailable = false
-        if let id = await LiveSource.resolveLiveVideoId(channel: channel), let u = LiveSource.embedURL(videoId: id) { embed = u }
+        let id = await LiveSource.resolveLiveVideoId(channel: channel)
+        // من غادر الشاشة قبل أن يعود الجواب أُلغي طلبه فعاد فارغًا: لا يُبنى له مشغّلٌ لا يراه،
+        // ويبقى `embed` فارغًا ليُعاد الاستخراج عند عودته.
+        guard !Task.isCancelled, visible else { return }
+        if let id, let u = LiveSource.embedURL(videoId: id) { embed = u }
         // تعذّر استخراج المعرّف لا يعني أن البثّ منقطع: تضمين القناة يعمل لبعض القنوات،
         // فيُجرَّب أولًا، وإن أبلغ المشغّل بخطأ حلّ البديل العربي محلّه.
         else if let u = source.embedURL { embed = u }

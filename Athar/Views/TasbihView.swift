@@ -76,6 +76,8 @@ struct TasbihView: View {
             .padding(.horizontal, 2)
             .padding(.vertical, 4)
         }
+        // ظلّ الرقاقة المختارة أطول من حشوة الصف؛ بلا القصّ لا يُبتر مستطيلًا خلفها.
+        .scrollClipDisabled()
         .padding(.top, 6)
     }
 

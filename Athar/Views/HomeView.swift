@@ -704,6 +704,8 @@ struct HomeView: View {
             switch card {
             case .friday:  return Calendar.current.component(.weekday, from: now) == 6
             case .ramadan: return store.isRamadanDay(now)
+            // شريط الصلاة لا يُرسم حيث لا تُحسب مواقيت (نهار قطبيّ أو ليله): فيبقى قسمها بين البلاطات.
+            case .prayer:  return (athanNow ?? upcomingPrayer) != nil
             default:       return true
             }
         }

@@ -413,6 +413,9 @@ final class Recitation: NSObject, ObservableObject {
         // بلا مشغّل، أو مشغّل مات بفشل التحميل: أعد التحميل بدل «استئناف» صامت.
         guard player != nil, !failed else { if let s = surah { play(surah: s) }; return }
         AyahAudio.shared.stop()
+        // الاستئناف من السماعة أو مركز التحكم بدءُ صوتٍ كغيره: يُعلَن ليسكت ما يعلو فوقه
+        // (معاينة الاستوديو، قارئ التفسير، بثّ الحرم) — وإلا سُمع صوتان معًا.
+        NotificationCenter.default.post(name: .atharAudioStarted, object: nil)
         activateSession()
         player?.play()
         player?.rate = rate

@@ -250,7 +250,7 @@ struct SurahReaderView: View {
                 // «bookmark.badge.plus» ليس من رموز النظام: كان الزرّ يُرسم فارغًا ويأخذ مكانه،
                 // فتميل أيقونات الشريط إلى جانبٍ وكأنّ فيه فراغًا بلا سبب. والشاخصة رمزُ «قراءاتي»
                 // في المصحف أيضًا، فلا تُشبه «العلامات» ذات الإشارة المرجعية.
-                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "signpost.right.fill") }
+                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "signpost.right") }
                     .accessibilityLabel("احفظ الموضع كقراءة مستقلة")
             }
         }
