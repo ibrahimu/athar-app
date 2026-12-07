@@ -50,6 +50,7 @@ enum Reminders {
     static let fastingPrefix = "athar.fasting."
     static let whitePrefix = "athar.white."
     static let hadithPrefix = "athar.hadith."
+    static let givingPrefix = "athar.giving."
     static let coverageId = "athar.coverage"
     /// تنبيه التجربة: يصل بعد ثوانٍ ويُستثنى من الكنس، فلا تمحوه إعادة جدولةٍ تسبقه.
     static let testId = "athar.test"
@@ -501,6 +502,51 @@ enum Reminders {
         }
     }
 
+    /// تذكير العطاء: اختياريّ وصامت (بلا صوت ولا إضاءة شاشة). الجمعةُ تكرارٌ أسبوعيّ
+    /// بمقعدٍ واحد لأن اختيارها ثابت؛ وسائر الأيام تُجدول يومًا يومًا لأن الباب يتبدّل،
+    /// ولأربعة أيامٍ لا أكثر — فالسقف مشتركٌ مع الأذان، والخطة تتجدّد مع كل فتح.
+    private static func scheduleGiving(store: AtharStore) {
+        let mode = store.givingReminder
+        guard mode != .off else { return }
+
+        func quiet(title: String, body: String) -> UNMutableNotificationContent {
+            let c = UNMutableNotificationContent()
+            c.title = title
+            c.body = body
+            c.sound = nil
+            c.interruptionLevel = .passive
+            return c
+        }
+
+        var friday = DateComponents()
+        friday.weekday = 6
+        friday.hour = GivingReminder.hour
+        collect(UNNotificationRequest(
+            identifier: "\(givingPrefix)friday",
+            content: quiet(title: loc("صدقة الجمعة"), body: loc("تصدّق اليوم ولو بالقليل عبر منصة إحسان.")),
+            trigger: UNCalendarNotificationTrigger(dateMatching: friday, repeats: true)))
+
+        guard mode == .daily else { return }
+        let cal = Calendar.current
+        var scheduled = 0
+        for offset in 0..<7 where scheduled < 4 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: planningDate),
+                  !Giving.isFriday(day, calendar: cal),
+                  let at = cal.date(bySettingHour: GivingReminder.hour, minute: 0, second: 0, of: day),
+                  at > planningDate
+            else { continue }
+            let door = Giving.pick(on: day, calendar: cal)
+            let body = door.service.map { loc("اليوم: %1$@، عبر «%2$@» في منصة إحسان.", door.title, $0) }
+                ?? loc("اليوم: %1$@، عبر منصة إحسان.", door.title)
+            collect(UNNotificationRequest(
+                identifier: "\(givingPrefix)day.\(offset)",
+                content: quiet(title: loc("اختيار أثر للعطاء"), body: body),
+                trigger: UNCalendarNotificationTrigger(
+                    dateMatching: cal.dateComponents([.year, .month, .day, .hour, .minute], from: at), repeats: false)))
+            scheduled += 1
+        }
+    }
+
     /// جميع نقاط التغيير تمر بخطة واحدة حتى لا تتنافس مجموعات التنبيهات على سقف النظام.
     static func rescheduleAll(store: AtharStore) async {
         if scheduling { scheduleAgain = true; return }
@@ -561,6 +607,7 @@ enum Reminders {
         scheduleIstighfar(store: store)
         scheduleQiyam(store: store)
         scheduleSunan(store: store)
+        scheduleGiving(store: store)
         scheduleHadith(store: store)
         let chronological = planned.sorted {
             (fireDate($0) ?? .distantFuture) < (fireDate($1) ?? .distantFuture)

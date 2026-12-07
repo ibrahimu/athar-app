@@ -6,7 +6,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
     // «live» و«radio» بعد «prayer» مباشرة، و«phrases» بعد «hadith»: ترتيب الحالات هو ترتيب
     // البلاطات داخل مجموعات شاشة «الأقسام»، لا ترتيب إضافتها للتطبيق.
     case home, mushaf, adhkar, prayer, live, radio, tasbih, hajj, qibla, hifz, recitation,
-         khatmah, wird, hadith, phrases, names, ahkam, prayerLog, calendar, zakat, wallet, sunan, friday, ramadan, settings
+         khatmah, wird, hadith, phrases, names, ahkam, prayerLog, calendar, zakat, giving, wallet, sunan, friday, ramadan, settings
 
     var id: String { rawValue }
 
@@ -29,7 +29,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .mushaf, .recitation, .khatmah, .wird, .hifz: return .quran
         case .prayer, .live, .radio, .qibla, .prayerLog, .hajj, .sunan, .friday, .ramadan: return .worship
         case .adhkar, .tasbih, .hadith, .phrases, .names, .ahkam:       return .knowledge
-        case .calendar, .zakat, .wallet, .home, .settings:  return .tools
+        case .calendar, .zakat, .giving, .wallet, .home, .settings:  return .tools
         }
     }
 
@@ -55,6 +55,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .prayerLog:  return loc("سجل الصلاة")
         case .calendar:   return loc("التقويم")
         case .zakat:      return loc("الزكاة")
+        case .giving:     return loc("العطاء")
         case .wallet:     return loc("بطاقات المحفظة")
         case .sunan:      return loc("السنن الرواتب")
         case .friday:     return loc("يوم الجمعة")
@@ -85,6 +86,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .prayerLog:  return "checkmark.circle.fill"
         case .calendar:   return "calendar"
         case .zakat:      return "banknote.fill"
+        case .giving:     return "heart.fill"
         case .wallet:     return "wallet.pass.fill"
         case .sunan:      return "rays"
         case .friday:     return "sun.max.fill"
@@ -116,6 +118,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .prayerLog:  return "night"
         case .calendar:   return "noon"
         case .zakat:      return "calm"
+        case .giving:     return "gold"
         case .wallet:     return "gold"
         case .sunan:      return "dawn"
         case .friday:     return "gold"
@@ -147,6 +150,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .prayerLog:  return loc("تتبّع صلواتك وقضاء ما فات")
         case .calendar:   return loc("التقويم الهجري ومناسبات السنّة")
         case .zakat:      return loc("حاسبة زكاة المال بدون إنترنت")
+        case .giving:     return loc("إحسان والمنصات الرسمية للتبرع")
         case .wallet:     return loc("آية الكرسي وأذكارك في بطاقات للمحفظة")
         case .sunan:      return loc("رواتب الصلاة والوتر والضحى بدليلها")
         case .friday:     return loc("سننها وسورة الكهف والصلاة على النبي ﷺ وبطاقاتها")
@@ -191,7 +195,7 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
         case .ramadan:     return loc("رمضان (يظهر في الشهر)")
         case .quickGrid:   return loc("ابدأ الآن")
         case .sections:    return loc("أقسام أخرى")
-        case .sadaqah:     return loc("الصدقة")
+        case .sadaqah:     return loc("العطاء")
         }
     }
 
@@ -217,7 +221,7 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
     // و«تابع القراءة» بعد بطاقتَي الموسم: من فتح التطبيق وله موضعٌ وقف عنده أمسِ
     // فحاجته إليه قبل أرقامه، ولا تظهر البطاقة أصلًا لمن لم يقرأ بعد.
     static let defaultOrder: [HomeCard] = [.prayer, .radio, .ramadan, .friday, .continueReading, .stats, .suggestion,
-                                           .dailyDhikr, .dailyHadith, .occasion, .quickGrid, .sections, .sadaqah]
+                                           .sadaqah, .dailyDhikr, .dailyHadith, .occasion, .quickGrid, .sections]
 }
 
 extension AtharStore {

@@ -245,6 +245,22 @@ struct RemindersSettingsView: View {
                     Toggle("", isOn: alertToggle({ store.whiteDaysAlert }, { store.whiteDaysAlert = $0 })).labelsHidden()
                         .accessibilityLabel(loc("rowWhite"))
                 }
+                SettingsDivider()
+                // تذكير العطاء: صامتٌ واختياريّ، وخياراته نفسها في صفحة «العطاء».
+                SettingsPickerRow(
+                    icon: "heart.fill", tint: Theme.accent(for: "gold"),
+                    title: loc("تذكير العطاء"), options: GivingReminder.allCases,
+                    selection: Binding(
+                        get: { store.givingReminder },
+                        set: { mode in
+                            store.givingReminder = mode
+                            Task {
+                                if mode != .off, await !Reminders.requestAuthorization() {
+                                    store.givingReminder = .off; permissionDenied = true; return
+                                }
+                                await Reminders.rescheduleAll(store: store)
+                            }
+                        }))
             }
         }
     }

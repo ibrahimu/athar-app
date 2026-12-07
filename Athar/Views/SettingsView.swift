@@ -286,7 +286,8 @@ struct SettingsView: View {
     /// عدد التذكيرات المفعّلة — تنبيه الأذان ليس منها؛ مكانه مجموعة الصلاة.
     private var activeReminders: Int {
         [store.remindersEnabled, store.hadithReminder, store.wirdEnabled, store.qiyamAlert,
-         store.istighfarAlerts, store.jumuahAlert, store.fastingAlert, store.whiteDaysAlert]
+         store.istighfarAlerts, store.jumuahAlert, store.fastingAlert, store.whiteDaysAlert,
+         store.givingReminder != .off]
             .filter { $0 }.count
     }
 
@@ -388,10 +389,8 @@ struct SettingsView: View {
                 linkRow("lifepreserver.fill", Theme.accent(for: "sea"), loc("rowSupport"),
                         "https://ibrahimu.github.io/athar-app/support.html")
                 SettingsDivider()
-                Link(destination: URL(string: "https://ehsan.sa")!) {
-                    sadaqahRow
-                }
-                .buttonStyle(.plain)
+                NavigationLink { GivingView() } label: { sadaqahRow }
+                    .buttonStyle(.plain)
                 SettingsDivider()
                 ShareLink(item: Self.appStoreURL,
                           message: Text(loc("تطبيق أثر — أذكار وأوقات الصلاة ومسبحة. مجاني بدون إعلانات، ويعمل بدون إنترنت."))) {
@@ -444,16 +443,14 @@ struct SettingsView: View {
                 Text(loc("rowSadaqah"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
-                Text(loc("المنصة الوطنية للعمل الخيري"))
+                Text(loc("منصة إحسان والمنصات الرسمية للتبرع"))
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
-            Image(systemName: "arrow.up.forward")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
+            chevron
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

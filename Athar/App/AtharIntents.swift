@@ -88,7 +88,7 @@ struct KhatmahPositionIntent: AppIntent {
 /// أقسام التطبيق التي يمكن فتحها بالصوت — القيم الخام تطابق `AppTab` ليكون التحويل مباشرًا.
 enum SectionChoice: String, AppEnum {
     case mushaf, adhkar, prayer, live, radio, tasbih, hajj, qibla, hifz, recitation,
-         khatmah, wird, hadith, phrases, names, ahkam, prayerLog, calendar, zakat, wallet, sunan, friday
+         khatmah, wird, hadith, phrases, names, ahkam, prayerLog, calendar, zakat, giving, wallet, sunan, friday
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "القسم" }
 
@@ -114,6 +114,7 @@ enum SectionChoice: String, AppEnum {
             .prayerLog:  "سجل الصلاة",
             .calendar:   "التقويم",
             .zakat:      "الزكاة",
+            .giving:     "العطاء",
             .wallet:     "بطاقات المحفظة",
             .sunan:      "السنن الرواتب"
         ]

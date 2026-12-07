@@ -101,7 +101,7 @@ enum L10nTable {
       "grpDisplay":"العرض","rowAppearance":"المظهر","rowFont":"حجم الخط","rowHaptics":"الاهتزاز عند العدّ",
       "grpStats":"أثري","statStreak":"أيام الذكر المتتالية","statBest":"أطول سلسلة أيام","statTotal":"مجموع الأذكار","rowReset":"تصفير الإحصائيات",
       "grpAbout":"عن التطبيق","rowVersion":"الإصدار","rowPrivacy":"سياسة الخصوصية","rowSupport":"الدعم والتواصل",
-      "rowSources":"المصادر والحقوق","rowSadaqah":"تصدّق عبر إحسان","rowShare":"انشر التطبيق",
+      "rowSources":"المصادر والحقوق","rowSadaqah":"العطاء والتبرع","rowShare":"انشر التطبيق",
       "appearance":"المظهر","lighting":"الإضاءة","sysMode":"حسب الجهاز","lightMode":"فاتح","darkMode":"داكن",
       "colorTheme":"لون التطبيق","bottomBar":"الشريط السفلي","reorderBtn":"ترتيب","basicBtn":"الأساسي",
       "language":"اللغة","sysLanguage":"حسب الجهاز",

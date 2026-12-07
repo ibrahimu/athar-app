@@ -149,6 +149,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         if identifier.hasPrefix(Reminders.istighfarPrefix) { return .tasbih }
         // الجمعة صارت قسمًا قائمًا بذاته، فتنبيهُها يفتحه لا «السنن الرواتب».
         if identifier.hasPrefix(Reminders.jumuahId) { return .friday }
+        if identifier.hasPrefix(Reminders.givingPrefix) { return .giving }
         if identifier.hasPrefix(Reminders.fastingPrefix)
             || identifier.hasPrefix(Reminders.whitePrefix) { return .sunan }
         return nil

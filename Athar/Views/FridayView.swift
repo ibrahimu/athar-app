@@ -34,7 +34,7 @@ struct FridayView: View {
                     checklist.appearStagger(1)
                     kahfBlock.appearStagger(2)
                     salawatBlock.appearStagger(3)
-                    SadaqahCard().appearStagger(4)
+                    GivingPickCard().appearStagger(4)
                     footer.appearStagger(5)
                 }
                 .padding(.horizontal, Theme.gutter)

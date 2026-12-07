@@ -151,7 +151,7 @@ enum DataExport {
             ("alerts", loc("التنبيهات والأذان"), "bell.badge.fill", "dawn",
              ["athar.athan", "athar.preAthanMinutes", "athar.reminder", "athar.morningReminder",
               "athar.eveningReminder", "athar.adhkarReminderByPrayer", "athar.istighfar",
-              "athar.jumuah", "athar.fasting.", "athar.qiyam", "athar.white", "athar.liveActivity"]),
+              "athar.jumuah", "athar.fasting.", "athar.qiyam", "athar.white", "athar.liveActivity", "athar.giving."]),
             ("place", loc("مدينتك وموقعك"), "location.fill", "maghrib",
              ["athar.latitude", "athar.longitude", "athar.cityId", "athar.secondaryCityId",
               "athar.placeName", "athar.placeTimeZone"]),

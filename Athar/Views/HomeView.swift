@@ -720,9 +720,9 @@ struct HomeView: View {
         }
     }
 
-    /// بطاقة الصدقة نفسها تُعرض هنا وفي «الجمعة» — نسخةٌ واحدة، فلا يتبدّل نصّها
-    /// ولا شعارها في موضعٍ دون موضع.
-    private var sadaqahCard: some View { SadaqahCard() }
+    /// «اختيار أثر» للعطاء: البطاقة نفسها هنا وفي «الجمعة» — نسخةٌ واحدة، فلا يفترق
+    /// اختيار اليوم ولا شعار المنصة في موضعٍ دون موضع.
+    private var sadaqahCard: some View { GivingPickCard() }
 
     /// «فيه تحديث»: من أطفأ التحديث التلقائي يبقى على نسخته أشهرًا، فتُصلَح العلّة
     /// ولا تصل إليه. تُقال له هنا — بطاقةٌ تُؤجَّل ثلاثةَ أيامٍ بـ«لاحقًا» ثم تعود حتى
@@ -776,61 +776,6 @@ struct HomeView: View {
             .foregroundStyle(Theme.inkFaint)
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
-    }
-}
-
-// MARK: - بطاقة الصدقة
-
-/// «الصدقة تطفئ الخطيئة كما يطفئ الماء النار» — مدخل سريع لمنصة إحسان.
-/// النصّ في الجهة القائدة (يمين العربية) وشعار إحسان في الجهة المقابلة.
-/// بطاقةٌ قائمة بذاتها لأن «اليوم» و«الجمعة» كلتيهما تعرضانها، ولفظُ الصدقة
-/// وشعارُها لا يُنسخان في موضعين فيفترقا.
-struct SadaqahCard: View {
-    @EnvironmentObject private var store: AtharStore
-
-    var body: some View {
-        let gold = Theme.accent(for: "gold")
-        return Link(destination: URL(string: "https://ehsan.sa")!) {
-            AtharCard(padding: 16, tint: gold) {
-                HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(loc("بادر بالإحسان"))
-                            .font(Theme.display(17, weight: .bold))
-                            .foregroundStyle(Theme.ink)
-                        // حديث، فيبقى بخطّ النسخ ولون الحبر مهما تبدّل خطّ الواجهة.
-                        // التخريج كما في بطاقة القيام بشاشة الصلاة، فلا يبقى حديث بلا مصدر.
-                        Text("«الصدقة تطفئ الخطيئة كما يطفئ الماء النار» (رواه الترمذي)")
-                            .font(Theme.naskhFont(size: 13))
-                            .foregroundStyle(Theme.ink)
-                            .lineSpacing(3)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: 5) {
-                            Text(loc("تبرّع الآن"))
-                            Image(systemName: "arrow.up.forward")
-                                .font(.system(size: 10, weight: .bold))
-                        }
-                        .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(gold)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(gold.opacity(0.14)))
-                        .overlay(Capsule().strokeBorder(gold.opacity(0.2), lineWidth: 0.5))
-                        .padding(.top, 2)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    // شعار إحسان بألوانه، وفي وضع الأيقونات الموحّد قالبًا بلون واحد.
-                    Image("EhsanLogo")
-                        .renderingMode(store.unifyIcons ? .template : .original)
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(Theme.accent)
-                        .frame(height: 64)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-        .pressable()
     }
 }
 

@@ -180,6 +180,7 @@ struct RootView: View {
         case .prayerLog: NavigationStack { PrayerLogView(isRootTab: true) }
         case .calendar: NavigationStack { HijriCalendarView(isRootTab: true) }
         case .zakat:    NavigationStack { ZakatView(isRootTab: true) }
+        case .giving:   NavigationStack { GivingView(isRootTab: true) }
         case .wallet:   NavigationStack { WalletCardsView(isRootTab: true) }
         case .sunan:    NavigationStack { SunanView(isRootTab: true) }
         case .ramadan: NavigationStack { RamadanView(isRootTab: true) }

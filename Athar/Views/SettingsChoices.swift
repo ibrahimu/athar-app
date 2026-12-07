@@ -7,3 +7,4 @@ extension CalculationMethod: SettingsChoice {}
 extension AsrMethod: SettingsChoice {}
 extension CountTapArea: SettingsChoice {}
 extension AthanSound: SettingsChoice {}
+extension GivingReminder: SettingsChoice {}

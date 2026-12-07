@@ -166,6 +166,7 @@ struct SectionDestination: View {
         case .prayerLog:  PrayerLogView()
         case .calendar:   HijriCalendarView()
         case .zakat:      ZakatView()
+        case .giving:     GivingView()
         case .wallet:     WalletCardsView()
         case .sunan:      SunanView()
         case .ramadan: RamadanView()
