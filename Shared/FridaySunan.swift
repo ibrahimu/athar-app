@@ -111,7 +111,7 @@ extension AtharStore {
     /// والكهف يعرفه الدفتر اليومي وحده: من أتمّها في المصحف فقد أدّاها وإن لم يضع
     /// العلامة بيده — فلا يُسأل عن شيءٍ قد فعله، ولا تُنزع منه قراءةٌ بضغطة.
     func isFridaySunnahDone(_ id: String, on day: Date = Date()) -> Bool {
-        if id == FridaySunan.kahfId { return ledger(for: day).kahf }
+        if id == FridaySunan.kahfId { return isKahfRead(on: day) }
         return (defaults.stringArray(forKey: JKey.sunanPrefix + Self.fridayKey(day)) ?? []).contains(id)
     }
 
@@ -133,6 +133,43 @@ extension AtharStore {
         // تتراكم في التفضيلات قائمةٌ عن كل أسبوع مضى.
         if isNewWeek { sweep(JKey.sunanPrefix, keeping: key) }
         objectWillChange.send()
+    }
+
+    // MARK: الكهف
+
+    /// جمعةُ هذا الأسبوع يومًا: اليوم إن كان جمعة، وإلا الجمعة القادمة.
+    static func fridayDate(_ date: Date = Date()) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        return cal.date(byAdding: .day, value: daysUntilFriday(date), to: date) ?? date
+    }
+
+    /// الجمعة التي تُحتسب لها قراءةُ الكهف الآن: يومُها، أو ليلتُها من مغرب الخميس —
+    /// فليلة الجمعة تبدأ بغروب شمس الخميس، ومن قرأها فيها لا يُسأل عنها صباحًا كأنه لم
+    /// يقرأ. وفي غير ذلك لا شيء. المغرب بمواقيت صاحبه، وإن تعذّرت فالسادسة مساءً.
+    func kahfFriday(at now: Date = Date()) -> Date? {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        switch cal.component(.weekday, from: now) {
+        case 6: return now
+        case 5:
+            let maghrib = prayerTimes(for: now)?[.maghrib]
+                ?? cal.date(bySettingHour: 18, minute: 0, second: 0, of: now) ?? now
+            return now >= maghrib ? cal.date(byAdding: .day, value: 1, to: now) : nil
+        default: return nil
+        }
+    }
+
+    /// تُكتب القراءة في دفتر يوم الجمعة نفسه ولو كانت في ليلته، فتُعدّ جمعةً واحدة في
+    /// الإحصاء الشهري وتظهر صباحَ الجمعة مقروءةً.
+    func noteKahfReadIfDue(at now: Date = Date()) {
+        guard let friday = kahfFriday(at: now), !ledger(for: friday).kahf else { return }
+        updateLedger(for: friday) { $0.kahf = true }
+    }
+
+    /// هل قُرئت الكهف لجمعة هذا الأسبوع؟
+    func isKahfRead(on day: Date = Date()) -> Bool {
+        ledger(for: Self.fridayDate(day)).kahf
     }
 
     var fridayProgress: FridayProgress {

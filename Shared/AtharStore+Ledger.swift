@@ -40,7 +40,6 @@ extension AtharStore {
 
     func noteDhikr(_ n: Int = 1) { updateLedger { $0.dhikr += n } }
     func notePageRead() { updateLedger { $0.pages += 1 } }
-    func noteKahfRead() { updateLedger { $0.kahf = true } }
 
     /// إحصاء شهر هجري: (year, month) بتقويم أم القرى.
     func monthlyStats(year: Int, month: Int) -> MonthlyStats {

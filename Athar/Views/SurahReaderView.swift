@@ -168,7 +168,7 @@ struct SurahReaderView: View {
         store.noteReaderPage(page)          // الختمة تتقدّم بالقراءة
         if lastCountedPage != page { lastCountedPage = page; store.notePageRead() }
         // تُحتسب الكهف عند بلوغ آخر صفحتها لا عند فتح أولها.
-        if page == 304, Calendar.current.component(.weekday, from: Date()) == 6 { store.noteKahfRead() }
+        if page == 304 { store.noteKahfReadIfDue() }
     }
 
     /// المصحف نفسه بأوضاعه الثلاثة.
@@ -437,7 +437,7 @@ struct SurahReaderView: View {
                                  onVisible: {
                                      store.lastRead = $0
                                      if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
-                                     if $0 == AyahRef(surah: 18, ayah: 110), Calendar.current.component(.weekday, from: Date()) == 6 { store.noteKahfRead() }
+                                     if $0 == AyahRef(surah: 18, ayah: 110) { store.noteKahfReadIfDue() }
                                      // الاحتساب نفسه في الوضعين: كان وضعُ الآيات يقدّم
                                      // الختمة ولا يمسّ دفتر اليوم، فمن قرأ شهرًا فيه
                                      // وجد إحصاءه «٠ صفحة من المصحف».
@@ -512,7 +512,7 @@ struct SurahReaderView: View {
                                     onVisible: {
                                         store.lastRead = $0
                                         if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
-                                        if $0 == AyahRef(surah: 18, ayah: 110), Calendar.current.component(.weekday, from: Date()) == 6 { store.noteKahfRead() }
+                                        if $0 == AyahRef(surah: 18, ayah: 110) { store.noteKahfReadIfDue() }
                                         countPage(Quran.page(of: $0))
                                         currentRef = $0
                                     })

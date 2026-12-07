@@ -1,0 +1,145 @@
+import XCTest
+import UserNotifications
+@testable import Athar
+
+/// يوم الجمعة: سننه وعلاماته، والكهف في يومه وليلته، وتذكيراته الثلاثة.
+final class FridayTests: XCTestCase {
+
+    private var cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .current
+        return c
+    }()
+
+    private func day(_ y: Int, _ m: Int, _ d: Int, hour: Int = 12, minute: Int = 0) -> Date {
+        cal.date(from: DateComponents(year: y, month: m, day: d, hour: hour, minute: minute))!
+    }
+
+    private func freshStore() -> AtharStore {
+        let name = "athar.tests.friday.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return AtharStore(defaults: d)
+    }
+
+    // 10 ديسمبر 2026 خميس، و11 جمعة، و12 سبت.
+    private var thursday: Date { day(2026, 12, 10) }
+    private var friday: Date { day(2026, 12, 11) }
+    private var saturday: Date { day(2026, 12, 12) }
+
+    func testCalendarAnchors() {
+        XCTAssertEqual(cal.component(.weekday, from: thursday), 5)
+        XCTAssertEqual(cal.component(.weekday, from: friday), 6)
+    }
+
+    func testDaysUntilFriday() {
+        XCTAssertEqual(AtharStore.daysUntilFriday(friday), 0)
+        XCTAssertEqual(AtharStore.daysUntilFriday(thursday), 1)
+        XCTAssertEqual(AtharStore.daysUntilFriday(saturday), 6)
+    }
+
+    func testWeekKeyPointsAtComingFriday() {
+        XCTAssertEqual(AtharStore.fridayKey(thursday), AtharStore.fridayKey(friday))
+        XCTAssertNotEqual(AtharStore.fridayKey(saturday), AtharStore.fridayKey(friday), "السبت يبدأ أسبوع الجمعة القادمة")
+    }
+
+    func testSunnahMarksAndClearsAndResetsNextWeek() {
+        let store = freshStore()
+        XCTAssertFalse(store.isFridaySunnahDone("ghusl", on: friday))
+        store.setFridaySunnah(true, id: "ghusl", on: friday)
+        XCTAssertTrue(store.isFridaySunnahDone("ghusl", on: friday))
+        XCTAssertTrue(store.isFridaySunnahDone("ghusl", on: thursday), "الخميس يرى جمعته نفسها")
+        XCTAssertFalse(store.isFridaySunnahDone("ghusl", on: saturday), "الأسبوع الجديد يبدأ خاليًا")
+        store.setFridaySunnah(false, id: "ghusl", on: friday)
+        XCTAssertFalse(store.isFridaySunnahDone("ghusl", on: friday))
+    }
+
+    func testKahfCannotBeTickedByHand() {
+        let store = freshStore()
+        store.setFridaySunnah(true, id: FridaySunan.kahfId, on: friday)
+        XCTAssertFalse(store.isFridaySunnahDone(FridaySunan.kahfId, on: friday))
+    }
+
+    func testKahfReadOnFridayCounts() {
+        let store = freshStore()
+        store.noteKahfReadIfDue(at: friday)
+        XCTAssertTrue(store.isKahfRead(on: friday))
+        XCTAssertTrue(store.ledger(for: friday).kahf)
+        XCTAssertFalse(store.isKahfRead(on: saturday))
+    }
+
+    func testKahfReadOnThursdayNightCountsForFriday() {
+        let store = freshStore()
+        let night = day(2026, 12, 10, hour: 22)
+        XCTAssertNotNil(store.kahfFriday(at: night))
+        store.noteKahfReadIfDue(at: night)
+        XCTAssertTrue(store.isKahfRead(on: night), "ليلة الجمعة من جمعتها")
+        XCTAssertTrue(store.isKahfRead(on: friday), "وتظهر صباح الجمعة مقروءة")
+        XCTAssertTrue(store.ledger(for: friday).kahf)
+        XCTAssertFalse(store.ledger(for: thursday).kahf, "تُكتب في دفتر الجمعة لا الخميس")
+    }
+
+    func testKahfReadBeforeThursdayMaghribDoesNotCount() {
+        let store = freshStore()
+        let morning = day(2026, 12, 10, hour: 9)
+        XCTAssertNil(store.kahfFriday(at: morning))
+        store.noteKahfReadIfDue(at: morning)
+        XCTAssertFalse(store.isKahfRead(on: friday))
+    }
+
+    func testKahfOnOtherDaysDoesNotCount() {
+        let store = freshStore()
+        store.noteKahfReadIfDue(at: day(2026, 12, 8))
+        XCTAssertFalse(store.isKahfRead(on: day(2026, 12, 8)))
+    }
+
+    func testProgressCountsEverySunnah() {
+        let store = freshStore()
+        XCTAssertEqual(store.fridayProgress.total, FridaySunan.count)
+        XCTAssertEqual(FridaySunan.count, 7)
+        XCTAssertEqual(Set(FridaySunan.all.map(\.id)).count, FridaySunan.count)
+    }
+
+    func testEvidenceAndDhikrComeFromBundledData() {
+        for sunnah in FridaySunan.all {
+            guard let id = sunnah.hadith else { continue }
+            XCTAssertNotNil(HadithLibrary.hadith(id: id), "دليل «\(sunnah.id)» من hadith.json")
+        }
+        XCTAssertNotNil(AdhkarLibrary.category(id: "salawat")?.items.first { $0.id == "sl02" })
+        XCTAssertFalse(SurahExtras.virtues(of: 18).isEmpty)
+    }
+
+    func testSalawatCountIsPerDay() {
+        let store = freshStore()
+        store.addFridaySalawat()
+        store.addFridaySalawat(9)
+        XCTAssertEqual(store.fridaySalawatCount, 10)
+        store.fridaySalawatCount = 0
+        XCTAssertEqual(store.fridaySalawatCount, 0)
+    }
+
+    @MainActor
+    func testFridayAlertsCoverTheDayForTwoWeeks() {
+        let store = freshStore()
+        store.jumuahAlert = true
+        let plan = Reminders.makePlan(store: store, now: day(2026, 12, 8))
+            .filter { $0.identifier.hasPrefix(Reminders.jumuahId) }
+        XCTAssertEqual(plan.count, 6, "ثلاثة مواقيت لجمعتين")
+        for moment in ["dawn", "before", "saah"] {
+            XCTAssertEqual(plan.filter { $0.identifier.hasSuffix(moment) }.count, 2, moment)
+        }
+        for request in plan {
+            let fire = (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+            XCTAssertNotNil(fire)
+        }
+    }
+
+    @MainActor
+    func testFridayAlertsAreOffUnlessEnabled() {
+        let store = freshStore()
+        XCTAssertFalse(store.jumuahAlert)
+        let plan = Reminders.makePlan(store: store, now: day(2026, 12, 8))
+            .filter { $0.identifier.hasPrefix(Reminders.jumuahId) }
+        XCTAssertTrue(plan.isEmpty)
+    }
+}

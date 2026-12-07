@@ -22,7 +22,7 @@ struct FridayView: View {
     }
 
     private var progress: FridayProgress { store.fridayProgress }
-    private var kahfRead: Bool { store.ledger().kahf }
+    private var kahfRead: Bool { store.isKahfRead() }
     private var daysToFriday: Int { AtharStore.daysUntilFriday(now) }
 
     var body: some View {
@@ -275,7 +275,7 @@ struct FridayView: View {
                         IconChip(icon: kahfRead ? "checkmark.seal.fill" : "book.closed.fill",
                                  tint: tint, size: .lg)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(kahfRead ? loc("قرأتها اليوم") : loc("لم تُقرأ بعد"))
+                            Text(kahfRead ? loc("قرأتها لهذه الجمعة") : loc("لم تُقرأ بعد"))
                                 .font(Theme.display(17, weight: .bold))
                                 .foregroundStyle(Theme.ink)
                             Text(kahfRead ? loc("تقبّل الله — أُضيفت إلى إحصاءاتك")
@@ -305,7 +305,9 @@ struct FridayView: View {
 
                     // بابان لا باب: من يقرأ صفحةَ المصحف كما ألِفها، ومن يقرأ آيةً آية.
                     HStack(spacing: 10) {
-                        readerDoor(.page)
+                        // الباب الأول مصحف المدينة حين يتوفّر — هو وضع الصفحة المعتمد الآن،
+                        // فلا يُعاد صاحبه إلى الوضع القديم لأنه فتح الكهف من هنا.
+                        readerDoor(MadinahMushaf.isAvailable ? .madinah : .page)
                         readerDoor(.ayah)
                     }
                 }

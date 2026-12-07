@@ -256,7 +256,7 @@ struct HomeView: View {
     /// كانت هنا قائمةُ سننٍ صمّاء لا تُعلَّم ولا تُتبَع، فصارت السنن تُعمل هناك.
     private var fridayCard: some View {
         let color = Theme.accent(for: "gold")
-        let read = store.ledger(for: now).kahf
+        let read = store.isKahfRead(on: now)
         let p = store.fridayProgress
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: loc("جمعة مباركة"), tint: color)
