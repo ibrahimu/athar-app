@@ -1,110 +1,169 @@
 import AppKit
 import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
 
-// أيقونات أثر البديلة — الرسم نفسه بألوان الطوابع.
+// أيقونات أثر البديلة — الأيقونة الأصلية نفسها بورقٍ آخر.
 // شغّله من جذر المستودع:  swift store/render-app-icons.swift
 //
-// الأيقونة قطرةٌ فوق حلقات أثرها على ورقٍ متدرّج. لا تُلوَّن الأصلُ تلوينًا آليًّا
-// (الحلقات ذهبٌ لا يتبع اللون، والقطرة كريميّة على كل خلفية)، بل يُعاد الرسم بالمعادلة
-// نفسها لكل طابع — فيبقى الشكل واحدًا ويتبدّل الورق وحده.
+// كانت البدائل تُرسم من جديد بمعادلةٍ «تقارب» الأصل، فخرجت قطرةً أسمن وحلقاتٍ أضيق
+// ووهجًا له حافّة — تشبه الأصل ولا تساويه، ويفضحها أن تجاوره في المنتقي.
+// فصار المولّد لا يرسم شيئًا: يفكّ أيقونة المتجر المنشورة إلى طبقتين (حبر الحلقات،
+// ولون القطرة ووهجها) فوق ورقها المتدرّج، ثم يعيد تركيبهما على ورق كل طابع.
+// الشكل إذن شكل الأصل بكسلًا ببكسل، والذي يتبدّل اللون وحده.
+//
+// التفكيك: كل بكسل في الأصل = ورق + أ·(حبر الحلقات − ورق) + ب·(القطرة − ورق).
+// الورق تدرّجٌ خطّي قُطري معلوم الطرفين، فيبقى مجهولان (أ، ب) لثلاث قنوات — يُحلّان
+// بأصغر المربعات. وإعادة تركيب الأصل من طبقتيه تطابقه بفارق درجتين من ٢٥٥ على الأكثر؛
+// والمولّد يتحقق من ذلك في كل تشغيل، فإن بُدّلت أيقونة المتجر يومًا توقّف ولم يكتب.
+
+// MARK: ثوابت الأصل (مقيسة من AppIcon-1024.png)
+
+typealias RGB = (r: Double, g: Double, b: Double)
+
+func rgb(_ hex: UInt32) -> RGB {
+    (Double((hex >> 16) & 0xFF), Double((hex >> 8) & 0xFF), Double(hex & 0xFF))
+}
+
+let paperTop: RGB    = (10.01, 53.03, 39.02)     // أعلى اليسار  ≈ #0A3527
+let paperBottom: RGB = (27.99, 105.97, 75.98)    // أسفل اليمين ≈ #1C6A4C — وهو لون الطابع الأخضر نفسه
+let ringInk: RGB     = rgb(0xD8BA70)             // ذهب الحلقات؛ أشدّها حضورًا ٧٥٪ منه
+let dropInk: RGB     = rgb(0xF7EED6)             // كريميّ القطرة ووهجها
+let maxRebuildError  = 3.0                       // من ٢٥٥
+
+// MARK: البدائل
 
 struct IconSpec {
-    let name: String       // اسم مجموعة الأصول: AppIcon أو AppIcon-<الطابع>
+    let name: String       // اسم مجموعة الأصول: AppIcon-<الطابع>
     let title: String      // الاسم العربي في المنتقي
-    let top: UInt32        // أعلى التدرّج
-    let bottom: UInt32     // أسفله
-    let ring: UInt32       // لون الحلقات
-    let drop: UInt32       // لون القطرة
+    let top: UInt32        // ورق أعلى اليسار
+    let bottom: UInt32     // ورق أسفل اليمين
+    let ring: UInt32       // حبر الحلقات
 }
 
-// الطوابع كما في Shared/AppTheme.swift — لونا التدرّج من accent2/accent الداكنَين، وحلقةٌ من زخرفه.
-// الأخضر ليس هنا: أيقونة المتجر المنشورة تبقى ملفَّها هي، لا رسمًا يُعاد فيختلف بشعرة.
+// قاعدة الورق هي قاعدة الأصل: أسفلُ اليمين لونُ الطابع، وأعلى اليسار هو نفسه أعمق
+// (إضاءة أقلّ بـ٠٫١٧ وتشبّع ٦٠٪ في OKLCH) — فالعمق واحد في الاثني عشر والصبغة للطابع.
+// والحلقات ذهبٌ على كل ورق كما في الأصل، يُفتَّح قليلًا حيث الورق فاتح أو دافئ كي لا يذوب فيه.
+// الأخضر ليس هنا: أيقونة المتجر المنشورة تبقى ملفَّها هي.
 let specs: [IconSpec] = [
-    .init(name: "AppIcon-night",    title: "ليلي",    top: 0x27324F, bottom: 0x0B1220, ring: 0x8FB4E8, drop: 0xF2F5FB),
-    .init(name: "AppIcon-sand",     title: "رملي",    top: 0x8A5D28, bottom: 0x3A2611, ring: 0xE3C489, drop: 0xFBF3E4),
-    .init(name: "AppIcon-sea",      title: "بحري",    top: 0x1E6E80, bottom: 0x0A2C35, ring: 0x7FD0E0, drop: 0xEFF9FB),
-    .init(name: "AppIcon-rose",     title: "وردي",    top: 0x8C3554, bottom: 0x3A1223, ring: 0xE9A8BE, drop: 0xFDF0F4),
-    .init(name: "AppIcon-indigo",   title: "نيلي",    top: 0x3B4A86, bottom: 0x151B38, ring: 0xA9B6EA, drop: 0xF1F3FD),
-    .init(name: "AppIcon-charcoal", title: "فحمي",    top: 0x3A423F, bottom: 0x141817, ring: 0xB6C2BD, drop: 0xF3F5F4),
-    .init(name: "AppIcon-plum",     title: "برقوقي",  top: 0x5A2A63, bottom: 0x220E27, ring: 0xD2A6E0, drop: 0xF8F0FB),
-    .init(name: "AppIcon-olive",    title: "زيتوني",  top: 0x5A6B22, bottom: 0x22290B, ring: 0xCBD98A, drop: 0xF6F9E8),
-    .init(name: "AppIcon-mint",     title: "نعناعي",  top: 0x18795F, bottom: 0x073028, ring: 0x86E0C0, drop: 0xEDFBF5),
-    .init(name: "AppIcon-honey",    title: "عسلي",    top: 0xA5701A, bottom: 0x412A07, ring: 0xF0CE82, drop: 0xFDF5E4),
-    .init(name: "AppIcon-violet",   title: "بنفسجي",  top: 0x51418F, bottom: 0x1D1738, ring: 0xB9A7E0, drop: 0xF4F1FC),
+    .init(name: "AppIcon-night",     title: "ليلي",    top: 0x070E1B, bottom: 0x263750, ring: 0xD8BA70),
+    .init(name: "AppIcon-sand",      title: "رملي",    top: 0x554934, bottom: 0x907853, ring: 0xF0DCA6),
+    .init(name: "AppIcon-sea",       title: "بحري",    top: 0x0B313E, bottom: 0x156379, ring: 0xD8BA70),
+    .init(name: "AppIcon-rose",      title: "وردي",    top: 0x552933, bottom: 0x9A4A61, ring: 0xE9C894),
+    .init(name: "AppIcon-indigo",    title: "نيلي",    top: 0x171F41, bottom: 0x354A89, ring: 0xD8BA70),
+    .init(name: "AppIcon-charcoal",  title: "فحمي",    top: 0x24292D, bottom: 0x4E575D, ring: 0xD6C08A),
+    .init(name: "AppIcon-plum",      title: "برقوقي",  top: 0x2F1025, bottom: 0x6A315A, ring: 0xD8BA70),
+    .init(name: "AppIcon-olive",     title: "زيتوني",  top: 0x2F3612, bottom: 0x5E6720, ring: 0xE2CA80),
+    .init(name: "AppIcon-mint",      title: "نعناعي",  top: 0x1B4F49, bottom: 0x1E8879, ring: 0xEAD496),
+    .init(name: "AppIcon-honey",     title: "عسلي",    top: 0x5B3D17, bottom: 0xA0661B, ring: 0xF2DDA2),
+    .init(name: "AppIcon-violet",    title: "بنفسجي",  top: 0x35274A, bottom: 0x644F91, ring: 0xDABD75),
 ]
 
-func color(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
-    NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
-            green: CGFloat((hex >> 8) & 0xFF) / 255,
-            blue: CGFloat(hex & 0xFF) / 255, alpha: a)
-}
+// MARK: قراءة الأصل
 
-func render(_ s: IconSpec, size: CGFloat = 1024) -> Data {
-    // تمثيلٌ نقطيّ بقياسٍ صريح: NSImage وحده يرسم بمقياس الشاشة فتخرج ٢٠٤٨ على ريتينا،
-    // وأيقونة المتجر لا تُقبل إلا ١٠٢٤ بالضبط.
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
-                               pixelsWide: Int(size), pixelsHigh: Int(size),
-                               bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                               colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let k = size / 1024   // كل الأرقام أدناه بمقياس ١٠٢٤
-
-    // الورق: تدرّج قُطريّ من أعلى اليمين — كالأصل.
-    NSGradient(colors: [color(s.top), color(s.bottom)])!
-        .draw(in: NSRect(x: 0, y: 0, width: size, height: size), angle: -60)
-
-    // مركز السقوط: الإحداثيات هنا غير مقلوبة، فالأسفل صفر.
-    let cx = size / 2, cy = 455 * k
-
-    // حلقات الأثر: قطوعٌ ناقصة متمددة، تخفت كلّما اتّسعت — كالأصل.
-    for i in 0..<5 {
-        let rx = (152 + CGFloat(i) * 70) * k
-        let ry = rx * 0.42
-        let ring = NSBezierPath(ovalIn: NSRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2))
-        ring.lineWidth = (12 - CGFloat(i) * 1.7) * k
-        color(s.ring, CGFloat(max(0.18, 0.95 - Double(i) * 0.18))).setStroke()
-        ring.stroke()
+func loadPixels(_ path: String) -> [UInt8] {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(src, 0, nil),
+          image.width == 1024, image.height == 1024 else {
+        fatalError("تعذّرت قراءة الأصل ١٠٢٤×١٠٢٤: \(path)")
     }
-
-    // وهجٌ حيث تلامس القطرةُ الماء — يفصلها عن الحلقات بلا حدٍّ مرسوم.
-    let glowR = 190 * k
-    NSGradient(colorsAndLocations: (color(s.drop, 0.42), 0.0), (color(s.drop, 0.0), 1.0))!
-        .draw(in: NSRect(x: cx - glowR, y: cy - glowR * 0.72, width: glowR * 2, height: glowR * 1.44),
-              relativeCenterPosition: .zero)
-
-    // القطرة: كرةٌ ورأسٌ فوقها — يُملآن باللون نفسه فيتّحدان بلا خطّ بينهما.
-    let r = 92 * k
-    let center = CGPoint(x: cx, y: cy + 62 * k)
-    color(s.drop).setFill()
-    NSBezierPath(ovalIn: NSRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)).fill()
-    let tip = NSBezierPath()
-    let apex = CGPoint(x: center.x, y: center.y + r * 2.30)
-    tip.move(to: CGPoint(x: center.x - r * 0.999, y: center.y))
-    tip.curve(to: apex,
-              controlPoint1: CGPoint(x: center.x - r * 0.96, y: center.y + r * 0.92),
-              controlPoint2: CGPoint(x: center.x - r * 0.34, y: center.y + r * 1.62))
-    tip.curve(to: CGPoint(x: center.x + r * 0.999, y: center.y),
-              controlPoint1: CGPoint(x: center.x + r * 0.34, y: center.y + r * 1.62),
-              controlPoint2: CGPoint(x: center.x + r * 0.96, y: center.y + r * 0.92))
-    tip.close()
-    tip.fill()
-
-    NSGraphicsContext.restoreGraphicsState()
-    return rep.representation(using: .png, properties: [:])!
+    var buf = [UInt8](repeating: 0, count: 1024 * 1024 * 4)
+    let ctx = CGContext(data: &buf, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 1024 * 4,
+                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.interpolationQuality = .none
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+    return buf
 }
 
-// MARK: الكتابة في مجلد الأصول
+// MARK: التفكيك
+
+let side = 1024
+let n = side * side
+
+/// موضع البكسل على قُطر التدرّج: ٠ أعلى اليسار، ١ أسفل اليمين.
+@inline(__always) func diagonal(_ i: Int) -> Double {
+    Double(i % side + i / side) / Double(2 * (side - 1))
+}
+
+@inline(__always) func mix(_ a: RGB, _ b: RGB, _ t: Double) -> RGB {
+    (a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t)
+}
+
+func decompose(_ px: [UInt8]) -> (ring: [Double], drop: [Double]) {
+    var ring = [Double](repeating: 0, count: n), drop = [Double](repeating: 0, count: n)
+    for i in 0..<n {
+        let paper = mix(paperTop, paperBottom, diagonal(i))
+        let d: RGB = (Double(px[i * 4]) - paper.r, Double(px[i * 4 + 1]) - paper.g, Double(px[i * 4 + 2]) - paper.b)
+        let vg: RGB = (ringInk.r - paper.r, ringInk.g - paper.g, ringInk.b - paper.b)
+        let vc: RGB = (dropInk.r - paper.r, dropInk.g - paper.g, dropInk.b - paper.b)
+        let a11 = vg.r * vg.r + vg.g * vg.g + vg.b * vg.b
+        let a12 = vg.r * vc.r + vg.g * vc.g + vg.b * vc.b
+        let a22 = vc.r * vc.r + vc.g * vc.g + vc.b * vc.b
+        let b1 = vg.r * d.r + vg.g * d.g + vg.b * d.b
+        let b2 = vc.r * d.r + vc.g * d.g + vc.b * d.b
+        let det = a11 * a22 - a12 * a12
+        var a = (b1 * a22 - b2 * a12) / det
+        var c = (a11 * b2 - a12 * b1) / det
+        // لا حبر سالب: ما خرج دون الصفر يُصفَّر ويُعاد حلّ الآخر وحده.
+        if a < 0 { a = 0; c = b2 / a22 }
+        if c < 0 { c = 0; a = b1 / a11 }
+        ring[i] = min(max(a, 0), 1)
+        drop[i] = min(max(c, 0), 1)
+    }
+    return (ring, drop)
+}
+
+// MARK: التركيب
+
+func compose(_ layers: (ring: [Double], drop: [Double]), top: RGB, bottom: RGB, ring: RGB, drop: RGB) -> [UInt8] {
+    var out = [UInt8](repeating: 255, count: n * 4)
+    @inline(__always) func byte(_ v: Double) -> UInt8 { UInt8(min(max(v.rounded(), 0), 255)) }
+    for i in 0..<n {
+        let paper = mix(top, bottom, diagonal(i))
+        let a = layers.ring[i], c = layers.drop[i]
+        out[i * 4]     = byte(paper.r + a * (ring.r - paper.r) + c * (drop.r - paper.r))
+        out[i * 4 + 1] = byte(paper.g + a * (ring.g - paper.g) + c * (drop.g - paper.g))
+        out[i * 4 + 2] = byte(paper.b + a * (ring.b - paper.b) + c * (drop.b - paper.b))
+    }
+    return out
+}
+
+/// PNG بلا قناة شفافية: المتجر لا يقبل أيقونةً شفافة، والمعتمة لا تحتاج قناتها.
+func writePNG(_ rgba: [UInt8], to path: String) {
+    var data = rgba
+    let ctx = CGContext(data: &data, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let image = ctx.makeImage()!
+    let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL,
+                                               UTType.png.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(dest, image, nil)
+    guard CGImageDestinationFinalize(dest) else { fatalError("تعذّرت الكتابة: \(path)") }
+}
+
+// MARK: التشغيل
 
 let root = FileManager.default.currentDirectoryPath
 let assets = "\(root)/Athar/Resources/Assets.xcassets"
-let fm = FileManager.default
+let original = loadPixels("\(assets)/AppIcon.appiconset/AppIcon-1024.png")
+let layers = decompose(original)
+
+// الحارس: الأصل يُعاد تركيبه من طبقتيه ويُقابَل بنفسه قبل أن يُكتب شيء.
+let rebuilt = compose(layers, top: paperTop, bottom: paperBottom, ring: ringInk, drop: dropInk)
+var worst = 0.0
+for i in 0..<n { for ch in 0..<3 { worst = max(worst, abs(Double(rebuilt[i * 4 + ch]) - Double(original[i * 4 + ch]))) } }
+guard worst <= maxRebuildError else {
+    fatalError("الأصل لا يُعاد تركيبه من طبقتيه (أقصى فارق \(worst)) — هل بُدّلت أيقونة المتجر؟ لم يُكتب شيء.")
+}
+print("الأصل يُعاد تركيبه بفارق أقصاه \(Int(worst)) من ٢٥٥")
 
 for s in specs {
     let dir = "\(assets)/\(s.name).appiconset"
-    try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     let file = "\(s.name)-1024.png"
-    try! render(s).write(to: URL(fileURLWithPath: "\(dir)/\(file)"))
+    writePNG(compose(layers, top: rgb(s.top), bottom: rgb(s.bottom), ring: rgb(s.ring), drop: dropInk),
+             to: "\(dir)/\(file)")
     let contents = """
     {
       "images" : [
@@ -122,6 +181,6 @@ for s in specs {
     }
     """
     try! contents.write(toFile: "\(dir)/Contents.json", atomically: true, encoding: .utf8)
-    print("wrote \(s.name)")
+    print("كُتبت \(s.name) — \(s.title)")
 }
-print("done: \(specs.count) icons")
+print("تمّ: \(specs.count) أيقونة")
