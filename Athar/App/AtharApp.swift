@@ -35,6 +35,7 @@ struct AtharApp: App {
                 )) {
                     // الشاشة المعروضة لا ترث اتجاه الواجهة ولا صبغتها من الجذر، فنفرضهما صراحةً.
                     OnboardingView()
+                        .appAppearance()
                         .environmentObject(store)
                         .environment(\.layoutDirection, AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection)
                         .tint(Theme.accent)
@@ -49,6 +50,7 @@ struct AtharApp: App {
                 }
                 .onOpenURL { url in if let r = AppRoute(url: url) { store.pendingRoute = r } }
                 .preferredColorScheme(preferredScheme)
+                .modifier(ShownSchemeProbe())
                 // المرآة على النافذة نفسها — من أول رسم ومع كل تبدّل (فتح القارئ الليلي، تغيير المظهر).
                 .onChange(of: preferredScheme, initial: true) { _, scheme in WindowStyle.apply(scheme) }
 
@@ -89,14 +91,52 @@ struct AtharApp: App {
         }
     }
 
+    private var preferredScheme: ColorScheme? { store.preferredScheme }
+}
+
+extension AtharStore {
     /// سِمة الواجهة المفروضة: ورق القارئ الظاهر أوّلًا، ثم مظهر التطبيق (فاتح/داكن/النظام).
-    private var preferredScheme: ColorScheme? {
-        switch store.readerScheme {
+    var preferredScheme: ColorScheme? {
+        switch readerScheme {
         case .light: return .light
         case .dark:  return .dark
-        case .none:  return store.appearance.colorScheme
+        case .none:  return appearance.colorScheme
         }
     }
+}
+
+/// السِمة التي يُرسم بها الجذر الآن: المختارة إن اختيرت، وسِمة الجهاز مع «حسب الجهاز».
+/// الجذر وحده يتابع الجهاز بلا تجاوز، فمنه تأخذ الأغطية.
+@MainActor private final class ShownScheme: ObservableObject {
+    static let shared = ShownScheme()
+    @Published var value: ColorScheme?
+}
+
+private struct ShownSchemeProbe: ViewModifier {
+    @Environment(\.colorScheme) private var shown
+    func body(content: Content) -> some View {
+        content.onChange(of: shown, initial: true) { _, now in
+            if ShownScheme.shared.value != now { ShownScheme.shared.value = now }
+        }
+    }
+}
+
+/// الغطاء المعروض (الإعدادات، الأقسام، وجهات البحث، الترحيب) يعلن سِمته لنفسه، وصريحةً دائمًا.
+/// بغير إعلانٍ يرثها من الجذر متأخرةً تبديلةً واحدة: من اختار «داكن» ثم «فاتح» وهو في
+/// الإعدادات رأى ساعة شريط الحالة بيضاء على ورقٍ صار فاتحًا، لأن متحكّم الغطاء يحسب لون
+/// الشريط من سِمةٍ سبقت التبديل. وبإعلان «لا شيء» مع «حسب الجهاز» يبقى على آخر ما أُعلن له
+/// (SwiftUI لا يمسحه)، فيُعطى سِمة الجذر الظاهرة نفسها: صريحةً، وتتبع الجهاز لأن الجذر يتبعه.
+private struct AppAppearance: ViewModifier {
+    @EnvironmentObject private var store: AtharStore
+    @ObservedObject private var root = ShownScheme.shared
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(store.preferredScheme ?? root.value)
+    }
+}
+
+extension View {
+    /// يوضع داخل ‎`.environmentObject(store)` لكل غطاء بملء الشاشة.
+    func appAppearance() -> some View { modifier(AppAppearance()) }
 }
 
 /// مرآة UIKit لـpreferredColorScheme: النمط يُكتب على النافذة نفسها أيضًا. لقطتا مبدّل
@@ -111,9 +151,24 @@ private enum WindowStyle {
         case .dark:  style = .dark
         default:     style = .unspecified
         }
+        write(style)
+        // SwiftUI يكتب تفضيله بعد هذا السطر في الدورة نفسها أحيانًا؛ فتُعاد الكتابة في الدورة التالية.
+        DispatchQueue.main.async { write(style) }
+    }
+
+    @MainActor private static func write(_ style: UIUserInterfaceStyle) {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows where window.overrideUserInterfaceStyle != style {
-                window.overrideUserInterfaceStyle = style
+            for window in scene.windows {
+                if window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
+                // الأوراق المعروضة يكتب SwiftUI النمط على متحكّمها هي، ولا يمسحه حين يعود التفضيل
+                // إلى «حسب الجهاز»: من بدّل والورقة أمامه بقيت على سِمتها القديمة والتطبيق خلفها
+                // قد تبدّل، حتى يُغلقها. فتُكتب السلسلة كلها. (الأغطية بملء الشاشة تعلن سِمتها
+                // لنفسها — انظر AppAppearance — وهذه الكتابة لا تخالف ما أعلنته.)
+                var presented = window.rootViewController?.presentedViewController
+                while let controller = presented {
+                    if controller.overrideUserInterfaceStyle != style { controller.overrideUserInterfaceStyle = style }
+                    presented = controller.presentedViewController
+                }
             }
         }
     }

@@ -103,6 +103,7 @@ struct RootView: View {
                 RouteDestination(route: route)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(loc("إغلاق")) { coveredRoute = nil } } }
             }
+            .appAppearance()
             .environmentObject(store)
             .environment(\.layoutDirection, .rightToLeft)
             .tint(Theme.accent)
@@ -122,6 +123,7 @@ struct RootView: View {
                     }
             }
             // الغطاء لا يرث الاتجاه ولا الصبغة من الجذر، فنفرضهما كما تفعل بقية الأوراق.
+            .appAppearance()
             .environmentObject(store)
             .environment(\.layoutDirection, .rightToLeft)
             .tint(Theme.accent)
