@@ -170,12 +170,16 @@ struct SurahReaderView: View {
 
     /// عرض اللوحة الآن، أو nil إن لم يتّسع لها المكان.
     private var tafsirWidth: CGFloat? {
-        guard sizeClass == .regular else { return nil }
+        guard sizeClass == .regular || wideReader else { return nil }
         return TafsirPanel.width(available: readerWidth)
     }
 
     /// عَرضتان متقابلتان: الشاشة العريضة وحدها تحملهما، والهاتف لا يسع إلا واحدة.
-    private var twoPages: Bool { sizeClass == .regular && store.mushafSpread == .two }
+    /// الشاشة تسع صفحتين إذا بلغ عرضها عرضَ هاتفين: الآيباد بوضعيه، والهاتف المطويّ
+    /// إذا فُتح. والهاتف وحده لا يبلغه.
+    private var wideReader: Bool { readerWidth >= Self.spreadMinWidth }
+    static let spreadMinWidth: CGFloat = 600
+    private var twoPages: Bool { wideReader && store.mushafSpread == .two }
 
     /// ما يُحتسب ببلوغ صفحة: تقدّم الختمة، وعدّ الصفحات، وكهف الجمعة. صفحتا
     /// العَرضة تُحتسبان كلتاهما بالترتيب — وإلا وقفت الختمة عند العرض المزدوج
@@ -335,7 +339,7 @@ struct SurahReaderView: View {
             if tafsirWidth != nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     // الزرّ يكتب في المخزن كما تكتب الضوابط: طريقان إلى خيارٍ واحد.
-                    Button { withAnimation(Motion.snappy) { store.mushafSpread = sidePanel ? .one : .tafsir } } label: {
+                    Button { withAnimation(Motion.snappy) { store.mushafSpread = sidePanel ? .two : .tafsir } } label: {
                         Image(systemName: sidePanel ? "sidebar.trailing" : "sidebar.trailing")
                             .symbolVariant(sidePanel ? .fill : .none)
                     }
@@ -386,7 +390,7 @@ struct SurahReaderView: View {
             // صنف حجمها «مضغوط»، فلو سألتْه لسقط خيار الشاشة العريضة عن الآيباد.
             // ارتفاعٌ ثابت كان يقصّ الورقة في منتصف قسمٍ فتبدو مبتورة، والسحب داخلها
             // كان يمطّها بدل أن يمرّر محتواها. فالمقاسان قياسيّان، والسحب تمريرٌ لا مطّ.
-            ReaderControls(wide: sizeClass == .regular)
+            ReaderControls(wide: wideReader)
                 .presentationDetents([.medium, .large])
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
@@ -850,12 +854,59 @@ struct MushafPager: View {
     /// آخر صفحةٍ (أو عَرضة) بُلِّغ بها — مرجعُ العودة إذا تغيّر العرض.
     @State private var shownPage: Int?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
     /// مبادئ العَرضات: كلٌّ تبدأ بصفحة وترية (١ مع ٢، ٣ مع ٤) كالمصحف المطبوع.
     /// والوقوف عند ٦٠٣ يضمن لكل مبدأٍ مقابلةً، فلا تبقى صفحةٌ وحدها. ثابتة
     /// تُحسب مرّة: الجسم يُعاد تقويمه مع كل صفحةٍ تُقلَّب.
     private static let spreadStarts = Array(stride(from: 1, through: Quran.pageCount - 1, by: 2))
 
     var body: some View {
+        // التقليب كالورق في كل الأجهزة. ومن خفّف الحركة، أو يقرأ بـVoiceOver (وتمريره
+        // بثلاثة أصابع يعرفه عرضُ التمرير لا قلّابُ الورق)، بقي له الانزلاق الهادئ.
+        if reduceMotion || voiceOver {
+            slidingPager
+        } else {
+            GeometryReader { geo in
+                MushafCurlPager(startPage: shownPage ?? startPage, spread: spread, jumpTo: jumpTo,
+                                page: { p in AnyView(pageView(p).background(palette.paper)
+                                    .overlay(alignment: creaseEdge(of: p)) { if spread && !madinahPages { crease } }) },
+                                onSettle: { report($0) },
+                                onJumpHandled: { jumpTo = nil })
+                    // إدارة الجهاز أو فتح المطويّ والورقة في منتصف انثنائها تُعلّقها في UIKit
+                    // نصفَ مقلوبة وتخلط العَرضة. فكل قياسٍ جديد يبني القلّاب من أوّله على
+                    // آخر ما استقرّ — بلا ورقةٍ عالقة ولا صفحةٍ في غير موضعها.
+                    .id(Int(geo.size.width) * 10_000 + Int(geo.size.height))
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+    }
+
+    @Environment(\.layoutDirection) private var direction
+
+    /// صفحات مصحف المدينة ترسم كعبها بطولها وتلاصقه بنفسها.
+    private var madinahPages: Bool { madinah && MadinahMushaf.isAvailable }
+
+    /// الحافّة الداخلية لصفحةٍ من العَرضة — حيث تلتقي بأختها عند الكعب. الوترية يمنى
+    /// فكعبُها يسارها، والشفعية يسرى فكعبُها يمينها.
+    private func creaseEdge(of page: Int) -> Alignment {
+        let left = !page.isMultiple(of: 2)
+        let rtl = direction == .rightToLeft
+        return left == rtl ? .trailing : .leading
+    }
+
+    /// كعب المصحف المفتوح: خطٌّ يجمع الصفحتين كما يجمعهما التجليد. يُرسم في حافّة
+    /// كلّ صفحة فينثني معها حين تُقلَّب، ولا يبقى خطٌّ معلّق فوق ورقةٍ تتحرّك.
+    private var crease: some View {
+        Rectangle()
+            .fill(palette.hairline)
+            .frame(width: 1)
+            .padding(.top, 22)
+            .padding(.bottom, bottomInset + 22)
+    }
+
+    private var slidingPager: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
@@ -969,7 +1020,8 @@ struct MushafPager: View {
                             playing: playing, selected: selected,
                             isDark: isDark,
                             bottomInset: bottomInset, playerOverlay: playerOverlay,
-                            onTapAyah: onTapAyah)
+                            onTapAyah: onTapAyah,
+                            spineOnLeft: spread ? !page.isMultiple(of: 2) : nil)
         } else {
             MushafPageContent(page: page, palette: palette, scale: scale,
                               bookmarks: bookmarks, highlights: highlights,
@@ -987,7 +1039,8 @@ struct MushafPager: View {
     private func spreadLeaf(_ first: Int) -> some View {
         HStack(spacing: 0) {
             pageView(first)
-            gutter
+            // صفحات المدينة ترسم كعبها بنفسها؛ فلا يُضاف خيطٌ ثالث بينهما.
+            if !madinahPages { gutter }
             pageView(first + 1)
         }
     }

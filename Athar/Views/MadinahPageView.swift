@@ -21,8 +21,12 @@ struct MadinahPageView: View {
     /// وما زاده مشغّل التلاوة: يُفسح له بالتمرير لا بإعادة رصّ الصفحة.
     var playerOverlay: CGFloat = 0
     let onTapAyah: (AyahRef) -> Void
+    /// في العَرضة: جهة الكعب من هذه الصفحة (يسارًا لليمنى، ويمينًا لليسرى). تُلاصقه
+    /// الصفحة كما في المصحف المفتوح، ويُرسم عنده خطٌّ بطولها. `nil` للصفحة المفردة.
+    var spineOnLeft: Bool? = nil
 
     @EnvironmentObject private var store: AtharStore
+    @Environment(\.layoutDirection) private var direction
     /// الآيات التي كشفها القارئ بالنقر في وضع الحفظ (تُنسى مع الصفحة).
     @State private var revealed: Set<String> = []
 
@@ -35,10 +39,18 @@ struct MadinahPageView: View {
             let available = CGSize(width: geo.size.width,
                                    height: max(0, geo.size.height - bottomPad - Self.topPad))
             let metrics = MadinahPageMetrics.fit(available: available)
+            let hug = spineAlignment
             ScrollView(.vertical) {
                 sheet(metrics)
                     .frame(width: metrics.pageSize.width, height: metrics.pageSize.height)
-                    .frame(maxWidth: .infinity, minHeight: available.height, alignment: .center)
+                    .padding(hug == .leading ? .leading : .trailing, spineOnLeft == nil ? 0 : Self.spineGap)
+                    .frame(maxWidth: .infinity, minHeight: available.height, alignment: hug)
+                    .overlay(alignment: hug) {
+                        if spineOnLeft != nil {
+                            Rectangle().fill(palette.hairline)
+                                .frame(width: 1, height: metrics.pageSize.height)
+                        }
+                    }
                     .padding(.top, Self.topPad)
                     .padding(.bottom, bottomPad + playerOverlay)
             }
@@ -47,6 +59,16 @@ struct MadinahPageView: View {
             // المائل) أو علاها المشغّل فحجب آخر سطرٍ منها.
             .scrollDisabled(!metrics.scrolls && playerOverlay == 0)
         }
+    }
+
+    /// بين حافّة الصفحة وكعبها — فسحةٌ تفصل إطارَي الصفحتين ولا تبعدهما.
+    private static let spineGap: CGFloat = 10
+
+    /// محاذاة الصفحة في نصفها: نحو الكعب في العَرضة، وفي الوسط إن كانت وحدها.
+    /// الكعب جهةٌ مطلقة، والمحاذاة تتبع اتجاه البيئة.
+    private var spineAlignment: Alignment {
+        guard let left = spineOnLeft else { return .center }
+        return left == (direction == .rightToLeft) ? .trailing : .leading
     }
 
     @ViewBuilder

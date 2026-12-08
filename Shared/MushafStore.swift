@@ -242,10 +242,11 @@ extension AtharStore {
         set { defaults.set(newValue.rawValue, forKey: MKey.readingMode); objectWillChange.send() }
     }
 
-    /// بماذا تُملأ الشاشة العريضة. الافتراضي صفحةٌ واحدة كما كان،
-    /// فلا يتبدّل مصحف قارئٍ من غير أن يطلب.
+    /// بماذا تُملأ الشاشة العريضة. الافتراضي صفحتان متقابلتان كالمصحف المفتوح
+    /// (طلب صاحب التطبيق، ٨ ديسمبر ٢٠٢٦): صفحةٌ وحدها على الآيباد تترك نصف الشاشة
+    /// فارغًا. ومن اختار غيرهما بقي على اختياره.
     var mushafSpread: MushafSpread {
-        get { MushafSpread(rawValue: defaults.string(forKey: MKey.spread) ?? "") ?? .one }
+        get { MushafSpread(rawValue: defaults.string(forKey: MKey.spread) ?? "") ?? .two }
         set { defaults.set(newValue.rawValue, forKey: MKey.spread); objectWillChange.send() }
     }
 
