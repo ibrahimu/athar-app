@@ -12,8 +12,8 @@ import UserNotifications
 /// فإن صُحّح في الملف تبدّل في التنبيه من نفسه.
 final class ReminderAttributionTests: XCTestCase {
 
-    /// سقف المتن الذي ارتضاه الملف نفسه لمتنٍ منقول (قصّ «حديث اليوم» عند ١٨٠).
-    /// وما زاد عليه يقصّه النظام من آخره — وآخرُه هو العزو بعينه.
+    /// سقف المتن الذي يحمل عزوه في ذيله: ما زاد عليه يقصّه النظام من آخره — وآخرُه
+    /// هو العزو بعينه. («حديث اليوم» كان يُقصّ عند هذا الحدّ، ثم صار يصل كاملًا وعزوه في سطره الثاني.)
     private static let bodyLimit = 180
 
     private func makeStore(_ label: String = #function) -> AtharStore {
@@ -156,6 +156,13 @@ final class ReminderAttributionTests: XCTestCase {
         let store = makeStore()
         enableEverything(store)
         for request in Reminders.makePlan(store: store) {
+            // «حديث اليوم» خارج هذا السقف عن قصد: متنه يصل كاملًا (قصُّه عند ١٨٠ كان يبتره
+            // وتخريجه فوقه كأنه له كلّه)، وعزوه في السطر الثاني لا في ذيل المتن، فلا يبتلعه
+            // قصّ النظام. وكان هذا الاختبار ينجح أو يسقط بحسب طول حديث اليوم الذي يُشغَّل فيه.
+            if request.identifier.hasPrefix(Reminders.hadithPrefix) {
+                XCTAssertFalse(request.content.subtitle.isEmpty, "\(request.identifier) بلا تخريج في سطره الثاني")
+                continue
+            }
             XCTAssertLessThanOrEqual(request.content.body.count, Self.bodyLimit,
                                      "\(request.identifier): \(request.content.body)")
         }
