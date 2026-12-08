@@ -221,11 +221,10 @@ struct ComfortAyahText: View {
     var body: some View {
         if MadinahMushaf.isAvailable,
            let text = MadinahMushaf.book?.text(surah: ref.surah, ayah: ref.ayah, withMarker: true) {
-            Text(text)
-                .font(.custom(MadinahTypesetter.fontName, fixedSize: Self.baseSize * scale))
-                .foregroundStyle(color)
-                .lineSpacing(5 * scale)
-                .multilineTextAlignment(.leading)
+            // أسطرٌ مستويةُ الطرفين كسطر المصحف: النصّ المرسَل يترك طرفه الأيسر مسنّنًا
+            // فيبدو مبعثرًا، وأظهرُ ما يكون على عرض iPad.
+            ComfortJustifiedText(text: text, size: Self.baseSize * scale, lineSpacing: 5 * scale, color: color)
+                .accessibilityElement()
                 .accessibilityLabel(Quran.text(ref) ?? "")
         } else {
             Text(Quran.text(ref) ?? "")
@@ -234,6 +233,45 @@ struct ComfortAyahText: View {
                 .lineSpacing(12 * scale)
                 .multilineTextAlignment(.leading)
         }
+    }
+}
+
+/// نصّ الآية بخطّ المجمع مضبوطًا من الطرفين. الأداة لا تُلمس — اللمسة للصفّ حولها
+/// (خيارات الآية)، فلا تحديد ولا تفاعل هنا.
+private struct ComfortJustifiedText: UIViewRepresentable {
+    let text: String
+    let size: CGFloat
+    let lineSpacing: CGFloat
+    let color: Color
+
+    func makeUIView(context: Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.isUserInteractionEnabled = false
+        label.backgroundColor = .clear
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return label
+    }
+
+    func updateUIView(_ label: UILabel, context: Context) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .justified
+        paragraph.baseWritingDirection = .rightToLeft
+        paragraph.lineSpacing = lineSpacing
+        paragraph.lineBreakMode = .byWordWrapping
+        let font = UIFont(name: MadinahTypesetter.fontName, size: size) ?? .systemFont(ofSize: size)
+        let content = NSAttributedString(string: text, attributes: [
+            .font: font, .foregroundColor: UIColor(color), .paragraphStyle: paragraph,
+        ])
+        if label.attributedText?.isEqual(to: content) != true { label.attributedText = content }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {
+        guard let width = proposal.width, width > 0, width.isFinite else { return nil }
+        uiView.preferredMaxLayoutWidth = width
+        let h = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        return CGSize(width: width, height: ceil(h))
     }
 }
 
