@@ -16,8 +16,11 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     /// اسم مجموعة الأصول — وهو ما يُسلَّم للنظام، عدا الأصل فبلا اسم.
     var assetName: String? { self == .original ? nil : "AppIcon-" + rawValue }
 
-    /// المعاينة داخل التطبيق تُقرأ من الحزمة بالاسم الكامل، والأصل باسمه هو.
-    var previewAsset: String { self == .original ? "AppIcon-1024" : "AppIcon-" + rawValue + "-1024" }
+    /// المعاينة داخل التطبيق صورةٌ عاديّة مصغّرة من الأيقونة نفسها، يكتبها المولّد
+    /// `store/render-app-icons.swift` مع الأيقونات. مجموعات الأيقونات لا تُفتح
+    /// بـ`UIImage(named:)` — مصنّف الأصول يحفظها أيقوناتٍ للنظام وحده — فكان المنتقي
+    /// يعرض بلاطاتٍ بديلة لا تشبه ما سيظهر على الشاشة الرئيسية.
+    var previewAsset: String { "IconPreview-" + rawValue }
 
     var title: String {
         switch self {

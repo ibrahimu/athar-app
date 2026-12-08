@@ -561,7 +561,7 @@ struct OnboardingView: View {
         } label: {
             VStack(spacing: 6) {
                 Group {
-                    if let image = UIImage(named: choice.previewAsset) ?? UIImage(named: choice.assetName ?? "AppIcon") {
+                    if let image = UIImage(named: choice.previewAsset) {
                         Image(uiImage: image).resizable().scaledToFill()
                     } else {
                         RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Theme.surfaceAlt)

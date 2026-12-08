@@ -25,6 +25,16 @@ final class ReleaseReadinessTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
+    /// منتقي الأيقونات يعرض الأيقونة نفسها لا شبيهًا لها: كانت صورها تُطلب من مجموعات
+    /// الأيقونات — وتلك لا تُفتح بالاسم — فظهرت بلاطاتٌ متدرّجة بديلة مكان الاثنتي عشرة كلها.
+    func testEveryAppIconChoiceHasARealPreview() {
+        for choice in AppIconChoice.allCases {
+            let image = UIImage(named: choice.previewAsset)
+            XCTAssertNotNil(image, "لا معاينة لأيقونة \(choice.rawValue)")
+            XCTAssertEqual(image?.size.width, image?.size.height, choice.rawValue)
+        }
+    }
+
     func testEveryPhraseResolvesItsSourceAndHasUniqueIdentity() {
         XCTAssertFalse(PhraseLibrary.all.isEmpty)
         XCTAssertEqual(Set(PhraseLibrary.all.map(\.id)).count, PhraseLibrary.all.count)

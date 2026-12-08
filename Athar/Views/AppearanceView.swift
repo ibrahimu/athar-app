@@ -362,7 +362,8 @@ struct AppearanceView: View {
                 if let image = iconImage(choice) {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    iconPlaceholder(choice)
+                    // لا تُرسم أيقونةٌ من عندنا مكان الغائبة: بلاطة صامتة أصدق من شبيهٍ ملوّن.
+                    Theme.surfaceAlt
                 }
             }
             .frame(width: side, height: side)
@@ -396,36 +397,9 @@ struct AppearanceView: View {
         .scaleEffect(on ? 1.03 : 1)
     }
 
-    /// صورة الأيقونة من الحزمة: باسم ملفّ الألف والأربعة والعشرين أولًا، ثم باسم
-    /// مجموعتها — فمصنّف الأصول لا يفتح الأيقونات البديلة بالاسمين معًا في كل إصدار.
+    /// صورة الأيقونة نفسها مصغّرةً — ما يراه هنا هو ما سيراه على الشاشة الرئيسية.
     private func iconImage(_ choice: AppIconChoice) -> UIImage? {
-        UIImage(named: choice.previewAsset) ?? UIImage(named: choice.assetName ?? "AppIcon")
-    }
-
-    /// وإن أبى الاسمان، رُسمت بلاطةٌ بلون الطابع الذي سُمّيت الأيقونة به:
-    /// يبقى اللون دليلًا على ما سيصير إليه شكلها وإن غاب رسمها.
-    private func iconPlaceholder(_ choice: AppIconChoice) -> some View {
-        let theme = iconTheme(choice)
-        let accent  = Color.adaptive(light: Color(hex: theme.accent.light),  dark: Color(hex: theme.accent.dark))
-        let accent2 = Color.adaptive(light: Color(hex: theme.accent2.light), dark: Color(hex: theme.accent2.dark))
-        return LinearGradient(colors: [accent2, accent], startPoint: .topTrailing, endPoint: .bottomLeading)
-            .overlay(
-                Image(systemName: "drop.fill")
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(Color(hex: theme.canvas.light).opacity(0.92))
-                    .accessibilityHidden(true)
-            )
-    }
-
-    /// الطابع الذي منه لون البديل. أكثر الأسماء تلتقي مع أسماء الطوابع، و«ليلي»
-    /// و«عسلي» لا طابع باسمهما فيُلحقان بأقربهما لونًا.
-    private func iconTheme(_ choice: AppIconChoice) -> AppTheme {
-        switch choice {
-        case .original: return .green
-        case .night:    return .indigo
-        case .honey:    return .amber
-        default:        return AppTheme(rawValue: choice.rawValue) ?? .green
-        }
+        UIImage(named: choice.previewAsset)
     }
 
     /// من بدّل طابعه لم يطلب تبديل أيقونته: تُعرض الموافقة عرضًا، ولا تُلبَس إلا بضغطة منه.

@@ -142,6 +142,43 @@ func writePNG(_ rgba: [UInt8], to path: String) {
     guard CGImageDestinationFinalize(dest) else { fatalError("تعذّرت الكتابة: \(path)") }
 }
 
+/// معاينة المنتقي داخل التطبيق: الأيقونة نفسها مصغّرةً في مجموعة صورٍ عاديّة.
+/// مجموعات الأيقونات لا يفتحها `UIImage(named:)`، فلا تُعرض في التطبيق إلا من هنا.
+let previewSide = 192
+func writePreview(_ rgba: [UInt8], choice: String, assets: String) {
+    var data = rgba
+    let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    let info = CGImageAlphaInfo.noneSkipLast.rawValue
+    let full = CGContext(data: &data, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                         space: space, bitmapInfo: info)!.makeImage()!
+    let small = CGContext(data: nil, width: previewSide, height: previewSide, bitsPerComponent: 8,
+                          bytesPerRow: previewSide * 4, space: space, bitmapInfo: info)!
+    small.interpolationQuality = .high
+    small.draw(full, in: CGRect(x: 0, y: 0, width: previewSide, height: previewSide))
+    let name = "IconPreview-\(choice)"
+    let dir = "\(assets)/\(name).imageset"
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(dir)/\(name).png") as CFURL,
+                                               UTType.png.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(dest, small.makeImage()!, nil)
+    guard CGImageDestinationFinalize(dest) else { fatalError("تعذّرت الكتابة: \(name)") }
+    let contents = """
+    {
+      "images" : [
+        {
+          "filename" : "\(name).png",
+          "idiom" : "universal"
+        }
+      ],
+      "info" : {
+        "author" : "xcode",
+        "version" : 1
+      }
+    }
+    """
+    try! contents.write(toFile: "\(dir)/Contents.json", atomically: true, encoding: .utf8)
+}
+
 // MARK: التشغيل
 
 let root = FileManager.default.currentDirectoryPath
@@ -157,13 +194,15 @@ guard worst <= maxRebuildError else {
     fatalError("الأصل لا يُعاد تركيبه من طبقتيه (أقصى فارق \(worst)) — هل بُدّلت أيقونة المتجر؟ لم يُكتب شيء.")
 }
 print("الأصل يُعاد تركيبه بفارق أقصاه \(Int(worst)) من ٢٥٥")
+writePreview(original, choice: "original", assets: assets)
 
 for s in specs {
     let dir = "\(assets)/\(s.name).appiconset"
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     let file = "\(s.name)-1024.png"
-    writePNG(compose(layers, top: rgb(s.top), bottom: rgb(s.bottom), ring: rgb(s.ring), drop: dropInk),
-             to: "\(dir)/\(file)")
+    let pixels = compose(layers, top: rgb(s.top), bottom: rgb(s.bottom), ring: rgb(s.ring), drop: dropInk)
+    writePNG(pixels, to: "\(dir)/\(file)")
+    writePreview(pixels, choice: String(s.name.dropFirst("AppIcon-".count)), assets: assets)
     let contents = """
     {
       "images" : [
