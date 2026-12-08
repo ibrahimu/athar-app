@@ -8,17 +8,16 @@ Usage:
   python3 store/wallet/resign-quran.py --key pass.key --certificate pass.pem --chain wwdr.pem
 
 Needs Pillow (palette PNGs keep the passes small) and the Pass Type ID
-certificate for pass.com.ibrahim.athar. A new serial tag makes the redrawn card
-a new pass: a card already in someone's Wallet keeps its old picture, and the
-app offers the new one instead of calling the old one "added".
+certificate for pass.com.ibrahim.athar. Serial numbers stay as shipped: Wallet
+knows a pass by its type and serial, so the redrawn card is the same card and
+the app replaces it in place (replacePass) instead of adding a second copy.
 """
-import argparse, hashlib, io, json, pathlib, shutil, subprocess, tempfile, zipfile
+import argparse, hashlib, io, json, os, pathlib, shutil, subprocess, tempfile, zipfile
 from PIL import Image
 
 parser = argparse.ArgumentParser()
 for flag in ('key', 'certificate', 'chain'):
     parser.add_argument('--' + flag, required=True, type=pathlib.Path)
-parser.add_argument('--serial-tag', default='paper-17')
 args = parser.parse_args()
 
 root = pathlib.Path(__file__).resolve().parents[2]
@@ -44,7 +43,6 @@ with tempfile.TemporaryDirectory(prefix='athar-wallet-') as temp:
                     '-o', str(tmp / 'strips')], check=True)
     subprocess.run([str(tmp / 'strips'), str(root), str(tmp / 'art')], check=True)
 
-    serials = {}
     for card in quran:
         work = tmp / 'pass' / card['id']
         work.mkdir(parents=True)
@@ -57,9 +55,6 @@ with tempfile.TemporaryDirectory(prefix='athar-wallet-') as temp:
             (work / f'strip@{scale}.png').write_bytes(palette_png(tmp / 'art' / card['id'] / f'strip@{scale}.png'))
         metadata = json.loads((work / 'pass.json').read_text())
         assert metadata['serialNumber'] == card['serial'], card['id']
-        serials[card['id']] = f"athar-{card['id']}-{args.serial_tag}"
-        metadata['serialNumber'] = serials[card['id']]
-        (work / 'pass.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=1))
 
         manifest = {p.name: hashlib.sha1(p.read_bytes()).hexdigest() for p in work.iterdir() if p.is_file()}
         (work / 'manifest.json').write_text(json.dumps(manifest, sort_keys=True))
@@ -74,14 +69,13 @@ with tempfile.TemporaryDirectory(prefix='athar-wallet-') as temp:
             for asset in sorted(work.iterdir()):
                 archive.write(asset, asset.name)
 
-    # Only replace shipped files after every signature has been verified.
+    # Only replace shipped files after every signature has been verified. Each file
+    # lands whole (copy beside it, then rename); passes.json is not touched at all.
     for card in quran:
-        shutil.copyfile(tmp / (card['id'] + '.pkpass'), folder / (card['id'] + '.pkpass'))
-        shutil.copyfile(tmp / 'pass' / card['id'] / 'strip@3x.png', folder / (card['id'] + '-preview.png'))
-        card['serial'] = serials[card['id']]
+        for source, name in ((tmp / (card['id'] + '.pkpass'), card['id'] + '.pkpass'),
+                             (tmp / 'pass' / card['id'] / 'strip@3x.png', card['id'] + '-preview.png')):
+            staged = folder / ('.' + name + '.new')
+            shutil.copyfile(source, staged)
+            os.replace(staged, folder / name)
 
-text = (folder / 'passes.json').read_text()
-indent = 2 if text.startswith('[\n  ') else 1 if text.startswith('[\n ') else None
-(folder / 'passes.json').write_text(json.dumps(catalogue, ensure_ascii=False, indent=indent)
-                                    + ('\n' if text.endswith('\n') else ''))
-print(f'Redrew and signed {len(quran)} Quran passes ({args.serial_tag}).')
+print(f'Redrew and signed {len(quran)} Quran passes; serials unchanged.')

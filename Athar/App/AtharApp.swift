@@ -19,6 +19,7 @@ struct AtharApp: App {
         store.prepareReadingPaths()
         // جدول مصحف المدينة يُفكّ في الخلفية، فلا يتعثّر فتح المصحف أول مرّة.
         MadinahMushaf.warmUp()
+        WalletRedraw.applyAtLaunch()
         _store = StateObject(wrappedValue: store)
     }
 

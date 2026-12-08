@@ -195,6 +195,7 @@ struct WalletCardsView: View {
     private func refresh() {
         guard PKPassLibrary.isPassLibraryAvailable() else { return }
         inWallet = Set(passes.filter { library.containsPass($0.value) }.map(\.key))
+        WalletRedraw.apply(passes: passes, inWallet: inWallet, library: library)
     }
 
     /// «أضف الكل»: واجهة النظام لإضافة عدة بطاقات دفعة واحدة بلا متحكّم عرض —
@@ -536,6 +537,52 @@ private struct WalletAddButton: UIViewRepresentable {
         return button
     }
     func updateUIView(_ uiView: PKAddPassButton, context: Context) {}
+}
+
+/// البطاقات القرآنية أُعيد رسمها بخط المصحف برقمها التسلسلي نفسه. من كانت في محفظته
+/// بصورتها الأولى تُستبدل في مكانها مرّة واحدة: لا تتكرّر ولا تبقى على رسمها القديم.
+/// وما لم يكن في المحفظة فلا شأن له: يُضاف بعدُ برسمه الجديد.
+enum WalletRedraw {
+    static let key = "athar.wallet.redrawn.mushaf"
+
+    @MainActor
+    static func apply(passes: [String: PKPass], inWallet: Set<String>, library: PKPassLibrary,
+                      defaults: UserDefaults = .standard) {
+        guard !passes.isEmpty else { return }
+        var settled = Set(defaults.stringArray(forKey: key) ?? [])
+        let pending = WalletCardLibrary.cards.filter { $0.isQuran && !settled.contains($0.id) }
+        guard !pending.isEmpty else { return }
+        for card in pending {
+            guard let pass = passes[card.id] else { continue }
+            if !inWallet.contains(card.id) || library.replacePass(with: pass) { settled.insert(card.id) }
+        }
+        defaults.set(settled.sorted(), forKey: key)
+    }
+
+    /// عند الإقلاع، ومرّة واحدة: من لا يفتح قسم البطاقات تُحدَّث بطاقاته كذلك. تُحمَّل
+    /// البطاقات القرآنية وحدها، في الخلفية، ولا يُحمَّل شيء بعد أن تُحسم كلّها.
+    static func applyAtLaunch(defaults: UserDefaults = .standard) {
+        let settled = Set(defaults.stringArray(forKey: key) ?? [])
+        let pending = WalletCardLibrary.cards.filter { $0.isQuran && !settled.contains($0.id) }
+        guard !pending.isEmpty, PKPassLibrary.isPassLibraryAvailable() else { return }
+        Task.detached(priority: .utility) {
+            var passes: [String: PKPass] = [:]
+            for card in pending {
+                guard let url = WalletCardLibrary.passURL(for: card),
+                      let data = try? Data(contentsOf: url),
+                      let pass = try? PKPass(data: data),
+                      pass.serialNumber == card.serial,
+                      pass.passTypeIdentifier == WalletCardLibrary.passTypeIdentifier else { continue }
+                passes[card.id] = pass
+            }
+            let loaded = passes
+            await MainActor.run {
+                let library = PKPassLibrary()
+                let inWallet = Set(loaded.filter { library.containsPass($0.value) }.map(\.key))
+                apply(passes: loaded, inWallet: inWallet, library: library, defaults: defaults)
+            }
+        }
+    }
 }
 
 /// التحقق من التواقيع وفك الملفات بعيدًا عن MainActor، مع إعادة استخدام النتيجة.

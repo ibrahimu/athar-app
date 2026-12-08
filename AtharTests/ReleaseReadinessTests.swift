@@ -56,6 +56,29 @@ final class ReleaseReadinessTests: XCTestCase {
         }
     }
 
+    /// البطاقة القرآنية المعاد رسمها تبقى برقمها: ما ليس في المحفظة يُحسم بلا استبدال،
+    /// وما قيل إنه فيها ولم يُستبدل يبقى معلّقًا ليُعاد، والأذكار لا تُمسّ.
+    @MainActor
+    func testRedrawnQuranPassesSettleOnceAndRetryWhatWasNotReplaced() throws {
+        let defaults = UserDefaults(suiteName: "athar.tests.wallet.\(UUID().uuidString)")!
+        var passes: [String: PKPass] = [:]
+        for card in WalletCardLibrary.cards where card.isQuran || card.id == "m05" {
+            let url = try XCTUnwrap(WalletCardLibrary.passURL(for: card), card.id)
+            passes[card.id] = try PKPass(data: Data(contentsOf: url))
+        }
+        let quran = Set(WalletCardLibrary.cards.filter(\.isQuran).map(\.id))
+        XCTAssertEqual(quran.count, 11)
+        let library = PKPassLibrary()
+        XCTAssertFalse(library.containsPass(try XCTUnwrap(passes["kursi"])))
+
+        // «kursi» يُزعم أنها في المحفظة وليست فيها: الاستبدال يفشل فتبقى معلّقة.
+        WalletRedraw.apply(passes: passes, inWallet: ["kursi", "m05"], library: library, defaults: defaults)
+        XCTAssertEqual(Set(defaults.stringArray(forKey: WalletRedraw.key) ?? []), quran.subtracting(["kursi"]))
+
+        WalletRedraw.apply(passes: passes, inWallet: [], library: library, defaults: defaults)
+        XCTAssertEqual(Set(defaults.stringArray(forKey: WalletRedraw.key) ?? []), quran)
+    }
+
     @MainActor
     func testNotificationPlanFitsBudgetAndRetainsPrayerCoverageWithAllExtras() async {
         let defaults = UserDefaults(suiteName: "athar.tests.notifications.\(UUID().uuidString)")!

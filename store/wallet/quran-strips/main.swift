@@ -95,6 +95,8 @@ for card in cards where card.kind == "quran" {
         lines = frame(attributed(text, size: size, ink: ink), width: W - inset * 2).lines
     }
     let block = CGFloat(lines) * size * leading
+    // الآية لا تُقصّ: إن لم يسعها الشريط عند أصغر حجم فلا بطاقة.
+    guard block <= available else { fail("\(card.id): لا يسعها الشريط") }
     print("\(card.id): \(size) pt × \(lines)")
 
     for scale in [4, 6] {   // الملفّان @2x و@3x بضعف دقّتهما، كما في البطاقات الموقَّعة
@@ -112,6 +114,9 @@ for card in cards where card.kind == "quran" {
         let setter = CTFramesetterCreateWithAttributedString(attributed(text, size: size, ink: ink))
         let f = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0),
                                          CGPath(rect: rect.insetBy(dx: 0, dy: -size), transform: nil), nil)
+        guard CTFrameGetVisibleStringRange(f).length == (text as NSString).length else {
+            fail("\(card.id): نصّ مقطوع")
+        }
         cg.saveGState()
         cg.translateBy(x: 0, y: -size)   // المستطيل وُسّع من أعلاه وأسفله كي لا يُسقط CoreText سطرًا عند الحافة
         CTFrameDraw(f, cg)
