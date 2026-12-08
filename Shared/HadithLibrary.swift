@@ -28,6 +28,19 @@ struct Hadith: Codable, Identifiable, Hashable {
     let grade: String
 
     var isSahihayn: Bool { grade == "sahihayn" }
+
+    /// شارة التخريج بلفظٍ يطابق عزو النووي نفسه: «في الصحيحين» لما قال فيه «متفق عليه» أو ذكر
+    /// الشيخين معًا، وإلا فباسم الصحيح الذي عزاه إليه. كانت الشارة «في الصحيحين» على الكل،
+    /// فتجاور «(رواه مسلم)» في نصف الأحاديث وتُوهم أنه عند البخاري أيضًا.
+    var sahihBadge: String? {
+        guard isSahihayn else { return nil }
+        let bukhari = source.contains("البخاري") || source.contains("البخارى")
+        let muslim = source.contains("مسلم")
+        if source.contains("متفق عليه") || (bukhari && muslim) { return "في الصحيحين" }
+        if bukhari { return "في صحيح البخاري" }
+        if muslim { return "في صحيح مسلم" }
+        return "في الصحيحين أو أحدهما"
+    }
     var bookId: String { id.hasPrefix("n") ? "nawawi40" : "riyad" }
     var bookTitle: String { bookId == "nawawi40" ? "الأربعون النووية" : "رياض الصالحين" }
 

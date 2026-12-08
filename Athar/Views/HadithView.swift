@@ -95,7 +95,7 @@ struct HadithView: View {
                             .font(Theme.display(11, weight: .medium))
                             .foregroundStyle(hadithTint)
                         Spacer()
-                        if h.isSahihayn { GradeChip() }
+                        if let badge = h.sahihBadge { GradeChip(label: badge) }
                     }
                     Text(h.text)
                         .font(Theme.dhikrFont(size: 17))
@@ -471,18 +471,21 @@ private struct HadithRow: View {
     }
 }
 
-/// «في الصحيحين» — تظهر فقط حين عزا النووي الحديث إلى البخاري أو مسلم.
+/// شارة التخريج (`Hadith.sahihBadge`) — تظهر فقط حين عزا النووي الحديث إلى البخاري أو مسلم،
+/// وبلفظ عزوه: «في الصحيحين» أو «في صحيح البخاري» أو «في صحيح مسلم».
 /// لا تصحيح ولا تضعيف من عندنا لغيرها.
 private struct GradeChip: View {
-    /// بلا مدخلات تتبدّل، فمراقبة المخزن هي ما يعيد صبغها عند تبديل الطابع.
+    let label: String
+    /// مراقبة المخزن هي ما يعيد صبغها عند تبديل الطابع.
     @EnvironmentObject private var store: AtharStore
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 10, weight: .semibold))
-            Text(loc("في الصحيحين"))
+            Text(loc(label))
                 .font(Theme.display(11, weight: .semibold))
+                .lineLimit(1)
         }
         .foregroundStyle(hadithTint)
         .padding(.horizontal, 9).padding(.vertical, 4)
@@ -603,7 +606,7 @@ struct HadithDetailView: View {
                         .foregroundStyle(Theme.inkFaint)
                     }
                     Spacer(minLength: 6)
-                    if current.isSahihayn { GradeChip() }
+                    if let badge = current.sahihBadge { GradeChip(label: badge) }
                 }
 
                 Text(current.text)
