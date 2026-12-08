@@ -803,6 +803,8 @@ struct MushafPager: View {
     @State private var current: Int?
     /// هل بلغ العرضُ صفحةَ البداية فعلًا؟ قبلها لا يُصدَّق موضعُه ولا يُبلَّغ به.
     @State private var landed = false
+    /// آخر صفحةٍ (أو عَرضة) بُلِّغ بها — مرجعُ العودة إذا تغيّر العرض.
+    @State private var shownPage: Int?
 
     /// مبادئ العَرضات: كلٌّ تبدأ بصفحة وترية (١ مع ٢، ٣ مع ٤) كالمصحف المطبوع.
     /// والوقوف عند ٦٠٣ يضمن لكل مبدأٍ مقابلةً، فلا تبقى صفحةٌ وحدها. ثابتة
@@ -833,6 +835,13 @@ struct MushafPager: View {
             .scrollPosition(id: $current)
             .scrollIndicators(.hidden)
             .task { await land(proxy) }
+            // تغيّرُ عرض القلّاب — لوحةُ التفسير تُفتح بجانبه، أو يُدار الآيباد، أو
+            // يُفتح الهاتف المطويّ — يُبقي إزاحةَ التمرير بالنقاط لا بالصفحات، فتظهر
+            // صفحةٌ أخرى والشريطُ واللوحة على الأولى. فيُعاد إلى الصفحة المقروءة.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+                guard landed, let page = shownPage else { return }
+                Task { await realign(proxy, to: page) }
+            }
             .onChange(of: current) { _, page in
                 // قبل البلوغ يكتب العرضُ موضعَه الحقيقي (أول صفحة) فوق ما طُلب،
                 // فلو صُدِّق لَحُسبت صفحةٌ لم تُقرأ ولَضاع موضع القراءة المحفوظ.
@@ -875,6 +884,20 @@ struct MushafPager: View {
         report(target)
     }
 
+    /// العودة إلى الصفحة المقروءة بعد تغيّر العرض، بالمحاولات نفسها التي يبلغ بها
+    /// العرضُ صفحةَ البداية: القياس الجديد لا يستقرّ في الإطار الأول.
+    @MainActor
+    private func realign(_ proxy: ScrollViewProxy, to page: Int) async {
+        for delay in [0, 16, 100] {
+            if delay > 0 {
+                try? await Task.sleep(for: .milliseconds(delay))
+                if Task.isCancelled { return }
+            }
+            proxy.scrollTo(page, anchor: .center)
+            current = page
+        }
+    }
+
     /// أولى صفحتَي العَرضة التي تقع فيها الصفحة — وهي نفسها في الصفحة المفردة.
     private func leaf(of page: Int) -> Int {
         guard spread else { return page }
@@ -884,6 +907,7 @@ struct MushafPager: View {
     /// الوقوف على عَرضةٍ بلوغٌ لصفحتيها معًا، والترتيب لازم: الختمة لا تتقدّم
     /// إلا صفحةً بعد صفحة، فلو أُهملت المقابلة وقفت عند أول عَرضة.
     private func report(_ page: Int) {
+        shownPage = page
         onPageVisible(page)
         if spread { onFacingPage(min(Quran.pageCount, page + 1)) }
     }
