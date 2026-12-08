@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// بطاقة آية للمشاركة صورةً: خطّ المصحف، اسم السورة ورقم الآية، وسطر من التفسير اختياريًّا.
+/// بطاقة آية للمشاركة صورةً: الآية بخط الآيات المختار، واسم السورة ورقم الآية، وسطر من التفسير اختياريًّا.
 struct AyahShareCard: View {
     let ref: AyahRef
     var tafsir: String? = nil
     var scheme: ColorScheme = .light
+    /// خط الآية يُمرَّر صراحةً: ImageRenderer لا يرث المتجر من بيئة الشاشة.
+    var font: AyahFont = .uthmani
 
-    private var text: String { Quran.text(ref) ?? "" }
+    /// نصّ المجمع بخطّه أو نصّ التطبيق بالنسخ — لا يُخلط أحدهما بخطّ الآخر.
+    private var ayah: (text: String, fontName: String, isUthmani: Bool) {
+        AyahTypography.resolved([ref], font: font)
+    }
     private var surahName: String { Quran.surah(ref.surah)?.name ?? "" }
     private var paper: Color { scheme == .dark ? Color(hex: 0x14201C) : Color(hex: 0xFBF7EE) }
     private var ink: Color { scheme == .dark ? Color(hex: 0xF2EFE6) : Color(hex: 0x1E2A24) }
@@ -28,11 +33,11 @@ struct AyahShareCard: View {
                 Rectangle().fill(gold.opacity(0.6)).frame(height: 1)
                 Circle().stroke(gold, lineWidth: 1.4).frame(width: 10, height: 10)
             }
-            Text(text)
-                .font(.custom("NotoNaskhArabic-Regular", size: 40))
+            Text(ayah.text)
+                .font(.custom(ayah.fontName, size: ayah.isUthmani ? 40 * AyahTypography.uthmaniScale : 40))
                 .foregroundStyle(ink)
                 .multilineTextAlignment(.center)
-                .lineSpacing(18)
+                .lineSpacing(ayah.isUthmani ? AyahTypography.uthmaniLineSpacing : 18)
                 .fixedSize(horizontal: false, vertical: true)
             if let t = tafsir, !t.isEmpty {
                 Rectangle().fill(gold.opacity(0.35)).frame(width: 120, height: 1)
@@ -64,8 +69,8 @@ struct AyahShareCard: View {
 
     /// تُصيَّر صورة للمشاركة (٣×).
     @MainActor
-    static func render(ref: AyahRef, tafsir: String?, scheme: ColorScheme) -> UIImage? {
-        let renderer = ImageRenderer(content: AyahShareCard(ref: ref, tafsir: tafsir, scheme: scheme))
+    static func render(ref: AyahRef, tafsir: String?, scheme: ColorScheme, font: AyahFont = .uthmani) -> UIImage? {
+        let renderer = ImageRenderer(content: AyahShareCard(ref: ref, tafsir: tafsir, scheme: scheme, font: font))
         renderer.scale = 2
         return renderer.uiImage
     }

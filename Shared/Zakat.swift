@@ -63,14 +63,15 @@ enum Zakat {
     /// (الصلاة والزكاة) يخالف عثمانيَّ المصحف (ٱلصَّلَوٰةَ وٱلزَّكَوٰةَ)، ومقطوعةً دون تمامها.
     /// والحديثان بعدها لا مدخل لهما في hadith.json، فبقي لفظهما وعزوهما كما كُتبا —
     /// وإدخالُ روايةٍ إلى بيانات التطبيق قرارُ صاحبه بمصدرٍ يعتمده لا قرارُ هذا الملف.
-    static let evidence: [(text: String, source: String)] = {
-        var out: [(text: String, source: String)] = []
+    /// `ref` للآية وحدها: بها تُرسم بخط المصحف حيث يُتاح، و`text` نصّها المدقَّق للنسخ.
+    static let evidence: [(text: String, source: String, ref: AyahRef?)] = {
+        var out: [(text: String, source: String, ref: AyahRef?)] = []
         let ref = AyahRef(surah: 2, ayah: 43)
         if let text = Quran.text(ref), let surah = Quran.surah(ref.surah) {
-            out.append((text, "سورة \(surah.name): \(ref.ayah.counterText)"))
+            out.append((text, "سورة \(surah.name): \(ref.ayah.counterText)", ref))
         }
-        out.append(("وفي الرِّقَة ربع العشر.", "رواه البخاري"))
-        out.append(("ليس فيما دون خمس أواقٍ صدقة.", "متفق عليه"))
+        out.append(("وفي الرِّقَة ربع العشر.", "رواه البخاري", nil))
+        out.append(("ليس فيما دون خمس أواقٍ صدقة.", "متفق عليه", nil))
         return out
     }()
 

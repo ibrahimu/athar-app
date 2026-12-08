@@ -112,6 +112,9 @@ struct SettingsView: View {
                 fontChips
 
                 SettingsDivider()
+                ayahFontChips
+
+                SettingsDivider()
                 lighting
 
                 // الحجم آخرًا: لا يمسّ الواجهة ولا المصحف، بل نصّ الأذكار والحديث وحده.
@@ -136,7 +139,7 @@ struct SettingsView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("خط الواجهة"))
-            Text(loc("القرآن والأذكار والحديث تبقى بخط النسخ مهما اخترت هنا."))
+            Text(loc("لا يمسّ النص الشرعي: الأذكار والأحاديث تبقى بخط النسخ، وللآيات خطّها أدناه."))
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)
                 .fixedSize(horizontal: false, vertical: true)
@@ -180,6 +183,77 @@ struct SettingsView: View {
         }
         .pressable()
         .accessibilityLabel(font.title)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// خط الآيات خارج صفحة المصحف: العثماني أصلًا والنسخ لمن أراده. العيّنة البسملة
+    /// نفسها من بياناتها — بنصّ المجمع لخطّه وبنصّ التطبيق للنسخ — لا حرفٌ يُكتب هنا.
+    private var ayahFontChips: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 13) {
+                IconChip(icon: "book.closed", tint: Theme.accent(for: "green"), size: .sm)
+                Text(loc("خط الآيات"))
+                    .font(Theme.display(16, weight: .regular))
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                ForEach(AyahFont.allCases) { font in ayahFontChip(font) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(loc("خط الآيات"))
+            Text(loc("للآيات في العبارات والعلامات والأحكام وغيرها. صفحة المصحف بخطّها دائمًا."))
+                .font(Theme.display(11))
+                .foregroundStyle(Theme.inkFaint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
+    private func ayahFontChip(_ font: AyahFont) -> some View {
+        let on = store.ayahFont == font
+        let uthmaniSample = font == .uthmani && MadinahMushaf.isAvailable ? MadinahMushaf.book?.basmala : nil
+        return Button {
+            withAnimation(Motion.gentle) { store.ayahFont = font }
+            Haptics.tap(enabled: store.hapticsEnabled)
+        } label: {
+            VStack(spacing: 3) {
+                Group {
+                    if let uthmaniSample {
+                        Text(uthmaniSample)
+                            .font(.custom(AyahTypography.uthmaniFontName,
+                                          fixedSize: Theme.scaled(15) * AyahTypography.uthmaniScale))
+                    } else {
+                        Text(Quran.basmalah)
+                            .font(Theme.dhikrFont(fixed: Theme.scaled(15)))
+                    }
+                }
+                .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(height: Theme.scaled(34))
+                .accessibilityHidden(true)
+                Text(font.title)
+                    .font(Theme.display(11, weight: on ? .semibold : .regular))
+                    .foregroundStyle(on ? Theme.onAccent.opacity(0.85) : Theme.inkSoft)
+                    .lineLimit(1)
+                    .frame(height: Theme.scaled(16))
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: Theme.scaled(64))
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                    .fill(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceAlt))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                    .strokeBorder(on ? .clear : Theme.hairline.opacity(0.6), lineWidth: 0.5)
+            )
+        }
+        .pressable()
+        .accessibilityLabel(loc("%1$@ — %2$@", font.title, font.detail))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -504,14 +578,16 @@ struct SettingsView: View {
                     .frame(height: 1)
             }
             .frame(maxWidth: 240)
-            // الآية برسم المصحف المضمَّن نفسه، وبلون النص الشرعي، ومعها مرجعها.
-            Text("وَمَا تُقَدِّمُوا۟ لِأَنفُسِكُم مِّنْ خَيْرٍ تَجِدُوهُ عِندَ ٱللَّهِ")
-                .font(Theme.dhikrFont(size: 15))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-            Text(loc("البقرة: 110"))
-                .font(Theme.display(10))
-                .foregroundStyle(Theme.inkFaint)
+            // ما بين الوقفين من البقرة 110 مقروءًا من بيانات المصحف لا مكتوبًا باليد، ومعه مرجعه.
+            if let clause = AyahTypography.plainClause(AyahRef(surah: 2, ayah: 110), 1) {
+                Text(clause)
+                    .font(Theme.dhikrFont(size: 15))
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.center)
+                Text(loc("البقرة: 110"))
+                    .font(Theme.display(10))
+                    .foregroundStyle(Theme.inkFaint)
+            }
             Text(loc("صدقة جارية عن كل من ساهم فيه أو دلَّ عليه"))
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)

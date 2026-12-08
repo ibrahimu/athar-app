@@ -18,10 +18,7 @@ struct BookmarkRow: View {
                     .foregroundStyle(Theme.ink)
                 // نصّ الآية كما هو، والنظام يقصّه عند حدّ السطر: لا يُبتر بيدٍ ولا تُلحق
                 // نقاطٌ بآيةٍ قصيرة تمّت.
-                Text(Quran.text(ref) ?? "")
-                    .font(Theme.dhikrFont(size: 13))
-                    .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(1)
+                AyahText(ref: ref, size: 13, color: Theme.inkFaint, alignment: .leading, lineLimit: 1)
             }
             Spacer()
             Image(systemName: "chevron.forward")

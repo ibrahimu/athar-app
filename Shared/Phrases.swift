@@ -122,6 +122,12 @@ struct Phrase: Identifiable, Hashable {
 
     var isAvailable: Bool { !text.isEmpty }
 
+    /// مرجع الآية إن كانت العبارة آيةً كاملة — فتُرسم بخط المصحف من نصّ المجمع؛ وفارغ لغيرها.
+    var ayahRefs: [AyahRef] {
+        if case .ayah(let s, let a) = source { return [AyahRef(surah: s, ayah: a)] }
+        return []
+    }
+
     /// عبارة يكتبها المستخدم بنفسه في مصمّم البطاقة — عامة، لا تُنسب إلى مصدر.
     static func custom(_ text: String, category: PhraseCategory = .greetings, id: String = "custom") -> Phrase {
         Phrase(id: id, category: category, source: .text(text))

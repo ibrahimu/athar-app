@@ -46,7 +46,7 @@ struct StoryDesign: Equatable {
     var theme: AppTheme
     var pattern: BackgroundPattern
     var layout: Layout
-    /// خط العبارات العامة والتوقيع. النص الشرعي بخط النسخ دائمًا مهما كان هذا.
+    /// خط العبارات العامة والتوقيع. النص الشرعي لا يتبعه: الأذكار والأحاديث بالنسخ، والآية بـ`ayahFont`.
     var font: AppFont
     var signature: String = ""
     var stickerInk: StickerInk = .white
@@ -54,6 +54,9 @@ struct StoryDesign: Equatable {
     /// ومعاينات المحفظة تبنيان بطاقاتهما بهذا التصميم نفسه، فلو نطقت من تلقائها
     /// لتبدّلت صورٌ اعتادها الناس بلا أن يطلبوا. من أرادها سمّاها.
     var eyebrow: String = ""
+    /// خط الآية في البطاقة — يُمرَّر من اختيار صاحبها صراحةً، لأن البطاقة تُصيَّر خارج
+    /// شجرة الواجهة (ImageRenderer) فلا تقرأ AtharStore. وإن غاب خط المصحف كُتبت بالنسخ.
+    var ayahFont: AyahFont = .uthmani
 
     /// الملصق: نصٌّ وحده على خلفية شفافة، يُلصق فوق أي صورة في سناب أو إنستغرام.
     /// (اللوحة الشفافة ليست منه: لها جسمُها الورقيّ، فلا تُعرض عليها ألوانُ نصّ الملصق.)
@@ -71,7 +74,7 @@ struct StoryDesign: Equatable {
 }
 
 /// بطاقة قصّة (١٠٨٠×١٩٢٠) لسناب وواتساب: تدرّج بلون الطابع المختار، نقش باهت، والعبارة وسطًا
-/// بخط النسخ (والتهاني بالخط المختار) — حجمها يصغر كلما طال النص فلا يفيض عن الإطار.
+/// بخطّها الشرعي (والتهاني بالخط المختار) — حجمها يصغر كلما طال النص فلا يفيض عن الإطار.
 /// الخطوط كلها بأحجام ثابتة: اللوحة لا تتبع حجم خطّ النظام.
 struct StoryCard: View {
     let phrase: Phrase
@@ -89,7 +92,12 @@ struct StoryCard: View {
     private var paperInk: Color { Color(hex: theme.ink.light) }
     private var paperAccent: Color { Color(hex: theme.accent.light) }
 
-    private var text: String { phrase.text }
+    /// الآية الكاملة تُرسم بنصّ المجمع وخطّه إن اختير، وإلا فبنصّ التطبيق — والقياس على النصّ نفسه.
+    private var resolvedText: (text: String, isUthmani: Bool) {
+        Self.drawnText(for: phrase, ayahFont: design.ayahFont)
+    }
+    private var text: String { resolvedText.text }
+    private var isUthmani: Bool { resolvedText.isUthmani }
     private var attribution: String { Attribution.wrapped(phrase.attribution) }
     private var isPaper: Bool { design.layout == .paper }
     /// اللوحة ورقٌ كالورقة: حبرها داكن على كريمي، لا أبيض على تدرّج.
@@ -111,13 +119,27 @@ struct StoryCard: View {
 
     /// قياس اللفظ كاملًا؛ طول النص وحده لا يكفي لمنع قص الأحاديث الطويلة.
     private var fontSize: CGFloat {
-        Self.fittingFontSize(for: phrase, font: design.font, width: textWidth, maxHeight: textMaxHeight)
+        Self.fittingFontSize(for: phrase, font: design.font, ayahFont: design.ayahFont,
+                             width: textWidth, maxHeight: textMaxHeight)
+    }
+
+    /// خط المصحف يُكتب أكبر بنسبة `uthmaniScale` من الحجم المقيس، وبتباعد أسطرٍ ضيّق:
+    /// أسطره عالية بطبعها. والقياس والرسم يأخذان هذين معًا وإلا فاض النص أو صغر بلا داعٍ.
+    nonisolated static var uthmaniLeading: CGFloat { 0.1 }
+
+    nonisolated static func drawnText(for phrase: Phrase, ayahFont: AyahFont) -> (text: String, isUthmani: Bool) {
+        guard !phrase.ayahRefs.isEmpty else { return (phrase.text, false) }
+        let r = AyahTypography.resolved(phrase.ayahRefs, font: ayahFont)
+        return (r.text, r.isUthmani)
     }
 
     nonisolated static func fittingFontSize(for phrase: Phrase, font: AppFont = AppFont.current,
+                                ayahFont: AyahFont = .uthmani,
                                 width: CGFloat = 888, maxHeight: CGFloat = 1100) -> CGFloat {
+        let drawn = drawnText(for: phrase, ayahFont: ayahFont)
         let name: String
-        if phrase.isSacred { name = "NotoNaskhArabic-Regular" }
+        if drawn.isUthmani { name = AyahTypography.uthmaniFontName }
+        else if phrase.isSacred { name = "NotoNaskhArabic-Regular" }
         else {
             switch font {
             case .system: name = ""
@@ -126,11 +148,12 @@ struct StoryCard: View {
             }
         }
         for size in stride(from: CGFloat(64), through: 18, by: -1) {
-            let uiFont = UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: .medium)
+            let pointSize = drawn.isUthmani ? size * AyahTypography.uthmaniScale : size
+            let uiFont = UIFont(name: name, size: pointSize) ?? .systemFont(ofSize: pointSize, weight: .medium)
             let paragraph = NSMutableParagraphStyle()
             paragraph.baseWritingDirection = .rightToLeft
-            paragraph.lineSpacing = size * 0.45
-            let rect = (phrase.text as NSString).boundingRect(with: CGSize(width: width, height: CGFloat.greatestFiniteMagnitude),
+            paragraph.lineSpacing = drawn.isUthmani ? pointSize * uthmaniLeading : size * 0.45
+            let rect = (drawn.text as NSString).boundingRect(with: CGSize(width: width, height: CGFloat.greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: uiFont, .paragraphStyle: paragraph], context: nil)
             if rect.height <= maxHeight { return size }
         }
@@ -145,7 +168,14 @@ struct StoryCard: View {
     private var starInk: Color { onPaper ? paperAccent : .white.opacity(0.7) }
 
     private var textFont: Font {
-        phrase.isSacred ? Theme.dhikrFont(fixed: fontSize) : design.font.font(size: fontSize, weight: .medium)
+        if isUthmani {
+            return .custom(AyahTypography.uthmaniFontName, fixedSize: fontSize * AyahTypography.uthmaniScale)
+        }
+        return phrase.isSacred ? Theme.dhikrFont(fixed: fontSize) : design.font.font(size: fontSize, weight: .medium)
+    }
+    /// تباعد الأسطر كما قيس في `fittingFontSize`.
+    private var textLineSpacing: CGFloat {
+        isUthmani ? fontSize * AyahTypography.uthmaniScale * Self.uthmaniLeading : fontSize * 0.45
     }
 
     var body: some View {
@@ -189,7 +219,8 @@ struct StoryCard: View {
                 .font(textFont)
                 .foregroundStyle(stickerInk)
                 .multilineTextAlignment(.center)
-                .lineSpacing(fontSize * 0.45)
+                .lineSpacing(textLineSpacing)
+                .accessibilityLabel(phrase.text)
                 .fixedSize(horizontal: false, vertical: true)
             if !attribution.isEmpty {
                 Text(attribution)
@@ -233,7 +264,8 @@ struct StoryCard: View {
                 .font(textFont)
                 .foregroundStyle(paperInk)
                 .multilineTextAlignment(.center)
-                .lineSpacing(fontSize * 0.45)
+                .lineSpacing(textLineSpacing)
+                .accessibilityLabel(phrase.text)
                 .fixedSize(horizontal: false, vertical: true)
             if !attribution.isEmpty {
                 Text(attribution)
@@ -384,7 +416,8 @@ struct StoryCard: View {
                 .font(textFont)
                 .foregroundStyle(ink)
                 .multilineTextAlignment(alignment)
-                .lineSpacing(fontSize * 0.45)
+                .lineSpacing(textLineSpacing)
+                .accessibilityLabel(phrase.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: frameAlignment)
             if !attribution.isEmpty {

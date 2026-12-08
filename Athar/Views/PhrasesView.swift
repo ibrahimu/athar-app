@@ -216,13 +216,21 @@ private struct PhraseCardView: View {
                             Text("عبارة عامة").font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
                         }
                     }
-                    Text(phrase.text)
-                        .font(phrase.isSacred ? Theme.dhikrFont(size: 21, scale: fontScale) : Theme.display(18, weight: .medium))
-                        .foregroundStyle(Theme.ink).lineSpacing(7)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
+                    Group {
+                        if phrase.ayahRefs.isEmpty {
+                            Text(phrase.text)
+                                .font(phrase.isSacred ? Theme.dhikrFont(size: 21, scale: fontScale) : Theme.display(18, weight: .medium))
+                                .foregroundStyle(Theme.ink).lineSpacing(7)
+                                .multilineTextAlignment(.leading)
+                                .textSelection(.enabled)
+                        } else {
+                            // بلا تحديد نصّ: نصّ المجمع بترميزه لا يُنسخ، والنسخ بزرّه من نصّ التطبيق.
+                            AyahText(refs: phrase.ayahRefs, size: 21, scale: fontScale,
+                                     alignment: .leading, naskhSpacing: 7)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     if !phrase.attribution.isEmpty {
                         Text(Attribution.wrapped(phrase.attribution)).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)

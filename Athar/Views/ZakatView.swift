@@ -338,7 +338,7 @@ struct ZakatView: View {
             AtharCard(padding: 0) {
                 VStack(spacing: 0) {
                     ForEach(Array(Zakat.evidence.enumerated()), id: \.offset) { i, e in
-                        evidenceRow(text: e.text, source: e.source)
+                        evidenceRow(text: e.text, source: e.source, ref: e.ref)
                         if i < Zakat.evidence.count - 1 { SettingsDivider(inset: 16) }
                     }
                 }
@@ -347,7 +347,7 @@ struct ZakatView: View {
     }
 
     /// النصّ الشرعي بخط النسخ وحبر الصفحة — لا يُلوَّن أبدًا؛ والمصدر تعليقًا خافتًا تحته.
-    private func evidenceRow(text: String, source: String) -> some View {
+    private func evidenceRow(text: String, source: String, ref: AyahRef?) -> some View {
         let isHadith = source.hasPrefix("رواه") || source.hasPrefix("متفق")
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: isHadith ? "quote.opening" : "book.closed.fill")
@@ -356,11 +356,17 @@ struct ZakatView: View {
                 .frame(width: 20)
                 .padding(.top, 4)
             VStack(alignment: .leading, spacing: 6) {
-                Text(text)
-                    .font(Theme.dhikrFont(size: 17))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(8)
-                    .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if let ref {
+                        AyahText(ref: ref, size: 17, alignment: .leading, naskhSpacing: 8)
+                    } else {
+                        Text(text)
+                            .font(Theme.dhikrFont(size: 17))
+                            .foregroundStyle(Theme.ink)
+                            .lineSpacing(8)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 Text(Attribution.wrapped(source))
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkFaint)

@@ -1822,6 +1822,13 @@ struct AyahActions: View {
     @State private var confirmForget = false
     @Environment(\.colorScheme) private var actionScheme
 
+    /// يصف ما ستُرسم به البطاقة فعلًا: خط المصحف إن اختير وتيسّر، وإلا النسخ.
+    private var shareCardSubtitle: String {
+        AyahTypography.resolved([ref], font: store.ayahFont).isUthmani
+            ? loc("بطاقة بخط المصحف مع سطر من التفسير")
+            : loc("بطاقة بخط النسخ مع سطر من التفسير")
+    }
+
     @ViewBuilder
     fileprivate func infoChip(_ text: String, icon: String) -> some View {
         HStack(spacing: 5) {
@@ -2117,13 +2124,13 @@ struct AyahActions: View {
                                 // الضغطة الأولى كانت تُصيّر فقط ثم ينقلب الصفّ إلى مشاركة،
                                 // فزرٌّ اسمه «مشاركة» لا يشارك حين يُضغط، ولا مؤشّر انتظار،
                                 // ولو عادت الصورة nil لم يقع شيء أبدًا بلا خبر.
-                                let img = AyahShareCard.render(ref: ref, tafsir: snippet, scheme: actionScheme)
+                                let img = AyahShareCard.render(ref: ref, tafsir: snippet, scheme: actionScheme, font: store.ayahFont)
                                 rendering = false
                                 if let img { shareImage = img } else { renderFailed = true }
                             } label: {
                                 SettingsRow(icon: "photo.on.rectangle.angled", tint: Theme.accent(for: "sea"),
                                             title: loc("مشاركة كصورة"),
-                                            subtitle: rendering ? loc("جارٍ التحضير…") : loc("بطاقة بخط المصحف مع سطر من التفسير")) {
+                                            subtitle: rendering ? loc("جارٍ التحضير…") : shareCardSubtitle) {
                                     if rendering { ProgressView().controlSize(.small) }
                                 }
                             }

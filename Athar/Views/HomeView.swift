@@ -789,18 +789,37 @@ struct HomeView: View {
         }
     }
 
+    private static let footerRef = AyahRef(surah: 2, ayah: 152)
+
+    /// النسخ: أوّل كلمتين من نصّ التطبيق — لقارئ الشاشة، وللعرض حين يُختار النسخ.
+    private var footerPlain: String {
+        Quran.text(Self.footerRef).map {
+            $0.split(separator: " ").prefix(2).joined(separator: " ")
+        } ?? ""
+    }
+
+    @ViewBuilder
     private var footerNote: some View {
         // النصّ يُحلّ من quran.json بمعرّفه: كان مكتوبًا بالرسم الإملائي فيختلف
         // حرفُه عن الآية نفسها في المصحف (٢:١٥٢) داخل التطبيق الواحد.
         // وبلا قوسين مزخرفين: خطّ Noto Naskh المضمَّن لا يحوي ﴿ ﴾ فتُرسمان نقطتين
         // مشوّهتين في ذيل الشاشة — والقاعدة نفسها في ورقة التفسير.
-        Text(Quran.text(AyahRef(surah: 2, ayah: 152)).map {
-            $0.split(separator: " ").prefix(2).joined(separator: " ")
-        } ?? "")
-            .font(Theme.dhikrFont(size: 16))
-            .foregroundStyle(Theme.inkFaint)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 8)
+        if store.ayahFont == .uthmani,
+           let words = AyahTypography.uthmaniPrefix(Self.footerRef, words: 2) {
+            Text(words)
+                .font(.custom(AyahTypography.uthmaniFontName,
+                              size: 16 * AyahTypography.uthmaniScale, relativeTo: .body))
+                .foregroundStyle(Theme.inkFaint)
+                .accessibilityLabel(footerPlain)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+        } else {
+            Text(footerPlain)
+                .font(Theme.dhikrFont(size: 16))
+                .foregroundStyle(Theme.inkFaint)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+        }
     }
 }
 

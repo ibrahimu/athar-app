@@ -361,31 +361,14 @@ struct MadinahPageView: View {
 
 /// آيةٌ خارج صفحتها بالخطّ الذي يقرأ به صاحبها: من اختار مصحف المدينة يراها
 /// بخطّ المجمع ونصّه وعلامة رأسها، كما كانت في الصفحة التي نقرها — لا بخطٍّ
-/// آخر يوهم أنها غيرها. ومن على وضعٍ آخر يراها بخطّه.
+/// آخر يوهم أنها غيرها. ومن على وضعٍ آخر يراها بخطّه. الرسم نفسه في `AyahText`.
 struct MushafAyahText: View {
     let ref: AyahRef
     var size: CGFloat = 19
     var scale: Double = 1
     var color: Color = Theme.ink
 
-    @EnvironmentObject private var store: AtharStore
-
     var body: some View {
-        if store.readingMode == .madinah || store.readingMode == .comfort, MadinahMushaf.isAvailable,
-           let text = MadinahMushaf.book?.text(surah: ref.surah, ayah: ref.ayah, withMarker: true) {
-            // خطّ المجمع أصغر جِرمًا من النسخ عند الحجم نفسه وأطول ساقًا، فيُكبَّر قليلًا ويُضمّ سطره.
-            Text(text)
-                .font(.custom(MadinahTypesetter.fontName, size: size * 1.18 * scale, relativeTo: .body))
-                .foregroundStyle(color)
-                .lineSpacing(2)
-                .multilineTextAlignment(.center)
-                .accessibilityLabel(Quran.text(ref) ?? "")
-        } else {
-            Text(Quran.text(ref) ?? "")
-                .font(Theme.dhikrFont(size: size, scale: scale))
-                .foregroundStyle(color)
-                .lineSpacing(10)
-                .multilineTextAlignment(.center)
-        }
+        AyahText(ref: ref, size: size, scale: scale, color: color, rule: .reader)
     }
 }

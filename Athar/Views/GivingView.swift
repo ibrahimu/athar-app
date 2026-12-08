@@ -298,7 +298,7 @@ struct GivingPickCard: View {
                 if detailed {
                     VStack(spacing: 8) {
                         Capsule().fill(Theme.goldGradient).frame(width: 46, height: 3).opacity(0.8)
-                        MushafAyahText(ref: door.ayah, size: 17, scale: store.fontScale)
+                        AyahText(ref: door.ayah, size: 17, scale: store.fontScale)
                             .frame(maxWidth: .infinity)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(door.ayahReference)

@@ -430,7 +430,7 @@ struct OnboardingView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(loc("خط الواجهة"))
-                Text(loc("القرآن والأذكار والحديث تبقى بخط النسخ مهما اخترت هنا."))
+                Text(loc("لا يمسّ النص الشرعي: الأذكار والأحاديث تبقى بخط النسخ، والآيات بخط المصحف."))
                     .font(Theme.display(11))
                     .foregroundStyle(Theme.inkFaint)
                     .multilineTextAlignment(.center)

@@ -47,6 +47,12 @@ struct HijriOccasion: Identifiable, Hashable {
         }
     }
 
+    /// مرجع الآية إن كان الدليل آيةً — به تُرسم بخط المصحف؛ وفارغٌ للحديث وما سواه.
+    var evidenceRefs: [AyahRef] {
+        if case .ayah(let s, let a) = proof { return [AyahRef(surah: s, ayah: a)] }
+        return []
+    }
+
     /// سطر العزو: «سورة البقرة: 185» للآية، وتخريج الكتاب نفسِه للحديث.
     var evidenceSource: String {
         switch proof {

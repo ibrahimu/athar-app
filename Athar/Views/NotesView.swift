@@ -240,11 +240,8 @@ struct AyahNoteEditor: View {
                 Text(loc("%1$@ · الآية %2$@", Quran.surah(ref.surah)?.name ?? "", ref.ayah.counterText))
                     .font(Theme.display(13, weight: .semibold))
                     .foregroundStyle(tint)
-                Text(Quran.text(ref) ?? "")
-                    .font(Theme.dhikrFont(size: 19))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(10)
-                    .multilineTextAlignment(.center)
+                // يُفتح من خيارات الآية في القارئ كورقة التفسير، فيتبع خطَّ صفحتها.
+                AyahText(ref: ref, size: 19, rule: .reader)
             }
             .frame(maxWidth: .infinity)
         }

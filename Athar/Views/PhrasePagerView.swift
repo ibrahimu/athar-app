@@ -78,15 +78,22 @@ struct PhrasePagerView: View {
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background(Capsule().fill(accent.opacity(0.12)))
 
-                // النصّ الشرعي بخطّ النسخ وحبر الصفحة — لا يُلوَّن ولا يُقصّ.
-                Text(phrase.text)
-                    .font(phrase.isSacred ? Theme.dhikrFont(size: 26, scale: store.fontScale)
-                                          : Theme.display(22, weight: .medium))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(phrase.isSacred ? 14 : 8)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                // النصّ الشرعي بحبر الصفحة — لا يُلوَّن ولا يُقصّ. الآية بخطّ المصحف إن اختير،
+                // وبلا تحديد نصّ: نصّ المجمع بترميزه لا يُنسخ، والنسخ بزرّه من نصّ التطبيق.
+                Group {
+                    if phrase.ayahRefs.isEmpty {
+                        Text(phrase.text)
+                            .font(phrase.isSacred ? Theme.dhikrFont(size: 26, scale: store.fontScale)
+                                                  : Theme.display(22, weight: .medium))
+                            .foregroundStyle(Theme.ink)
+                            .lineSpacing(phrase.isSacred ? 14 : 8)
+                            .multilineTextAlignment(.center)
+                            .textSelection(.enabled)
+                    } else {
+                        AyahText(refs: phrase.ayahRefs, size: 26, scale: store.fontScale, naskhSpacing: 14)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
 
                 if !phrase.attribution.isEmpty {
                     Text(Attribution.wrapped(phrase.attribution))

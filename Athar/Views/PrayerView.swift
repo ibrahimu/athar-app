@@ -541,15 +541,13 @@ struct PrayerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 // الآية بمرجعها — نصّها من المصحف وعزوها من اسم سورته ورقمها.
-                if let ayah = Quran.text(Travel.proof), let surah = Quran.surah(Travel.proof.surah) {
+                if Quran.text(Travel.proof) != nil, let surah = Quran.surah(Travel.proof.surah) {
                     VStack(alignment: .leading, spacing: 4) {
                         // بلا قوسين مزخرفين: خطّ Noto Naskh المضمَّن لا يحوي ﴿ ﴾ فتظهر
                         // نقاطًا مشوّهة (وهي القاعدة نفسها في ورقة التفسير). اللونُ
-                        // وخطُّ النسخ وسطرُ العزو تحتها تكفي لتمييزها آيةً.
-                        Text(ayah)
-                            .font(Theme.dhikrFont(size: 15, scale: store.fontScale))
-                            .foregroundStyle(Theme.accent(for: "sea"))
-                            .lineSpacing(6)
+                        // وخطُّ الآية وسطرُ العزو تحتها تكفي لتمييزها آيةً.
+                        AyahText(ref: Travel.proof, size: 15, scale: store.fontScale,
+                                 color: Theme.accent(for: "sea"), alignment: .leading, naskhSpacing: 6)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(loc("سورة %1$@: %2$@", surah.name, Travel.proof.ayah.counterText))
                             .font(Theme.display(11))

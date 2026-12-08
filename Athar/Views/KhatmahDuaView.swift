@@ -70,12 +70,8 @@ struct KhatmahDuaView: View {
                     .font(Theme.display(12, weight: .semibold))
                     .foregroundStyle(tint)
 
-                // النصّ الشرعي بخط النسخ دائمًا — لا يتبع خطّ الواجهة المختار.
-                Text(text)
-                    .font(Theme.dhikrFont(size: 20))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(10)
-                    .multilineTextAlignment(.leading)
+                // آياتٌ بمراجعها: تتبع «خط الآيات» لا خطّ الواجهة. والنسخ والمشاركة بنصّ `text`.
+                AyahText(refs: dua.refs, size: 20, alignment: .leading, naskhSpacing: 10)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
 

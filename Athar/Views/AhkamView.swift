@@ -379,10 +379,7 @@ struct AhkamItemView: View {
                     evidenceHeader(icon: "book.closed.fill", label: loc("من القرآن"))
                     ForEach(refs) { ref in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(Quran.text(ref) ?? "")
-                                .font(Theme.dhikrFont(size: 19))
-                                .foregroundStyle(Theme.ink)
-                                .lineSpacing(10)
+                            AyahText(ref: ref, size: 19, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(loc("سورة %1$@: %2$@",

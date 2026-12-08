@@ -437,13 +437,19 @@ struct HijriCalendarView: View {
                             .foregroundStyle(Theme.inkSoft)
                             .lineSpacing(5)
                             .fixedSize(horizontal: false, vertical: true)
-                        // الدليل بخط النسخ وحبر الصفحة — لا يُلوَّن.
+                        // الدليل بحبر الصفحة — لا يُلوَّن؛ الآية بخط الآيات، والحديث بالنسخ.
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(o.evidence)
-                                .font(Theme.dhikrFont(size: 16))
-                                .foregroundStyle(Theme.ink)
-                                .lineSpacing(7)
-                                .fixedSize(horizontal: false, vertical: true)
+                            Group {
+                                if !o.evidenceRefs.isEmpty {
+                                    AyahText(refs: o.evidenceRefs, size: 16, alignment: .leading, naskhSpacing: 7)
+                                } else {
+                                    Text(o.evidence)
+                                        .font(Theme.dhikrFont(size: 16))
+                                        .foregroundStyle(Theme.ink)
+                                        .lineSpacing(7)
+                                }
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
                             Text(Attribution.wrapped(o.evidenceSource))
                                 .font(Theme.display(11))
                                 .foregroundStyle(Theme.inkFaint)

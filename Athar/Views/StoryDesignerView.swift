@@ -8,7 +8,7 @@ struct StoryShareItem: Identifiable {
 }
 
 /// مصمّم بطاقة القصّة: معاينة حيّة، ثم الشكل واللون والنقش والخط والتوقيع — أو مشاركة فورية
-/// بالشكل المعتمد كما يُفتح. النص الشرعي لا يُحرَّر ولا يغيّر خطّه (النسخ دائمًا)؛ العبارات
+/// بالشكل المعتمد كما يُفتح. النص الشرعي لا يُحرَّر ولا يتبع خطّ البطاقة (الأذكار والأحاديث بالنسخ، والآية بخط الآيات)؛ العبارات
 /// العامة والنص الخاص تُكتب هنا وتُغيَّر خطوطها.
 struct StoryDesignerView: View {
     @EnvironmentObject private var store: AtharStore
@@ -94,6 +94,8 @@ struct StoryDesignerView: View {
             }
         }
         .environment(\.layoutDirection, direction)
+        // البطاقة تُصيَّر خارج الشجرة فلا ترى AtharStore: خط الآيات يُحمل إليها في التصميم.
+        .onAppear { design.ayahFont = store.ayahFont }
     }
 
     // MARK: المعاينة
@@ -284,7 +286,7 @@ struct StoryDesignerView: View {
 
     // MARK: الخط
 
-    /// كل رقاقة مكتوبة بخطّها. النص الشرعي يبقى بالنسخ؛ الخط هنا للعبارات العامة والتوقيع.
+    /// كل رقاقة مكتوبة بخطّها. النص الشرعي لا يتبعها؛ الخط هنا للعبارات العامة والتوقيع.
     private var fontPicker: some View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("الخط"), tint: tint)
@@ -297,7 +299,12 @@ struct StoryDesignerView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("الخط"))
-            if base.isSacred {
+            if !base.ayahRefs.isEmpty {
+                Text(loc("الآية بخط الآيات المختار في الإعدادات؛ الخط هنا للتوقيع."))
+                    .font(Theme.display(11))
+                    .foregroundStyle(Theme.inkFaint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if base.isSacred {
                 Text(loc("القرآن والحديث والذكر بخط النسخ دائمًا؛ الخط هنا للتوقيع."))
                     .font(Theme.display(11))
                     .foregroundStyle(Theme.inkFaint)

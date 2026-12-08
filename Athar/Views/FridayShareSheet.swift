@@ -121,7 +121,8 @@ struct FridayShareSheet: View {
                                               pattern: dress.pattern,
                                               layout: layout(for: dress),
                                               font: AppFont.current,
-                                              eyebrow: eyebrow))
+                                              eyebrow: eyebrow,
+                                              ayahFont: store.ayahFont))
     }
 
     /// الشكل المختار يغلب ثوبَ البطاقة إلا في «بطاقة»، فيبقى تناوب الأثواب على حاله.
