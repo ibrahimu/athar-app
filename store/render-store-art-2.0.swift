@@ -2,25 +2,36 @@ import SwiftUI
 import AppKit
 import CoreText
 
-// «خيط اليوم» — صور المتجر لأثر 2.0 كبانوراما واحدة متصلة (iPhone 6.9"، 1320×2868).
+// صور المتجر لأثر 2.0 (iPhone 6.9"، 1320×2868).
 // شغّله من جذر المستودع:  swift store/render-store-art-2.0.swift
 //   اللقطات الخام في store_final/2.0، والصور النهائية تُكتب في store_final/2.0/art.
 //   SHOTS=<مجلد لقطات بديل>   OUT=<مجلد إخراج بديل>   PAGES=1,2,9  (اختياري: صفحات بعينها)
 //
-// الفكرة: الصور العشر شريحة واحدة تُقرأ من اليمين إلى اليسار كما يعرضها متجر العربية،
-// ولون الخلفية يمشي مع يوم المسلم من الفجر إلى الليل، وخيط ذهبي واحد يعبر الصفحات بلا انقطاع،
-// وهاتفٌ يجلس على حدّ صفحتين. كل صفحة وحدها: عنوان قصير بفائدة واحدة، وتخطيط يتغيّر إيقاعه.
+// اللغة البصرية: لون واحد مسطّح لكل صفحة — بلا تدرّج ولا نقش ولا شارات — من ألوان الطابع الأخضر
+// نفسه (أخضر المصحف، ورق التطبيق، ليله)، وعنوان كبير بخط «ثمانية» في سطرين ثانيهما باللون المميّز،
+// وهاتف كبير ينزل تحت حافة الصفحة. الصفحات تتناوب بين الأخضر والورق، والليل للاستوديو والخاتمة.
 
 let root = FileManager.default.currentDirectoryPath
 let env = ProcessInfo.processInfo.environment
 let shotsDir = env["SHOTS"]                      // إن وُجد: كل لقطة تُطلب باسم ملفها فقط من هذا المجلد
 let outDir = env["OUT"] ?? "\(root)/store_final/2.0/art"
 try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
-for f in ["NotoNaskhArabic-Bold", "NotoNaskhArabic-Regular", "NotoNaskhArabic-Medium"] {
-    CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: "\(root)/Athar/Resources/Fonts/\(f).ttf") as CFURL, .process, nil)
+
+// خط «ثمانية» مرخَّص بشرط ألّا تُعرض ملفاته: يُفكّ تمويهه في الذاكرة ويُسجَّل لعمر هذه العملية،
+// كما يفعل التطبيق (FontLoader) — ولا يُكتب على القرص ملف خط مكشوف أبدًا.
+let fontKey = Array("athar.thmanyah.2026".utf8)
+for face in ["Regular", "Medium", "Bold"] {
+    let path = "\(root)/Athar/Resources/Fonts/Obf/thmanyahsans-\(face).bin"
+    guard let obf = FileManager.default.contents(atPath: path) else { fatalError("missing font: \(path)") }
+    var bytes = [UInt8](obf)
+    for i in bytes.indices { bytes[i] ^= fontKey[i % fontKey.count] }
+    guard let provider = CGDataProvider(data: Data(bytes) as CFData), let cg = CGFont(provider),
+          CTFontManagerRegisterGraphicsFont(cg, nil) else { fatalError("font registration failed: \(face)") }
 }
+func th(_ size: CGFloat, _ weight: String = "Regular") -> Font { .custom("thmanyahsans-\(weight)", fixedSize: size) }
 
 let W: CGFloat = 1320, H: CGFloat = 2868
+let M: CGFloat = 104                               // هامش الصفحة
 
 func shot(_ path: String) -> NSImage? {
     let p = shotsDir.map { "\($0)/\(URL(fileURLWithPath: path).lastPathComponent)" } ?? "\(root)/\(path)"
@@ -30,156 +41,100 @@ func aspect(_ img: NSImage) -> CGFloat {           // الارتفاع ÷ الع
     guard let r = img.representations.first, r.pixelsWide > 0 else { return img.size.height / img.size.width }
     return CGFloat(r.pixelsHigh) / CGFloat(r.pixelsWide)
 }
+func rgb(_ h: UInt32) -> Color { Color(red: Double((h >> 16) & 255) / 255, green: Double((h >> 8) & 255) / 255, blue: Double(h & 255) / 255) }
+
+// MARK: - الألوان
+
+// كلها من جدول الطابع الأخضر في التطبيق (AppTheme.green): المميّز 1F6B4F، والورق F7F4EC، والحبر 14201B،
+// وليل التطبيق 0E1512، والذهبي للزخرفة. فالصورة واللقطة التي فيها من أسرة واحدة.
+// لونان مميّزان لا ثالث لهما: الذهبي على الداكن، وأخضر المصحف على الورق.
+enum Tone {
+    case forest, paper, night
+    var bg: Color { switch self { case .forest: rgb(0x195B43); case .paper: rgb(0xF2EDE0); case .night: rgb(0x0D1411) } }
+    var ink: Color { switch self { case .forest: rgb(0xFAF7EF); case .paper: rgb(0x14201B); case .night: rgb(0xEDF2EF) } }
+    var accent: Color { switch self { case .forest: rgb(0xE9CB84); case .paper: rgb(0x1F6B4F); case .night: rgb(0xE9CB84) } }
+    /// ظلّ الهاتف من لون الصفحة نفسها لا أسود: الأسود يعكّر الأخضر ويبدو لصقًا على الورق.
+    var shadow: Color { switch self { case .forest: rgb(0x08261B).opacity(0.42); case .paper: rgb(0x5A4E30).opacity(0.18); case .night: Color.black.opacity(0.45) } }
+    var rim: Color { switch self { case .forest: rgb(0x4F5A54); case .paper: rgb(0x8E938F); case .night: rgb(0x424A45) } }
+    var isDark: Bool { self != .paper }
+}
 
 // MARK: - البيانات
 
-struct Chip { let icon: String; let text: String }
-struct Card { let icon: String; let title: String; var note: String? = nil; var image: String? = nil; var focusY: CGFloat = 0.3; var span: Int = 1 }
+/// شريحة أفقية من لقطة: من `from` إلى `to` من ارتفاع الشاشة، تُقصّ عند فراغٍ بين المكوّنات لا في وسط سطر.
+struct Slice { let image: String; let from: CGFloat; let to: CGFloat }
+struct Card { let title: String; let note: String; let image: String; var zoom: CGFloat = 1; var focus = CGPoint(x: 0.5, y: 0.3); var dark = false; var watch = false }
 
 enum Layout {
-    case hero(shot: String, chips: [Chip], footer: [String])               // هاتف كامل تحيط به أبواب التطبيق
-    case loupe(shot: String, lens: CGPoint, facts: [Chip])                 // شاشة مكبّرة تنزف من الأسفل وعدسة (موضعها على الصفحة) تكبّر ما تحتها
-    case tilted(shot: String, angle: Double, chips: [Chip])                // هاتف مائل وكلمات على جانبه
-    case pair(back: String, front: String, chips: [Chip])                  // هاتفان متراكبان
-    case single(shot: String, x: CGFloat, chips: [Chip])                   // هاتف واحد بموضع أفقي (يترك مكانًا لهاتف الحدّ)
-    case full(shot: String, chips: [Chip])                                 // هاتف كامل في الوسط: صفحة المصحف تُرى كلها بلا قصّ
-    case split(shots: [String], labels: [String])                          // شاشتان مقصوصتان كبطاقتين طويلتين
-    case bento(cards: [Card])                                              // شبكة بطاقات صغيرة
-    case closing(shot: String, chips: [Chip])                              // خاتمة الليل: الهلال وما يطمئن المستخدم
+    case phone(shot: String, width: CGFloat, top: CGFloat)     // هاتف واحد في الوسط؛ ما زاد عن الصفحة ينزل تحت حافتها
+    case stack(slices: [Slice], top: CGFloat)                  // شرائح من الشاشة بعرض الصفحة بلا إطار — النص فيها أكبر من أي هاتف
+    case bento(cards: [Card])                                  // أربع بطاقات، كلٌّ بلقطة حقيقية
 }
 
-struct PageSpec { let kicker: String?; let headline: String; let sub: String; let layout: Layout }
-
-// هاتفٌ يجلس على الحدّ بين صفحتين: after = رقم الصفحة (من 0) التي يبدأ بعد حافتها اليسرى.
-struct SeamPhone { let shot: String; let after: Int; let shift: CGFloat; let width: CGFloat; let top: CGFloat; let angle: Double }
-
-// ألوان حواف الصفحات: N+1 لونًا، الصفحة i تتدرج من edges[i] (يمينها) إلى edges[i+1] (يسارها) — فتلتقي الحواف بلا خط.
-// مسار اليوم يُروى بالإضاءة لا بالصبغة: كحليّ ما قبل الفجر، فأخضر المصحف يُضيء حتى الظهر، ثم يعود إلى كحليّ الليل.
-// كانت الحواف تمرّ بالزيتوني فالبنّي فالصدئ لتحكي العصر والمغرب — والدافئ إذا أُعتم صار طينًا، وما بين
-// الأخضر والبنّي عَكَرٌ لا لون. فبقيت الصبغات في أسرة واحدة باردة (كحلي ← فيروزي ← أخضر ← فيروزي ← كحلي)،
-// وهي أسرة الأيقونة نفسها؛ والذهب للخيط وحده.
-func rgb(_ h: UInt32) -> Color { Color(red: Double((h >> 16) & 255) / 255, green: Double((h >> 8) & 255) / 255, blue: Double(h & 255) / 255) }
-let edges: [Color] = [0x10233F, 0x0F3D44, 0x0E4A3D, 0x14573F, 0x1A6148, 0x165A45, 0x0F4E44, 0x0E4048, 0x11314C, 0x16244E, 0x121735].map(rgb)
-let gold = rgb(0xE8C77A)
+struct PageSpec {
+    let tone: Tone
+    var label: String? = nil
+    let lines: [String]            // العنوان مقسومًا على سطرين — النص نفسه، والقسمة للتخطيط وحده
+    let sub: String
+    var fact: String? = nil
+    var brand = false
+    let layout: Layout
+}
 
 let NEW = "جديد في 2.0"
 let P = "store_final/2.0/"
 
+// الترتيب: الثلاث الأولى هي ما يظهر في نتائج البحث — ما التطبيق، وأبرز جديده، وأكثره مشاركةً —
+// بثلاثة ألوان. و«الصلاة في وقتها» و«أذكارك في وقتها» لا تتجاوران.
 let pages: [PageSpec] = [
-    .init(kicker: nil, headline: "قرآنك وأذكارك وصلاتك", sub: "في تطبيق واحد، من الفجر إلى الليل",
-          layout: .hero(shot: P + "01-home.png",
-                        chips: [.init(icon: "book.closed.fill", text: "المصحف"), .init(icon: "sun.horizon.fill", text: "الأذكار"),
-                                .init(icon: "clock.fill", text: "المواقيت"), .init(icon: "text.book.closed.fill", text: "التفسير"),
-                                .init(icon: "quote.opening", text: "الحديث"), .init(icon: "applewatch", text: "الساعة")],
-                        footer: ["بلا إعلانات", "بلا حسابات", "عربي بالكامل"])),
-    .init(kicker: NEW, headline: "المصحف كما تعرفه", sub: "مصحف المدينة صفحةً بصفحة",
-          layout: .full(shot: P + "02-madinah-page.png",
-                        chips: [.init(icon: "doc.text.fill", text: "604 صفحات"), .init(icon: "line.3.horizontal", text: "15 سطرًا"),
-                                .init(icon: "seal.fill", text: "خط مجمع الملك فهد")])),
-    .init(kicker: NEW, headline: "اقرأ بلا تعب", sub: "خط كبير يتحرك وحده بالسرعة التي تختارها",
-          layout: .single(shot: P + "03-comfort.png", x: 0.5,
-                          chips: [.init(icon: "textformat.size", text: "خط كبير"), .init(icon: "play.fill", text: "يتحرك وحده"),
-                                  .init(icon: "figure.and.child.holdinghands", text: "لكبار السن")])),
-    .init(kicker: NEW, headline: "آيةٌ على صورتك", sub: "بخط المصحف، صورةً أو مقطعًا تصحبه التلاوة",
-          layout: .pair(back: P + "05-studio-motion.png", front: P + "04-studio.png",
-                        chips: [.init(icon: "photo.fill", text: "صورتك أو خلفية جاهزة"), .init(icon: "waveform", text: "مقطع مع التلاوة"),
-                                .init(icon: "square.and.arrow.up.fill", text: "شاركها")])),
-    .init(kicker: NEW, headline: "باب خير كل يوم", sub: "يدلّك عليه أثر عبر منصات التبرع الرسمية",
-          layout: .single(shot: P + "06-giving.png", x: 0.5,
-                          chips: [.init(icon: "heart.fill", text: "منصات رسمية"), .init(icon: "bell.fill", text: "تذكير هادئ اختياري"),
-                                  .init(icon: "lock.shield.fill", text: "أثر لا يجمع التبرعات")])),
-    .init(kicker: nil, headline: "الصلاة في وقتها", sub: "وإذا وصلت مدينة أخرى رحّب بك بمواقيتها",
-          layout: .single(shot: P + "07-prayer.png", x: 0.67,
-                          chips: [.init(icon: "bell.badge.fill", text: "تنبيه لكل صلاة"), .init(icon: "building.2.fill", text: "أسماء المدن بالعربية")])),
-    .init(kicker: nil, headline: "أذكارك في وقتها", sub: "الصباح والمساء والنوم وبعد الصلاة",
-          layout: .single(shot: P + "09-dhikr.png", x: 0.33, chips: [.init(icon: "sunrise.fill", text: "الصباح"), .init(icon: "moon.stars.fill", text: "المساء"), .init(icon: "bed.double.fill", text: "النوم")])),
-    .init(kicker: nil, headline: "افهم ما تقرأ", sub: "تفسير لكل آية، وحديث كل يوم",
-          layout: .split(shots: [P + "10-tafsir.png", P + "11-hadith.png"], labels: ["التفسير", "الحديث"])),
-    .init(kicker: nil, headline: "معك أينما كنت", sub: "على الشاشة الرئيسية، وفي ساعتك، وفي محفظتك",
+    .init(tone: .forest, lines: ["قرآنك وأذكارك", "وصلاتك"], sub: "في تطبيق واحد، من الفجر إلى الليل",
+          layout: .phone(shot: P + "01-home.png", width: 940, top: 890)),
+    .init(tone: .paper, label: NEW, lines: ["المصحف", "كما تعرفه"], sub: "مصحف المدينة صفحةً بصفحة",
+          layout: .phone(shot: P + "02-madinah-page.png", width: 940, top: 890)),
+    .init(tone: .night, label: NEW, lines: ["آيةٌ", "على صورتك"], sub: "بخط المصحف، صورةً أو مقطعًا تصحبه التلاوة",
+          layout: .phone(shot: P + "04-studio.png", width: 940, top: 890)),
+    .init(tone: .paper, label: NEW, lines: ["اقرأ", "بلا تعب"], sub: "خط كبير يتحرك وحده بالسرعة التي تختارها",
+          layout: .phone(shot: P + "03-comfort.png", width: 1020, top: 890)),
+    .init(tone: .forest, lines: ["الصلاة", "في وقتها"], sub: "وإذا وصلت مدينة أخرى رحّب بك بمواقيتها",
+          layout: .phone(shot: P + "07-prayer.png", width: 940, top: 890)),
+    .init(tone: .paper, label: NEW, lines: ["باب خير", "كل يوم"], sub: "يدلّك عليه أثر عبر منصات التبرع الرسمية", fact: "أثر لا يجمع التبرعات",
+          layout: .phone(shot: P + "06-giving.png", width: 940, top: 960)),
+    .init(tone: .forest, lines: ["افهم", "ما تقرأ"], sub: "تفسير لكل آية، وحديث كل يوم",
+          layout: .stack(slices: [.init(image: P + "10-tafsir.png", from: 0.085, to: 0.60),
+                                  .init(image: P + "11-hadith.png", from: 0.14, to: 0.37)], top: 900)),
+    .init(tone: .paper, lines: ["أذكارك", "في وقتها"], sub: "الصباح والمساء والنوم وبعد الصلاة",
+          layout: .phone(shot: P + "09-dhikr.png", width: 940, top: 890)),
+    .init(tone: .forest, lines: ["معك", "أينما كنت"], sub: "على الشاشة الرئيسية، وفي ساعتك، وفي محفظتك",
           layout: .bento(cards: [
-            .init(icon: "applewatch", title: "Apple Watch", note: "الصلاة القادمة والمسبحة", image: P + "watch-1-prayer.png", focusY: 0.42),
-            .init(icon: "square.grid.2x2.fill", title: "ودجات", note: "للرئيسية وشاشة القفل"),
-            .init(icon: "location.north.line.fill", title: "القبلة", note: "بوصلة حيّة"),
-            .init(icon: "wallet.pass.fill", title: "Apple Wallet", note: "آياتك وأذكارك بطاقات", image: P + "wallet-list.png", focusY: 0.45),
-            .init(icon: "circle.hexagongrid.fill", title: "المسبحة", note: "تسبيحك بلمسة، وعدّك محفوظ", image: P + "14-tasbih.png", focusY: 0.47),
-            .init(icon: "paintpalette.fill", title: "12 طابعًا", note: "فاتح وداكن", image: P + "12-appearance.png", focusY: 0.30, span: 2),
+            .init(title: "Apple Watch", note: "الصلاة القادمة والمسبحة", image: P + "watch-1-prayer.png", dark: true, watch: true),
+            .init(title: "ودجات", note: "للرئيسية وشاشة القفل", image: P + "15-widget.png", zoom: 1.0, focus: CGPoint(x: 0.5, y: 0.3)),
+            .init(title: "Apple Wallet", note: "آياتك وأذكارك بطاقات", image: P + "wallet-list.png", zoom: 1.0, focus: CGPoint(x: 0.5, y: 0.45)),
+            .init(title: "المسبحة", note: "تسبيحك بلمسة، وعدّك محفوظ", image: P + "14-tasbih.png", zoom: 1.0, focus: CGPoint(x: 0.5, y: 0.47)),
           ])),
-    .init(kicker: nil, headline: "بلا إعلانات ولا حسابات", sub: "نزّله وابدأ من أول دقيقة",
-          layout: .closing(shot: P + "13-prayer-dark.png",
-                           chips: [.init(icon: "nosign", text: "بلا إعلانات"), .init(icon: "person.crop.circle.badge.xmark", text: "بلا حسابات"),
-                                   .init(icon: "circle.lefthalf.filled", text: "فاتح وداكن")])),
+    .init(tone: .night, lines: ["بلا إعلانات", "ولا حسابات"], sub: "نزّله وابدأ من أول دقيقة", brand: true,
+          layout: .phone(shot: P + "13-home-dark.png", width: 940, top: 890)),
 ]
-
-let seams: [SeamPhone] = [
-    // بين «الصلاة» و«الأذكار»: قائمة الأذكار تجلس على الحدّ (بلا نصٍّ مقدّس فيها، فتحتمل الإمالة).
-    .init(shot: P + "08-adhkar.png", after: 5, shift: 0, width: 640, top: 1420, angle: 5),
-]
-
 let N = pages.count
-func pageOrigin(_ i: Int) -> CGFloat { CGFloat(N - 1 - i) * W }   // الصفحة الأولى أقصى اليمين
-// الخيط الذهبي: منحنى واحد بإحداثيات البانوراما (gx)، ومنه تُحسب مواضع «الخرز» على كل صفحة.
-func threadY(_ gx: CGFloat, base: CGFloat = 905, amp: CGFloat = 70) -> CGFloat { base + amp * sin(gx / (W * 1.35) * .pi * 2 + 0.6) }
-
-// MARK: - الخلفية المتصلة
-
-struct Backdrop: View {
-    let i: Int
-    var body: some View {
-        let ox = pageOrigin(i)
-        ZStack {
-            LinearGradient(colors: [edges[i], edges[i + 1]], startPoint: .trailing, endPoint: .leading)
-            // ظلّ علوي وسفلي ثابت لكل الصفحات (لا يكسر الاتصال)
-            LinearGradient(colors: [.black.opacity(0.25), .clear, .clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
-            Canvas { ctx, size in
-                // نقش النجمة الثمانية على شبكة عالمية، فيتصل عبر الحدود
-                let step: CGFloat = 264
-                let first = (ox / step).rounded(.down) * step
-                var gx = first
-                while gx < ox + W + step {
-                    var gy: CGFloat = step / 2
-                    while gy < H + step {
-                        let c = CGPoint(x: gx - ox, y: gy)
-                        for rot in [0.0, Double.pi / 4] {
-                            var p = Path()
-                            p.addRect(CGRect(x: -46, y: -46, width: 92, height: 92))
-                            ctx.stroke(p.applying(CGAffineTransform(rotationAngle: rot)).applying(CGAffineTransform(translationX: c.x, y: c.y)),
-                                       with: .color(.white.opacity(0.035)), lineWidth: 2)
-                        }
-                        gy += step
-                    }
-                    gx += step
-                }
-                // الخيط الذهبي: منحنى واحد عبر البانوراما كلها
-                func y(_ g: CGFloat, _ base: CGFloat, _ amp: CGFloat) -> CGFloat { threadY(g, base: base, amp: amp) }
-                for (base, amp, wdt, op) in [(CGFloat(905), CGFloat(70), CGFloat(5), 0.9), (960, 92, 2, 0.35), (1010, 60, 1.5, 0.2)] {
-                    var p = Path()
-                    var x: CGFloat = -10
-                    p.move(to: CGPoint(x: x, y: y(ox + x, base, amp)))
-                    while x <= W + 10 { x += 8; p.addLine(to: CGPoint(x: x, y: y(ox + x, base, amp))) }
-                    ctx.stroke(p, with: .color(gold.opacity(op)), lineWidth: wdt)
-                }
-            }
-        }
-        .frame(width: W, height: H)
-    }
-}
 
 // MARK: - مكوّنات
 
+// إطار هاتف مسطّح بنِسب الجهاز: حافة رفيعة، وشاشة بزوايا الجهاز، وجزيرة الشاشة (لقطة المحاكي لا ترسمها).
 struct Phone: View {
-    let img: NSImage; let width: CGFloat
+    let img: NSImage; let width: CGFloat; let tone: Tone
     var body: some View {
         let h = width * aspect(img)
-        let bezel = width * 0.035
-        ZStack {
-            RoundedRectangle(cornerRadius: width * 0.16, style: .continuous).fill(Color(white: 0.06))
-                .overlay(RoundedRectangle(cornerRadius: width * 0.16, style: .continuous).stroke(Color(white: 0.42), lineWidth: 4))
+        let bezel = width * 0.019, screenR = width * 0.142
+        ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: screenR + bezel, style: .continuous).fill(rgb(0x1A1D1C))
+                .overlay(RoundedRectangle(cornerRadius: screenR + bezel, style: .continuous).strokeBorder(tone.rim, lineWidth: 2.5))
                 .frame(width: width + bezel * 2, height: h + bezel * 2)
-            Image(nsImage: img).resizable().frame(width: width, height: h)
-                .clipShape(RoundedRectangle(cornerRadius: width * 0.13, style: .continuous))
+            Image(nsImage: img).resizable().interpolation(.high).frame(width: width, height: h)
+                .clipShape(RoundedRectangle(cornerRadius: screenR, style: .continuous))
+                .padding(.top, bezel)
+            Capsule().fill(.black).frame(width: width * 0.305, height: width * 0.09).padding(.top, bezel + width * 0.03)
         }
         .compositingGroup()
-        .shadow(color: .black.opacity(0.5), radius: 60, y: 34)
+        .shadow(color: tone.shadow, radius: 44, y: 24)
     }
 }
 
@@ -190,77 +145,50 @@ struct Crop: View {
         let iw = w * zoom, ih = iw * aspect(img)
         let ox = min(0, max(w - iw, w / 2 - focus.x * iw))
         let oy = min(0, max(h - ih, h / 2 - focus.y * ih))
-        Image(nsImage: img).resizable().frame(width: iw, height: ih)
+        Image(nsImage: img).resizable().interpolation(.high).frame(width: iw, height: ih)
             .offset(x: ox, y: oy)
             .frame(width: w, height: h, alignment: .topLeading).clipped()
+            .environment(\.layoutDirection, .leftToRight)
     }
 }
 
-struct ChipView: View {
-    let c: Chip; var size: CGFloat = 40; var solid = false
+struct Header: View {
+    let s: PageSpec
     var body: some View {
-        HStack(spacing: 16) {
-            Image(systemName: c.icon).font(.system(size: size * 0.85, weight: .semibold)).foregroundStyle(solid ? Color(white: 0.1) : gold)
-            Text(c.text).font(.custom("NotoNaskhArabic-Bold", size: size)).foregroundStyle(solid ? Color(white: 0.1) : .white)
-                .fixedSize().padding(.vertical, 4)
-        }
-        .padding(.horizontal, size * 0.85).padding(.vertical, size * 0.32)
-        .background(Capsule().fill(solid ? gold : Color.black.opacity(0.32)))
-        .overlay(Capsule().stroke(solid ? .clear : gold.opacity(0.45), lineWidth: 2.5))
-        .environment(\.layoutDirection, .rightToLeft)
-    }
-}
-
-// خرز على الخيط: كل شارة تجلس على المنحنى في موضعها، الأولى يمينًا.
-struct Beads: View {
-    let i: Int; let chips: [Chip]; var size: CGFloat = 42
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(0..<chips.count, id: \.self) { k in
-                let x = W - (W - 60) * (CGFloat(k) + 0.5) / CGFloat(chips.count) - 30
-                ChipView(c: chips[k], size: size).position(x: x, y: threadY(pageOrigin(i) + x))
-            }
-        }
-        .frame(width: W, height: H, alignment: .topLeading)
-    }
-}
-
-// عقد الصفحة الأولى: دائرة بأيقونة على الخيط واسم الباب تحتها.
-struct Nodes: View {
-    let i: Int; let chips: [Chip]
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(0..<chips.count, id: \.self) { k in
-                let x = W - (W - 40) * (CGFloat(k) + 0.5) / CGFloat(chips.count) - 20
-                VStack(spacing: 8) {
-                    Image(systemName: chips[k].icon).font(.system(size: 50, weight: .semibold)).foregroundStyle(gold)
-                        .frame(width: 124, height: 124)
-                        .background(Circle().fill(edges[i].mix(with: .black, by: 0.35)))
-                        .overlay(Circle().stroke(gold, lineWidth: 4))
-                    Text(chips[k].text).font(.custom("NotoNaskhArabic-Bold", size: 38)).foregroundStyle(.white).fixedSize()
+        let t = s.tone
+        VStack(alignment: .leading, spacing: 0) {
+            // صفّ علوي بارتفاع ثابت في كل الصفحات — ولو فارغًا — فتستوي العناوين على خط واحد عبر الشريط.
+            ZStack(alignment: .bottomLeading) {
+                Color.clear
+                if s.brand, let icon = NSImage(contentsOfFile: "\(root)/Athar/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png") {
+                    HStack(spacing: 26) {
+                        Image(nsImage: icon).resizable().interpolation(.high).frame(width: 104, height: 104)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(t.ink.opacity(0.35), lineWidth: 2))
+                        Text("أثر").font(th(64, "Bold")).foregroundStyle(t.ink)
+                    }
+                } else if let l = s.label {
+                    HStack(spacing: 16) {
+                        Circle().fill(t.accent).frame(width: 18, height: 18)
+                        Text(l).font(th(54, "Bold")).foregroundStyle(t.accent)
+                    }
                 }
-                .position(x: x, y: threadY(pageOrigin(i) + x) + 44)
+            }
+            .frame(width: W - M * 2, height: 104)
+            VStack(alignment: .leading, spacing: -34) {
+                ForEach(Array(s.lines.enumerated()), id: \.offset) { k, line in
+                    Text(line).font(th(178, "Bold")).foregroundStyle(k == s.lines.count - 1 ? t.accent : t.ink)
+                        .lineLimit(1).fixedSize()
+                }
+            }
+            .padding(.top, 62)
+            Text(s.sub).font(th(57, "Medium")).foregroundStyle(t.ink.opacity(0.88))
+                .lineLimit(2).multilineTextAlignment(.leading).padding(.top, 50)
+            if let f = s.fact {
+                Text(f).font(th(46, "Medium")).foregroundStyle(t.ink.opacity(0.72)).padding(.top, 18)
             }
         }
-        .frame(width: W, height: H, alignment: .topLeading)
-    }
-}
-
-struct Headline: View {
-    let s: PageSpec; var center = false
-    var body: some View {
-        VStack(alignment: center ? .center : .leading, spacing: 18) {
-            if let k = s.kicker {
-                Text(k).font(.custom("NotoNaskhArabic-Bold", size: 40)).foregroundStyle(Color(white: 0.1))
-                    .padding(.horizontal, 30).padding(.vertical, 6).background(Capsule().fill(gold))
-            }
-            Text(s.headline).font(.custom("NotoNaskhArabic-Bold", size: 138)).foregroundStyle(.white)
-                .lineSpacing(0).minimumScaleFactor(0.7).lineLimit(2).padding(.vertical, 10)
-                .multilineTextAlignment(center ? .center : .leading)
-            Text(s.sub).font(.custom("NotoNaskhArabic-Medium", size: 52)).foregroundStyle(.white.opacity(0.84))
-                .lineLimit(2).multilineTextAlignment(center ? .center : .leading)
-        }
-        .frame(width: W - 180, alignment: center ? .center : .leading)
+        .frame(width: W - M * 2, alignment: .topLeading)
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
@@ -272,155 +200,99 @@ struct PageView: View {
     var s: PageSpec { pages[i] }
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Backdrop(i: i)
+            s.tone.bg
             content.frame(width: W, height: H, alignment: .topLeading)
-            ForEach(Array(seams.enumerated()), id: \.offset) { _, sp in
-                if sp.after == i || sp.after + 1 == i, let img = shot(sp.shot) {
-                    let gx = pageOrigin(sp.after) + sp.shift          // الحافة اليسرى للصفحة after
-                    Phone(img: img, width: sp.width).rotationEffect(.degrees(sp.angle))
-                        .position(x: gx - pageOrigin(i), y: sp.top + sp.width * aspect(img) / 2)
-                }
-            }
-            Headline(s: s).position(x: W / 2, y: 470)
+            Header(s: s).frame(width: W, alignment: .top).padding(.top, 120)
         }
         .frame(width: W, height: H).clipped()
     }
 
     @ViewBuilder var content: some View {
+        let t = s.tone
         switch s.layout {
-        case let .hero(path, chips, footer):
+        case let .phone(path, width, top):
             if let img = shot(path) {
-                Phone(img: img, width: 800).position(x: W / 2, y: 1150 + 800 * aspect(img) / 2)
+                Phone(img: img, width: width, tone: t).position(x: W / 2, y: top + width * aspect(img) / 2)
             }
-            Nodes(i: i, chips: chips)
-            // هوية التطبيق: الأيقونة واسمه في الزاوية الفارغة مقابل العنوان
-            if let icon = NSImage(contentsOfFile: "\(root)/Athar/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png") {
-                VStack(spacing: 6) {
-                    Image(nsImage: icon).resizable().frame(width: 170, height: 170)
-                        .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white.opacity(0.25), lineWidth: 2))
-                        .shadow(color: .black.opacity(0.4), radius: 24, y: 12)
-                    Text("أثر").font(.custom("NotoNaskhArabic-Bold", size: 52)).foregroundStyle(gold)
-                }
-                .position(x: 200, y: 300)
-            }
-            HStack(spacing: 22) { ForEach(footer, id: \.self) { ChipView(c: .init(icon: "checkmark", text: $0), size: 42, solid: true) } }
-                .environment(\.layoutDirection, .rightToLeft)
-                .position(x: W / 2, y: 2700)
 
-        case let .loupe(path, lens, facts):
-            if let img = shot(path) {
-                // الشاشة أعرض من الصفحة قليلًا فتنزف من الأسفل، والعدسة فوق الموضع الذي تكبّره بالضبط.
-                let pw: CGFloat = 1080, top: CGFloat = 1130, cx = W / 2 + 40
-                Phone(img: img, width: pw).position(x: cx, y: top + pw * aspect(img) / 2)
-                let f = CGPoint(x: (lens.x - (cx - pw / 2)) / pw, y: (lens.y - top) / (pw * aspect(img)))
-                ZStack {
-                    Circle().fill(Color(white: 0.97))
-                    Crop(img: img, w: 600, h: 600, zoom: 2.4, focus: f).clipShape(Circle())
-                    Circle().stroke(gold, lineWidth: 12)
-                }
-                .frame(width: 600, height: 600).shadow(color: .black.opacity(0.55), radius: 40, y: 20)
-                .position(lens)
-            }
-            Beads(i: i, chips: facts)
-
-        case let .tilted(path, angle, chips):
-            if let img = shot(path) {
-                Phone(img: img, width: 900).rotationEffect(.degrees(angle)).position(x: W / 2 - 60, y: 1180 + 900 * aspect(img) / 2)
-            }
-            Beads(i: i, chips: chips)
-
-        case let .pair(back, front, chips):
-            // قائمان بلا إمالة: على الشاشتين آيةٌ، والآية لا تُمال.
-            if let b = shot(back) { Phone(img: b, width: 620).position(x: 370, y: 1330 + 620 * aspect(b) / 2) }
-            if let f = shot(front) { Phone(img: f, width: 700).position(x: 900, y: 1160 + 700 * aspect(f) / 2) }
-            Beads(i: i, chips: chips, size: 36)
-
-        case let .single(path, x, chips):
-            if let img = shot(path) { Phone(img: img, width: 740).position(x: W * x, y: 1160 + 740 * aspect(img) / 2) }
-            Beads(i: i, chips: chips)
-
-        case let .full(path, chips):
-            if let img = shot(path) { Phone(img: img, width: 780).position(x: W / 2, y: 1090 + 780 * aspect(img) / 2) }
-            Beads(i: i, chips: chips)
-
-        case let .split(paths, labels):
-            HStack(spacing: 40) {
-                ForEach(0..<paths.count, id: \.self) { k in
-                    if let img = shot(paths[k]) {
-                        VStack(spacing: 22) {
-                            Text(labels[k]).font(.custom("NotoNaskhArabic-Bold", size: 56)).foregroundStyle(gold)
-                            Crop(img: img, w: 590, h: 1640, zoom: 1.0, focus: CGPoint(x: 0.5, y: 0.42))
-                                .clipShape(RoundedRectangle(cornerRadius: 60, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 60, style: .continuous).stroke(.white.opacity(0.25), lineWidth: 3))
-                                .shadow(color: .black.opacity(0.45), radius: 40, y: 24)
-                        }
-                        .offset(y: k == 0 ? 0 : 140)
+        case let .stack(slices, top):
+            let w = W - M * 2
+            VStack(spacing: 28) {
+                ForEach(Array(slices.enumerated()), id: \.offset) { _, sl in
+                    if let img = shot(sl.image) {
+                        let full = w * aspect(img)
+                        Image(nsImage: img).resizable().interpolation(.high).frame(width: w, height: full)
+                            .offset(y: -sl.from * full)
+                            .frame(width: w, height: (sl.to - sl.from) * full, alignment: .top).clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
+                            .shadow(color: t.shadow, radius: 44, y: 24)
                     }
                 }
             }
-            .environment(\.layoutDirection, .rightToLeft)
-            .position(x: W / 2, y: 1080 + 960)
+            .frame(width: W, height: H - top, alignment: .top).padding(.top, top)
 
         case let .bento(cards):
-            BentoGrid(cards: cards).position(x: W / 2, y: 1060 + 860)
-
-        case let .closing(path, chips):
-            Image(systemName: "moon.fill").font(.system(size: 190)).foregroundStyle(gold)
-                .shadow(color: gold.opacity(0.6), radius: 60).position(x: 200, y: 240)
-            if let img = shot(path) { Phone(img: img, width: 760).position(x: W / 2, y: 1180 + 760 * aspect(img) / 2) }
-            Beads(i: i, chips: chips)
+            Bento(tone: t, cards: cards).position(x: W / 2, y: 900 + Bento.height / 2)
         }
     }
 }
 
-struct BentoCard: View {
+// MARK: - شبكة «معك أينما كنت»
+
+struct Tile: View {
     let c: Card; let w: CGFloat; let h: CGFloat
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 56, style: .continuous).fill(Color.black.opacity(0.28))
-            // صورة البطاقة داخل إطار مستقل أعلاها، والنص تحتها على أرضية هادئة — لا نص فوق لقطة.
-            if let p = c.image, let img = shot(p) {
-                let wide = c.span == 2
-                let iw = wide ? w * 0.5 : w - 48, ih = wide ? h - 48 : h - 250
-                Crop(img: img, w: iw, h: ih, zoom: wide ? 1.15 : 1.0, focus: CGPoint(x: 0.5, y: c.focusY))
-                    .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                    .offset(x: 24, y: 24)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Spacer(minLength: 0)
-                if c.image == nil {
-                    Image(systemName: c.icon).font(.system(size: 60, weight: .semibold)).foregroundStyle(gold)
-                        .frame(width: 112, height: 112).background(Circle().fill(gold.opacity(0.14))).padding(.bottom, 18)
+        let fill = c.dark ? Tone.night.bg : rgb(0xFFFDF8)
+        let ink = c.dark ? Tone.night.ink : Tone.paper.ink
+        let textH: CGFloat = 196, inset: CGFloat = 28
+        ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: 56, style: .continuous).fill(fill)
+            if let img = shot(c.image) {
+                if c.watch {
+                    // الساعة بهيكلها: شاشة اللقطة داخل إطار داكن وتاج جانبي.
+                    let sw: CGFloat = 330, sh = sw * aspect(img)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(rgb(0x2A2E2C)).frame(width: 16, height: 70).offset(x: (sw + 40) / 2 + 4, y: -sh * 0.16)
+                        RoundedRectangle(cornerRadius: 94, style: .continuous).fill(rgb(0x1A1D1C)).frame(width: sw + 40, height: sh + 40)
+                            .overlay(RoundedRectangle(cornerRadius: 94, style: .continuous).strokeBorder(rgb(0x424A45), lineWidth: 2.5))
+                        Image(nsImage: img).resizable().interpolation(.high).frame(width: sw, height: sh)
+                            .clipShape(RoundedRectangle(cornerRadius: 76, style: .continuous))
+                    }
+                    .frame(width: w, height: h - textH).environment(\.layoutDirection, .leftToRight)
+                } else {
+                    Crop(img: img, w: w - inset * 2, h: h - textH - inset, zoom: c.zoom, focus: c.focus)
+                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .padding(.top, inset)
                 }
-                Text(c.title).font(c.title.unicodeScalars.first.map { $0.isASCII } == true ? .system(size: 54, weight: .bold) : .custom("NotoNaskhArabic-Bold", size: 56)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                if let n = c.note { Text(n).font(.custom("NotoNaskhArabic-Medium", size: 36)).foregroundStyle(.white.opacity(0.82)).lineLimit(2) }
             }
-            .padding(44).frame(width: c.span == 2 ? w * 0.45 : w, height: h, alignment: .bottomLeading)
-            .environment(\.layoutDirection, .rightToLeft)
-            .frame(width: w, height: h, alignment: c.span == 2 ? .bottomTrailing : .trailing)
-            RoundedRectangle(cornerRadius: 56, style: .continuous).stroke(gold.opacity(0.35), lineWidth: 2.5)
+            VStack(alignment: .leading, spacing: 6) {
+                // اللاتيني في هذا الخط أعلى قامةً من العربي عند الحجم نفسه، فيُصغَّر ليستويا.
+                Text(c.title).font(th(c.title.first?.isASCII == true ? 46 : 52, "Bold")).foregroundStyle(ink).lineLimit(1)
+                Text(c.note).font(th(37, "Medium")).foregroundStyle(ink.opacity(0.78)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 40).padding(.bottom, 38)
+            .frame(width: w, height: h, alignment: .bottomLeading)
         }
-        .frame(width: w, height: h)
+        .frame(width: w, height: h).clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
     }
 }
 
-// شبكة ثابتة: عمودان، والبطاقة ذات span 2 تأخذ صفًّا كاملًا. ترتيب RTL: الأولى يمينًا.
-struct BentoGrid: View {
-    let cards: [Card]
+// أربع بطاقات متساوية في صفّين. ترتيب RTL: الأولى أعلى اليمين.
+struct Bento: View {
+    static let tileH: CGFloat = 900, gap: CGFloat = 28
+    static var height: CGFloat { tileH * 2 + gap }
+    let tone: Tone; let cards: [Card]
     var body: some View {
-        let gap: CGFloat = 32, cw: CGFloat = (W - 140 - gap) / 2
-        // بطاقة الساعة طويلة يمينًا، وبجانبها بطاقتان قصيرتان؛ ثم المحفظة طويلة يسارًا وبجانبها واحدة؛ ثم عريضة.
-        VStack(spacing: gap) {
-            HStack(spacing: gap) {
-                BentoCard(c: cards[0], w: cw, h: 700)
-                VStack(spacing: gap) { BentoCard(c: cards[1], w: cw, h: 334); BentoCard(c: cards[2], w: cw, h: 334) }
+        let cw = (W - M * 2 - Self.gap) / 2
+        VStack(spacing: Self.gap) {
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: Self.gap) {
+                    ForEach(0..<2, id: \.self) { col in
+                        let k = row * 2 + col
+                        if cards.indices.contains(k) { Tile(c: cards[k], w: cw, h: Self.tileH) }
+                    }
+                }
             }
-            HStack(spacing: gap) {
-                BentoCard(c: cards[4], w: cw, h: 560)
-                BentoCard(c: cards[3], w: cw, h: 560)
-            }
-            BentoCard(c: cards[5], w: W - 140, h: 420)
         }
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -432,8 +304,14 @@ let only = env["PAGES"].map { Set($0.split(separator: ",").compactMap { Int($0) 
 MainActor.assumeIsolated {
     var rendered: [(Int, CGImage)] = []
     for i in 0..<N where only?.contains(i + 1) ?? true {
-        let r = ImageRenderer(content: PageView(i: i).environment(\.colorScheme, .dark)); r.scale = 1
-        guard let cg = r.cgImage, let data = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { print("render failed", i + 1); continue }
+        let r = ImageRenderer(content: PageView(i: i).environment(\.colorScheme, .light)); r.scale = 1
+        // PNG بلا قناة شفافية: المتجر يرفض الصور التي فيها ألفا.
+        guard let drawn = r.cgImage,
+              let ctx = CGContext(data: nil, width: Int(W), height: Int(H), bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { print("render failed", i + 1); continue }
+        ctx.draw(drawn, in: CGRect(x: 0, y: 0, width: W, height: H))
+        guard let cg = ctx.makeImage(), let data = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { print("render failed", i + 1); continue }
         let name = String(format: "%02d.png", i + 1)
         try? data.write(to: URL(fileURLWithPath: "\(outDir)/\(name)"))
         rendered.append((i, cg)); print("wrote \(name)")
@@ -448,8 +326,9 @@ MainActor.assumeIsolated {
             NSImage(cgImage: cg, size: .zero).draw(in: NSRect(x: tw * CGFloat(ordered.count - 1 - k), y: 0, width: tw, height: th))
         }
         strip.unlockFocus()
-        if let t = strip.tiffRepresentation, let rep = NSBitmapImageRep(data: t), let d = rep.representation(using: .png, properties: [:]) {
-            try? d.write(to: URL(fileURLWithPath: "\(outDir)/strip.png")); print("wrote strip.png")
+        if let t = strip.tiffRepresentation, let rep = NSBitmapImageRep(data: t),
+           let d = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.86]) {
+            try? d.write(to: URL(fileURLWithPath: "\(outDir)/strip.jpg")); print("wrote strip.jpg")
         }
     }
 }
