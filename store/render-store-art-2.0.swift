@@ -54,9 +54,12 @@ struct PageSpec { let kicker: String?; let headline: String; let sub: String; le
 struct SeamPhone { let shot: String; let after: Int; let shift: CGFloat; let width: CGFloat; let top: CGFloat; let angle: Double }
 
 // ألوان حواف الصفحات: N+1 لونًا، الصفحة i تتدرج من edges[i] (يمينها) إلى edges[i+1] (يسارها) — فتلتقي الحواف بلا خط.
-// مسار اليوم: الفجر ← الضحى ← الظهر ← العصر ← المغرب ← العشاء ← الليل.
+// مسار اليوم يُروى بالإضاءة لا بالصبغة: كحليّ ما قبل الفجر، فأخضر المصحف يُضيء حتى الظهر، ثم يعود إلى كحليّ الليل.
+// كانت الحواف تمرّ بالزيتوني فالبنّي فالصدئ لتحكي العصر والمغرب — والدافئ إذا أُعتم صار طينًا، وما بين
+// الأخضر والبنّي عَكَرٌ لا لون. فبقيت الصبغات في أسرة واحدة باردة (كحلي ← فيروزي ← أخضر ← فيروزي ← كحلي)،
+// وهي أسرة الأيقونة نفسها؛ والذهب للخيط وحده.
 func rgb(_ h: UInt32) -> Color { Color(red: Double((h >> 16) & 255) / 255, green: Double((h >> 8) & 255) / 255, blue: Double(h & 255) / 255) }
-let edges: [Color] = [0x10233F, 0x0F3D44, 0x0E4A3D, 0x1D5544, 0x3E5A36, 0x6A5426, 0x7C4421, 0x6E2F3A, 0x47284F, 0x272656, 0x121735].map(rgb)
+let edges: [Color] = [0x10233F, 0x0F3D44, 0x0E4A3D, 0x14573F, 0x1A6148, 0x165A45, 0x0F4E44, 0x0E4048, 0x11314C, 0x16244E, 0x121735].map(rgb)
 let gold = rgb(0xE8C77A)
 
 let NEW = "جديد في 2.0"
