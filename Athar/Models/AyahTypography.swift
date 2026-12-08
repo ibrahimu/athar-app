@@ -108,6 +108,31 @@ enum AyahTypography {
         return String(out)
     }
 
+    /// هيكلٌ أرخى من `skeleton`: الحروف الصحيحة وحدها، بلا ألفٍ ولا واوٍ ولا ياءٍ ولا
+    /// همزة، والمكرَّر المتوالي حرفًا واحدًا. فالرسم الإملائي (الأذكار) والعثماني
+    /// (المصحف) يختلفان في حروف المدّ وكراسي الهمز ولامِ «الّيل» لا في سواها. يُقابَل
+    /// به نصُّ ذكرٍ بآياته ليُعرف أهو الآياتُ تامّةً أم مقطعٌ منها.
+    static func consonants(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        var last: Unicode.Scalar?
+        for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars
+        where scalar.properties.generalCategory == .otherLetter {
+            switch scalar.value {
+            case 0x0621, 0x0627, 0x0671, 0x0648, 0x0649, 0x064A: continue
+            default:
+                if scalar != last { out.append(scalar) }
+                last = scalar
+            }
+        }
+        return String(out)
+    }
+
+    /// بسملة المجمع بخطّه — لما يُعرض من السور كاملًا خارج صفحة المصحف.
+    static var uthmaniBasmala: String? {
+        guard MadinahMushaf.isAvailable else { return nil }
+        return MadinahMushaf.book?.basmala
+    }
+
     /// نصّ التطبيق المدقَّق: للنسخ، وللنسخ إلى الحافظة، ولقارئ الشاشة.
     static func plain(_ refs: [AyahRef]) -> String {
         refs.compactMap { Quran.text($0) }.joined(separator: " ")
@@ -121,6 +146,38 @@ enum AyahTypography {
             return (text, uthmaniFontName, true)
         }
         return (plain(refs), "NotoNaskhArabic-Regular", false)
+    }
+}
+
+// MARK: - ما كان من الأذكار آياتٍ تامّة
+
+/// ذِكرٌ نصُّه آياتٌ تامّة — آية الكرسي، والمعوّذات، وخواتيم البقرة — يُرسم بخط المصحف
+/// كسائر الآيات. الموضع من جدول التلاوة المستخرَج من عزو الدليل، ولا يُكتفى به: يُقابَل
+/// نصُّ الذكر بآياته حرفًا بحرف، فما كان مقطعًا من آية («حسبنا الله ونعم الوكيل») بقي
+/// بنصّه وخطّه كما ورد في الدليل.
+struct DhikrPassage: Equatable {
+    enum Lead: Equatable {
+        case none
+        /// بسملةُ السورة: تُرسم ببسملة المجمع.
+        case basmala
+        /// استعاذةٌ أو نحوها ممّا ليس قرآنًا: تبقى بنصّها ونسخها.
+        case text(String)
+    }
+
+    let refs: [AyahRef]
+    /// السطر الذي يسبق الآيات في نصّ الذكر.
+    let lead: Lead
+
+    static func resolve(category: String, dhikr: Dhikr) -> DhikrPassage? {
+        guard let range = DhikrRecitation.range(category: category, dhikr: dhikr.id) else { return nil }
+        let lines = dhikr.text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+        guard let body = lines.last, lines.count <= 2 else { return nil }
+        let refs = range.refs
+        let ours = AyahTypography.consonants(body)
+        guard !ours.isEmpty, ours == AyahTypography.consonants(AyahTypography.plain(refs)) else { return nil }
+        guard lines.count == 2 else { return DhikrPassage(refs: refs, lead: .none) }
+        let isBasmala = AyahTypography.consonants(lines[0]) == AyahTypography.consonants(Quran.basmalah)
+        return DhikrPassage(refs: refs, lead: isBasmala ? .basmala : .text(lines[0]))
     }
 }
 

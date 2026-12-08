@@ -118,6 +118,62 @@ final class AyahFontTests: XCTestCase {
     }
 
     /// خط الآيات من «المظهر» في ملخّص النسخة الاحتياطية، لا من «التلاوة».
+    /// من الأذكار ما هو آياتٌ تامّة فيُرسم بخط المصحف، ومنها مقطعٌ من آية فيبقى بنصّه:
+    /// الحكم بمقابلة الحروف لا بالعزو وحده.
+    func testOnlyAdhkarThatAreWholeAyatResolveToAPassage() throws {
+        var resolved: [String: DhikrPassage] = [:]
+        for category in AdhkarLibrary.categories {
+            for dhikr in category.items {
+                if let passage = DhikrPassage.resolve(category: category.id, dhikr: dhikr) {
+                    resolved[category.id + "/" + dhikr.id] = passage
+                }
+            }
+        }
+        XCTAssertEqual(Set(resolved.keys), [
+            "morning/m01", "morning/m02", "morning/m03", "morning/m04",
+            "evening/e01", "evening/e02", "evening/e03", "evening/e04",
+            "prayer/p09", "sleep/s11", "waking/w04",
+        ])
+        XCTAssertNil(resolved["distress/d02"], "مقطعٌ من آية لا يُستبدل به الآيةُ كاملة")
+        XCTAssertNil(resolved["distress/d04"])
+
+        let kursi = try XCTUnwrap(resolved["morning/m01"])
+        XCTAssertEqual(kursi.refs, [AyahRef(surah: 2, ayah: 255)])
+        guard case .text(let lead) = kursi.lead else { return XCTFail("الاستعاذة تبقى بنصّها") }
+        XCTAssertEqual(lead, AdhkarLibrary.category(id: "morning")?.items.first { $0.id == "m01" }?
+            .text.components(separatedBy: "\n").first)
+        XCTAssertEqual(resolved["morning/m02"]?.lead, .basmala)
+        XCTAssertEqual(resolved["morning/m02"]?.refs.count, 4)
+        XCTAssertEqual(resolved["sleep/s11"]?.lead, DhikrPassage.Lead.none)
+        XCTAssertEqual(resolved["sleep/s11"]?.refs, [AyahRef(surah: 2, ayah: 285), AyahRef(surah: 2, ayah: 286)])
+        // وكلّها حاضرةٌ في جدول المجمع، وبسملتُه بسملةُ التطبيق حروفًا.
+        for passage in resolved.values { XCTAssertNotNil(AyahTypography.uthmani(passage.refs)) }
+        let basmala = try XCTUnwrap(AyahTypography.uthmaniBasmala)
+        XCTAssertEqual(AyahTypography.skeleton(basmala), AyahTypography.skeleton(Quran.basmalah))
+    }
+
+    func testConsonantsTellAWholeAyahFromAFragment() throws {
+        let kursi = try XCTUnwrap(Quran.text(AyahRef(surah: 2, ayah: 255)))
+        let firstClause = try XCTUnwrap(AyahTypography.plainClause(AyahRef(surah: 2, ayah: 255), 0))
+        XCTAssertNotEqual(AyahTypography.consonants(firstClause), AyahTypography.consonants(kursi))
+        XCTAssertFalse(AyahTypography.consonants(kursi).isEmpty)
+        // الرسمان يتّفقان بعد إسقاط حروف المدّ: «ٱلَّيْلِ» العثمانية و«اللَّيْلِ» الإملائية.
+        let waking = try XCTUnwrap(AdhkarLibrary.category(id: "waking")?.items.first { $0.id == "w04" })
+        let ayat = AyahTypography.plain([AyahRef(surah: 3, ayah: 190), AyahRef(surah: 3, ayah: 191)])
+        XCTAssertNotEqual(AyahTypography.skeleton(waking.text), AyahTypography.skeleton(ayat))
+        XCTAssertEqual(AyahTypography.consonants(waking.text), AyahTypography.consonants(ayat))
+    }
+
+    /// البطاقة القرآنية في المحفظة تعرض آياتها بمراجعها — وبطاقة الذكر بلا مراجع.
+    func testQuranWalletCardsCarryTheirAyahRefs() throws {
+        let kursi = try XCTUnwrap(WalletCardLibrary.cards.first { $0.id == "kursi" })
+        XCTAssertEqual(kursi.ayahRefs, [AyahRef(surah: 2, ayah: 255)])
+        for card in WalletCardLibrary.cards {
+            XCTAssertEqual(card.ayahRefs.isEmpty, !card.isQuran, card.id)
+            if card.isQuran { XCTAssertNotNil(AyahTypography.uthmani(card.ayahRefs), card.id) }
+        }
+    }
+
     func testAyahFontKeyDoesNotCollideWithAudioKeys() {
         XCTAssertFalse("athar.ayahFont".hasPrefix("athar.ayahAudio."))
         XCTAssertNotEqual("athar.ayahFont", "athar.ayahSoundMode")

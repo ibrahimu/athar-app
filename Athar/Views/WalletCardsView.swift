@@ -366,18 +366,38 @@ struct WalletCardSheet: View {
         }
     }
 
-    /// النصّ كما في مصادر التطبيق — نسخٌ بلون الحبر، لا نسخة من ألوان البطاقة.
+    /// البطاقة القرآنية تُعرض بخط المصحف ما دام «خط الآيات» عثمانيًّا وجدولُ المجمع حاضرًا.
+    private var showsUthmani: Bool {
+        AyahTypography.resolved(card.ayahRefs, font: store.ayahFont).isUthmani
+    }
+
+    /// النصّ كما في مصادر التطبيق بلون الحبر، لا نسخة من ألوان البطاقة: الآيات بخط
+    /// المصحف، والذكر بالنسخ. ونصّ المجمع لا يُنسخ بترميزه — النسخ من القائمة يأخذ
+    /// نصّ التطبيق المدقَّق.
     private var textCard: some View {
         AtharCard(padding: 20, elevation: .e2, tint: tint) {
             VStack(alignment: .leading, spacing: 14) {
-                Text(card.text)
-                    .font(Theme.dhikrFont(size: 20, scale: store.fontScale))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.leading)
-                    .lineSpacing(6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .textSelection(.enabled)
+                if showsUthmani {
+                    AyahText(refs: card.ayahRefs, size: 20, scale: store.fontScale)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                        .contextMenu {
+                            Button {
+                                UIPasteboard.general.string = card.text
+                            } label: {
+                                Label(loc("نسخ النص"), systemImage: "doc.on.doc")
+                            }
+                        }
+                } else {
+                    Text(card.text)
+                        .font(Theme.dhikrFont(size: 20, scale: store.fontScale))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                        .lineSpacing(6)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                        .textSelection(.enabled)
+                }
                 HStack(spacing: 10) {
                     Text(card.source)
                     if card.count > 1 { Text("· " + card.repetitionText) }

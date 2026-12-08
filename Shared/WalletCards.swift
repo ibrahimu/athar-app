@@ -44,6 +44,12 @@ struct WalletCard: Codable, Identifiable, Hashable {
     }
 
 
+    /// آيات البطاقة القرآنية بمراجعها — بها تُرسم بخط المصحف ونصّ المجمع.
+    var ayahRefs: [AyahRef] {
+        guard isQuran, let surah, let from, let to, from <= to else { return [] }
+        return (from...to).map { AyahRef(surah: surah, ayah: $0) }
+    }
+
     /// النصّ من مصادر التطبيق نفسها؛ رقم الآية بين قوسين مزخرفين كما على البطاقة.
     var text: String {
         if isQuran, let surah, let from, let to, from <= to {

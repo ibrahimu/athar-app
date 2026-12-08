@@ -168,6 +168,41 @@ struct DhikrSessionView: View {
         .readableWidth(720)
     }
 
+    /// آيات الذكر إن كان آياتٍ تامّة و«خط الآيات» عثمانيٌّ حاضر — وإلا nil فيُعرض بنصّه كما هو.
+    private func uthmaniPassage(_ dhikr: Dhikr) -> DhikrPassage? {
+        guard store.ayahFont == .uthmani,
+              let passage = DhikrPassage.resolve(category: category.id, dhikr: dhikr),
+              AyahTypography.uthmani(passage.refs) != nil,
+              passage.lead != .basmala || AyahTypography.uthmaniBasmala != nil else { return nil }
+        return passage
+    }
+
+    /// الذكر القرآني بخط المصحف: الاستعاذة بالنسخ كما وردت، والبسملة والآيات بنصّ المجمع.
+    private func ayatText(_ passage: DhikrPassage) -> some View {
+        VStack(spacing: 14) {
+            switch passage.lead {
+            case .none:
+                EmptyView()
+            case .basmala:
+                if let basmala = AyahTypography.uthmaniBasmala {
+                    Text(basmala)
+                        .font(.custom(AyahTypography.uthmaniFontName,
+                                      size: 22 * AyahTypography.uthmaniScale * store.fontScale, relativeTo: .body))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .accessibilityLabel(Quran.basmalah)
+                }
+            case .text(let lead):
+                Text(lead)
+                    .font(Theme.dhikrFont(size: 20, scale: store.fontScale))
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.center)
+            }
+            AyahText(refs: passage.refs, size: 22, scale: store.fontScale)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private func dhikrPage(_ dhikr: Dhikr) -> some View {
         // ارتفاع أدنى لا ثابت: الذكر القصير يبقى في الوسط، والطويل (آية الكرسي
         // وأذكار النوم) يمتدّ فيتحرّك التمرير بدل أن يُبتر نصفه بلا أيّ إشارة.
@@ -182,12 +217,16 @@ struct DhikrSessionView: View {
                                 .opacity(0.85)
                                 .frame(maxWidth: .infinity)
 
-                            Text(dhikr.text)
-                                .font(Theme.dhikrFont(size: 22, scale: store.fontScale))
-                                .foregroundStyle(Theme.ink)
-                                .lineSpacing(14)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
+                            if let passage = uthmaniPassage(dhikr) {
+                                ayatText(passage)
+                            } else {
+                                Text(dhikr.text)
+                                    .font(Theme.dhikrFont(size: 22, scale: store.fontScale))
+                                    .foregroundStyle(Theme.ink)
+                                    .lineSpacing(14)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                            }
 
                             if dhikr.hasReference {
                                 Text(Attribution.wrapped(dhikr.reference).westernDigits)
