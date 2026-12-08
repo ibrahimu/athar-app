@@ -29,3 +29,6 @@ export/
 store/screenshots/
 .claude/
 store/signing/
+
+# شريط المعاينة الكامل يُعاد توليده من ‎store/render-store-art-*.swift
+store_final/*/art/strip.png
