@@ -829,9 +829,6 @@ struct OnboardingView: View {
         // من لم يعرف إصدارًا قبل هذا لا يُعرض عليه «ما الجديد» يعدّد عليه جديدًا هو
         // عنده قديم: تُختم نسخته هنا، فلا يفاجئه الغطاء في فتحه الثاني.
         store.whatsNewShownVersion = WhatsNewView.version
-        // من لم يعرف إصدارًا قبل هذا لا يُعرض عليه «ما الجديد» يعدّد عليه جديدًا
-        // هو عنده قديم: تُختم نسخته هنا، فلا يفاجئه الغطاء في فتحه الثاني.
-        store.whatsNewShownVersion = WhatsNewView.version
         dismiss()
     }
 

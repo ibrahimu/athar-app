@@ -24,15 +24,15 @@ struct WhatsNewView: View {
     /// الإشعار نفسه وفي كل عدّادٍ في التطبيق.
     static let items: [Item] = [
         .init(id: "madinah", icon: "book.pages.fill", accent: "green", title: "مصحف المدينة صفحة بصفحة",
-              detail: "اقرأ كما في المصحف المطبوع: 604 صفحات بخط مجمع الملك فهد، وكل صفحة بأسطرها الخمسة عشر.", tab: .mushaf),
+              detail: "اقرأ كما في المصحف المطبوع ذي الخمسة عشر سطرًا: 604 صفحات بخط مجمع الملك فهد، سطرًا بسطر.", tab: .mushaf),
         .init(id: "comfort", icon: "textformat.size.larger", accent: "calm", title: "القراءة المريحة",
               detail: "خط كبير يتحرّك وحده بالسرعة التي تختارها، بلا لمس ولا تقليب. مناسبة لكبار السن ولمن يتعبه الخط الصغير.", tab: .mushaf),
         .init(id: "studio", icon: "photo.on.rectangle.angled", accent: "gold", title: "استوديو الآيات",
               detail: "ضع آية بخط المصحف على صورتك أو على خلفية جاهزة، واختر لون النص. صورة ثابتة، أو مقطع تظهر فيه الآيات آية آية أو كلمة كلمة مع تلاوتها بصوت القارئ الذي تختاره.", tab: .phrases),
         .init(id: "giving", icon: "heart.fill", accent: "maghrib", title: "العطاء",
               detail: "باب خير يختاره لك أثر كل يوم عبر منصة إحسان، ومعه المنصات الرسمية الأخرى للتبرع. أثر لا يجمع التبرعات، يوصلك إلى المنصة فقط.", tab: .giving),
-        .init(id: "athan", icon: "bell.badge.fill", accent: "dusk", title: "أذان لا ينقطع",
-              detail: "أصلحنا سبب اختفاء الأذان عند بعض المستخدمين، وصار وقت الصلاة يبقى ظاهرًا مدة أطول بعد الأذان. وإن طال غيابك عن أثر نبّهك قبل أن تتوقف التنبيهات.", tab: .prayer),
+        .init(id: "athan", icon: "bell.badge.fill", accent: "dusk", title: "أذان أوثق",
+              detail: "أصلحنا سبب اختفاء الأذان عند بعض المستخدمين، وصار وقت الصلاة يبقى ظاهرًا مدة أطول بعد الأذان. وإن طال غيابك عن أثر صارت التنبيهات تكفي أيامًا أطول، وينبّهك أثر قبل أن تتوقف وبعد توقفها.", tab: .prayer),
         .init(id: "city", icon: "location.fill", accent: "sea", title: "يعرف أنك انتقلت",
               detail: "إذا وصلت مدينة أخرى رحّب بك أثر وعرض عليك مواقيتها، وأسماء المدن صارت بالعربية.", tab: .prayer),
         .init(id: "more", icon: "sparkles", accent: "noon", title: "وأشياء أخرى",
