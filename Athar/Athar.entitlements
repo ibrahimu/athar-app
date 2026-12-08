@@ -20,5 +20,9 @@
 	<true/>
 	<key>com.apple.developer.carplay-audio</key>
 	<true/>
+	<key>com.apple.developer.pass-type-identifiers</key>
+	<array>
+		<string>$(TeamIdentifierPrefix)pass.com.ibrahim.athar</string>
+	</array>
 </dict>
 </plist>
