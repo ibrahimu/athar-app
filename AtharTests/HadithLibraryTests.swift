@@ -18,8 +18,10 @@ final class HadithLibraryTests: XCTestCase {
     }
 
     func testDailyHadithIsStableWithinADayAndSahihayn() {
-        let a = HadithLibrary.daily(for: Date())
-        let b = HadithLibrary.daily(for: Date().addingTimeInterval(60))
+        // ظهرُ يومٍ ثابت: «الآن» قبيل منتصف الليل يضع الدقيقةَ التالية في يومٍ آخر فيسقط الاختبار والحديثُ صحيح.
+        let noon = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 10, hour: 12))!
+        let a = HadithLibrary.daily(for: noon)
+        let b = HadithLibrary.daily(for: noon.addingTimeInterval(60))
         XCTAssertNotNil(a)
         XCTAssertEqual(a?.id, b?.id)
         XCTAssertTrue(a?.isSahihayn ?? false)

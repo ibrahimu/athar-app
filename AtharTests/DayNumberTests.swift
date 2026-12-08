@@ -92,7 +92,9 @@ final class DayNumberTests: XCTestCase {
         let now = Date()
         AtharStore.settleDayNumberBias(in: fresh, now: now)
         XCTAssertEqual(AtharStore.dayNumber(now), AtharStore.legacyDayNumber(now))
-        XCTAssertEqual(AtharStore.dayNumber(now.addingTimeInterval(86400 * 40)) - AtharStore.dayNumber(now), 40)
+        // أربعون يومًا بالتقويم لا بالثواني: تبدّلُ التوقيت الصيفي في بلدٍ يعمل به يزحزح 86400×40 يومًا قرب منتصف الليل.
+        let later = Calendar.current.date(byAdding: .day, value: 40, to: now)!
+        XCTAssertEqual(AtharStore.dayNumber(later) - AtharStore.dayNumber(now), 40)
     }
 
     // MARK: ختم اليوم

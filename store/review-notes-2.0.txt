@@ -1,0 +1,10 @@
+No login required. Core Quran, adhkar and prayer calculations work offline. Location is optional; users can choose a city manually. Optional iCloud sync and Group Khatmah use Apple services as disclosed in our privacy policy. Wallet passes are bundled and signed.
+
+Version 2.0:
+- Madinah Mushaf (Mushaf > reading mode): 604 pages drawn with the King Fahd Complex "KFGQPC Hafs" font and its own text, bundled unmodified under the Complex's licence (the licence file is in the bundle; credited under Settings > Sources).
+- Comfort Reading (Mushaf > reading mode): large text that scrolls by itself; tap to pause, choose the speed.
+- Ayah Studio (Sections > Phrases, or an ayah's menu in the Mushaf): places an ayah on a built-in backdrop or on a photo the user picks with the system photo picker, and exports an image or a short video to the share sheet. A video can carry the ayah's recitation fetched from EveryAyah.com (credited under Sources). Nothing is uploaded.
+- Giving (Sections > Giving): shows one charity category a day and opens the official Saudi donation platforms (for example ehsan.sa) outside the app through the system. Athar does not collect, process or solicit payments in the app, takes no commission and is not affiliated with those platforms. Its reminder is optional and off by default.
+- Prayer alerts are rescheduled in place so they no longer lapse, and a notice is offered when the user arrives in another city.
+
+Update availability is checked with Apple's public lookup service. If a newer published version is found, one passive local notification is shown if notifications are authorized; no push backend or new data collection is added.
