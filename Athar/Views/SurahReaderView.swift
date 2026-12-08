@@ -158,6 +158,15 @@ struct SurahReaderView: View {
     /// وهو دون سبعمئة نقطة، والهاتف المطويّ عريضٌ في الصنفين معًا حين يُفتح ومضغوطٌ
     /// حين يُطبق. فالقياس وحده يقول ما يسع، والصنف يقول ما يليق.
     @State private var readerWidth: CGFloat = 0
+    /// عرض قائمة الآيات («آية آية» والقراءة المريحة) آخرَ ما قيس — ليُعرف أنه تغيّر.
+    @State private var listWidth: CGFloat = 0
+    /// الآية المقروءة بعد أن ثبتت لحظةً — مرجعُ العودة إذا تغيّر العرض. لا يصلح لها
+    /// `currentRef` نفسه: القائمة وهي تُعاد رصًّا تُظهر آياتٍ من أول السورة فتكتبها فيه
+    /// قبل أن يُعلَم بتغيّر العرض.
+    @State private var settledRef: AyahRef?
+    /// العرض تغيّر للتوّ: القائمة قد تُبنى من أولها، فما يلوح من آياتها لا يُكتب موضعًا
+    /// حتى تعود إلى الآية المقروءة.
+    @State private var holdingPosition = false
 
     /// عرض اللوحة الآن، أو nil إن لم يتّسع لها المكان.
     private var tafsirWidth: CGFloat? {
@@ -245,6 +254,10 @@ struct SurahReaderView: View {
             }
         )
         .onPreferenceChange(ReaderWidthKey.self) { w in readerWidth = w }
+        .task(id: currentRef) {
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { settledRef = currentRef }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 // «bookmark.badge.plus» ليس من رموز النظام: كان الزرّ يُرسم فارغًا ويأخذ مكانه،
@@ -453,6 +466,7 @@ struct SurahReaderView: View {
                                  isDark: effectiveTheme == .night,
                                  onTapAyah: { selected = $0 },
                                  onVisible: {
+                                     guard !holdingPosition else { return }
                                      store.lastRead = $0
                                      if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
                                      if $0 == AyahRef(surah: 18, ayah: 110) { store.noteKahfReadIfDue() }
@@ -471,6 +485,9 @@ struct SurahReaderView: View {
                 .readableWidth(700)
             }
             .scrollIndicators(.hidden)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                widthChanged(to: w, proxy, anchor: .center)
+            }
             .onAppear {
                 // الموضع الحيّ أولًا ليصل التبديل من «صفحة» إلى الآية نفسها.
                 if let t = currentRef ?? scrollTo {
@@ -505,6 +522,30 @@ struct SurahReaderView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + Motion.standard) {
             awaitingJump = false
             countPage(Quran.page(of: ref))
+        }
+    }
+
+    /// تغيّرُ عرض القائمة — لوحة التفسير تُفتح أو تُطوى، أو يُدار الآيباد، أو يُفتح الهاتف
+    /// المطويّ — يعيد رصّ الأسطر، والقائمةُ الكسولة تُبقي الإزاحةَ فتقع على آياتٍ أخرى
+    /// (كانت القراءة المريحة ترجع عشر صفحات). فيُعاد إلى الآية المقروءة، ولا يُحتسب
+    /// ما لاح في الطريق.
+    private func widthChanged(to width: CGFloat, _ proxy: ScrollViewProxy, anchor: UnitPoint) {
+        let old = listWidth
+        listWidth = width
+        guard old > 0, abs(old - width) > 1, !comfortSwitching, !holdingPosition,
+              let ref = settledRef ?? currentRef, ref.surah == activeSurahId else { return }
+        // الموضع يُستردّ فورًا: إن بُنيت القائمة من جديد فظهورُها يقفز إلى `currentRef`.
+        holdingPosition = true
+        currentRef = ref
+        store.lastRead = ref
+        if let readingPathID { store.updateReadingPath(readingPathID, at: ref) }
+        // اللوحة تُفتح وتُطوى بحركة، والأسطر تُعاد رصًّا بعدها: تُكرَّر العودة حتى تستقرّ.
+        for delay in [0.0, 0.1, 0.3, 0.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { proxy.scrollTo(ref.ayah, anchor: anchor) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            currentRef = ref
+            holdingPosition = false
         }
     }
 
@@ -543,7 +584,7 @@ struct SurahReaderView: View {
                                     onVisible: {
                                         // السورة تُبدَّل والقائمة ما زالت عند آخرها: ما يلوح من
                                         // السورة الجديدة قبل الرجوع إلى أولها ليس قراءة.
-                                        guard !comfortSwitching else { return }
+                                        guard !comfortSwitching, !holdingPosition else { return }
                                         store.lastRead = $0
                                         if let readingPathID { store.updateReadingPath(readingPathID, at: $0) }
                                         if $0 == AyahRef(surah: 18, ayah: 110) { store.noteKahfReadIfDue() }
@@ -560,6 +601,9 @@ struct SurahReaderView: View {
                 .background(ScrollViewGrabber { comfort.scrollView = $0 })
             }
             .scrollIndicators(.hidden)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                widthChanged(to: w, proxy, anchor: .top)
+            }
             .onAppear {
                 comfort.pointsPerSecond = comfortPace
                 comfort.onReachedEnd = { nextSurahInComfort(proxy) }
