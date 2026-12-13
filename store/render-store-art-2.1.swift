@@ -45,16 +45,32 @@ func rgb(_ h: UInt32) -> Color { Color(red: Double((h >> 16) & 255) / 255, green
 
 // MARK: - الألوان
 
-// من جدول الطابع الوردي في التطبيق (AppTheme.rose): المميّز A0466A، والورق FBF3F5، والحبر 241119،
-// والليل 160F12. فالصورة واللقطة التي فيها من أسرة واحدة. لا تدرّج ولا نقش.
-enum Tone {
-    case rose, paper, night
-    var bg: Color { switch self { case .rose: rgb(0x8E3D5E); case .paper: rgb(0xF6E9EE); case .night: rgb(0x160F12) } }
-    var ink: Color { switch self { case .rose: rgb(0xFFF7FA); case .paper: rgb(0x241119); case .night: rgb(0xF7ECF0) } }
-    var accent: Color { switch self { case .rose: rgb(0xF4C8D7); case .paper: rgb(0xA0466A); case .night: rgb(0xDD8CAA) } }
-    var shadow: Color { switch self { case .rose: rgb(0x3A1222).opacity(0.40); case .paper: rgb(0x6A3048).opacity(0.16); case .night: Color.black.opacity(0.45) } }
-    var rim: Color { switch self { case .rose: rgb(0x5E4651); case .paper: rgb(0x9A8F94); case .night: rgb(0x4A3F44) } }
+// كل صفحة بطابعٍ من طوابع التطبيق الاثني عشر، تبدأ بالأخضر الأصل. ألوان الصفحة مشتقّة من جدول
+// الطابع نفسه (AppTheme): المميّز والورق والحبر — فالصورة واللقطة التي فيها من أسرة واحدة.
+// ثلاثة أوجه تتناوب: «عميق» (المميّز مُعمَّقًا والنص فاتح)، و«ورق» (ورق الطابع بمسحة من مميّزه)، و«ليل».
+func mix(_ a: UInt32, _ b: UInt32, _ t: Double) -> Color {
+    func ch(_ v: UInt32, _ s: UInt32) -> Double { Double((v >> s) & 255) / 255 }
+    return Color(red: ch(a,16) * (1 - t) + ch(b,16) * t, green: ch(a,8) * (1 - t) + ch(b,8) * t, blue: ch(a,0) * (1 - t) + ch(b,0) * t)
 }
+struct Pal { let accent: UInt32; let accentDark: UInt32; let canvas: UInt32; let ink: UInt32; let night: UInt32 }
+enum Face { case deep, paper, night }
+struct Tone {
+    let pal: Pal; let face: Face
+    var bg: Color { switch face { case .deep: mix(pal.accent, 0x000000, 0.18); case .paper: mix(pal.canvas, pal.accent, 0.07); case .night: rgb(pal.night) } }
+    var ink: Color { switch face { case .deep: rgb(0xFFFCF7); case .paper: rgb(pal.ink); case .night: mix(0xFFFFFF, pal.accentDark, 0.08) } }
+    var accent: Color { switch face { case .deep: mix(pal.accent, 0xFFFFFF, 0.72); case .paper: rgb(pal.accent); case .night: rgb(pal.accentDark) } }
+    var shadow: Color { switch face { case .deep: Color.black.opacity(0.32); case .paper: rgb(pal.ink).opacity(0.14); case .night: Color.black.opacity(0.45) } }
+    var rim: Color { switch face { case .deep: mix(pal.accent, 0x000000, 0.45); case .paper: rgb(0x9A979A); case .night: mix(pal.accentDark, 0x000000, 0.6) } }
+}
+let green  = Pal(accent: 0x1F6B4F, accentDark: 0x4FBF8F, canvas: 0xF7F4EC, ink: 0x14201B, night: 0x0E1512)
+let sand   = Pal(accent: 0x8A5D28, accentDark: 0xD3A263, canvas: 0xFAF5EA, ink: 0x241B12, night: 0x161210)
+let indigo = Pal(accent: 0x3B4E8C, accentDark: 0x8BA0E0, canvas: 0xF3F4FA, ink: 0x141830, night: 0x0C0E16)
+let sea    = Pal(accent: 0x1F6473, accentDark: 0x5FB7CB, canvas: 0xF2F6F8, ink: 0x0F1D24, night: 0x0B1417)
+let rose   = Pal(accent: 0xA0466A, accentDark: 0xDD8CAA, canvas: 0xFBF3F5, ink: 0x241119, night: 0x160F12)
+let amber  = Pal(accent: 0xB5722A, accentDark: 0xE3AE62, canvas: 0xFAF5EA, ink: 0x241A0F, night: 0x161009)
+let violet = Pal(accent: 0x5B5390, accentDark: 0x9A91D6, canvas: 0xF6F4FA, ink: 0x171233, night: 0x110F17)
+let mint   = Pal(accent: 0x1F8F7A, accentDark: 0x5FD4BC, canvas: 0xF0F7F5, ink: 0x0F211C, night: 0x0B1512)
+let plum   = Pal(accent: 0x7A3B63, accentDark: 0xC77FAE, canvas: 0xF9F3F7, ink: 0x24111E, night: 0x150E13)
 
 // MARK: - البيانات
 
@@ -63,21 +79,22 @@ struct PageSpec {
     let tone: Tone
     let title: String
     let shot: String
+    var icon = "AppIcon.appiconset/AppIcon-1024.png"
     var brand = false
 }
 
-let P = "store_final/2.1/"
+let P = "store_final/2.1/multi/"
 let pages: [PageSpec] = [
-    .init(tone: .rose,  title: "يومك",            shot: P + "01-home.png"),
-    .init(tone: .paper, title: "صفحة المصحف",     shot: P + "02-mushaf.png"),
-    .init(tone: .night, title: "استوديو الآيات",  shot: P + "03-studio.png"),
-    .init(tone: .rose,  title: "مواقيت الصلاة",   shot: P + "04-prayer.png"),
-    .init(tone: .paper, title: "الأذكار",          shot: P + "05-adhkar.png"),
-    .init(tone: .rose,  title: "المسبحة",          shot: P + "06-tasbih.png"),
-    .init(tone: .paper, title: "الحديث",           shot: P + "07-hadith.png"),
-    .init(tone: .rose,  title: "العطاء",           shot: P + "08-giving.png"),
-    .init(tone: .paper, title: "اثنا عشر لونًا",   shot: P + "09-appearance.png"),
-    .init(tone: .night, title: "الوضع الليلي",     shot: P + "10-home-dark.png", brand: true),
+    .init(tone: Tone(pal: green,  face: .deep),  title: "يومك",           shot: P + "01-home.png"),
+    .init(tone: Tone(pal: sand,   face: .paper), title: "صفحة المصحف",    shot: P + "02-mushaf.png"),
+    .init(tone: Tone(pal: indigo, face: .night), title: "استوديو الآيات", shot: P + "03-studio.png"),
+    .init(tone: Tone(pal: sea,    face: .deep),  title: "مواقيت الصلاة",  shot: P + "04-prayer.png"),
+    .init(tone: Tone(pal: rose,   face: .paper), title: "الأذكار",         shot: P + "05-adhkar.png"),
+    .init(tone: Tone(pal: amber,  face: .deep),  title: "المسبحة",         shot: P + "06-tasbih.png"),
+    .init(tone: Tone(pal: violet, face: .paper), title: "الحديث",          shot: P + "07-hadith.png"),
+    .init(tone: Tone(pal: mint,   face: .deep),  title: "العطاء",          shot: P + "08-giving.png"),
+    .init(tone: Tone(pal: plum,   face: .paper), title: "اثنا عشر لونًا",  shot: P + "09-appearance.png"),
+    .init(tone: Tone(pal: green,  face: .night), title: "الوضع الليلي",    shot: P + "10-home-dark.png", brand: true),
 ]
 let N = pages.count
 
@@ -108,7 +125,7 @@ struct Header: View {
     var body: some View {
         let t = s.tone
         VStack(alignment: .leading, spacing: 34) {
-            if s.brand, let icon = NSImage(contentsOfFile: "\(root)/Athar/Resources/Assets.xcassets/AppIcon-rose.appiconset/AppIcon-rose-1024.png") {
+            if s.brand, let icon = NSImage(contentsOfFile: "\(root)/Athar/Resources/Assets.xcassets/\(s.icon)") {
                 HStack(spacing: 24) {
                     Image(nsImage: icon).resizable().interpolation(.high).frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
