@@ -3,9 +3,9 @@ import SwiftUI
 // MARK: - السُّبحة: تسبيح اليوم حبّاتٌ على خيط
 //
 // لا أعمدة ولا محاور. اليومُ خيطٌ أفقيٌّ رفيع من الحبر يعبر البطاقة، يبدأ من جهة القراءة
-// (اليمين). عليه في الوسط: الحلقات التامّة عُقدًا مصمتة في كلٍّ منها «33»، ثم الحلقة
-// الجارية حبّاتٍ صغيرة (المحبَّر ما سُبّح والباهت ما بقي إلى الثلاث والثلاثين)، ثم ما بقي
-// من الهدف حلقاتٍ فارغة باهتة. وتحته شعرةٌ واحدة للساعات عليها شَرطُ حبرٍ لما سُبّح فيه.
+// (اليمين). عليه: الحلقات التامّة عُقدًا مصمتة في كلٍّ منها «33»، ثم الحلقة الجارية
+// إحدى عشرة حبّةً متباعدة (كلّ حبّةٍ ثلاث)، ثم ما بقي من الهدف خيطًا باهتًا وحده. وتحته
+// شعرةٌ للساعات عليها شَرطُ حبرٍ لما سُبّح فيه — تخفى ما لم يُسبَّح بعد.
 //
 // `compact`: سطرٌ واحد للرئيسية — خيطٌ بطول الهدف، مُحبَّرٌ بقدر التسبيح، وعقدُه عليه.
 
@@ -54,20 +54,26 @@ struct TasbihDayChart: View {
 /// نموذجٌ خالص يرتّب السُّبحة على خيطٍ أفقيّ بعرضٍ معلوم، بإحداثيات «القراءة»
 /// (x يزيد في اتجاه القراءة، ويقلبه الرسمُ في العربية فيبدأ الخيط من اليمين).
 ///
-/// ثلاث مجموعات في وسط الخيط، بينها فُرَجٌ متساوية:
+/// من أوّل الخيط، بينها فُرَجٌ متساوية:
 /// ١. الحلقات التامّة عُقدًا مصمتة في كلٍّ منها «33». فإن لم تتّسع صارت عقدةً واحدة
 ///    مستطيلة الطرفين كُتب فيها عددُ حبّاتها كلّه.
-/// ٢. الحلقة الجارية حبّاتٍ صغيرةً على الخيط: المحبَّر ما سُبّح، والحلقة الباهتة ما بقي
-///    إلى تمام الثلاث والثلاثين.
-/// ٣. ما بقي من الهدف: حلقاتٌ فارغة باهتة، فإن لم تتّسع فخيطٌ باهتٌ قصير ينتهي بحبّة.
+/// ٢. الحلقة الجارية إحدى عشرة حبّةً صغيرة متباعدة، كلّ حبّةٍ ثلاث تسبيحات: المحبَّر ما
+///    تمّ، والحلقة الباهتة ما بقي إلى تمام الثلاث والثلاثين.
+/// ٣. ما بقي من الهدف: لا عُقد، بل يمتدّ الخيط الباهت وحده بطولٍ يناسبه.
 struct TasbihStrand {
     static let loop = 33
+    /// حبّات الحلقة الجارية المرسومة، وكلّ حبّةٍ `loop / beads` تسبيحات.
+    static let beads = 11
+    static var perBead: Int { loop / beads }
 
     static let knot: CGFloat = 18
-    static let pendingKnot: CGFloat = 10
     static let knotGap: CGFloat = 4
+    static let bead: CGFloat = 3.2
     private static let groupGap: CGFloat = 14
     private static let margin: CGFloat = 4
+    /// طول الخيط الباهت لكل حلقةٍ باقية من الهدف، وأقصره.
+    private static let pendingStep: CGFloat = 14
+    private static let pendingMin: CGFloat = 16
 
     enum Done: Equatable {
         case none
@@ -77,32 +83,22 @@ struct TasbihStrand {
         case tally(beads: Int, width: CGFloat)
     }
 
-    enum Pending: Equatable {
-        case none
-        case knots(Int)
-        /// خيطٌ باهتٌ قصير ينتهي بحبّة — حين لا تتّسع الحلقات.
-        case stub
-    }
-
     let count: Int
     let goal: Int
     let done: Done
-    /// حبّات الحلقة الجارية المحبَّرة، و nil إن لم تُرسم (بُلغ الهدف عند تمام حلقة).
+    /// تسبيحات الحلقة الجارية، و nil إن لم تُرسم (بُلغ الهدف عند تمام حلقة).
     let current: Int?
-    let pending: Pending
     let beadPitch: CGFloat
 
-    /// بدايات المجموعات ونهاية المحتوى بإحداثيات القراءة.
+    /// بدايات المجموعات بإحداثيات القراءة.
     let doneStart: CGFloat
     let beadsStart: CGFloat
-    let pendingStart: CGFloat
+    /// نهاية الخيط الباهت: طول الهدف.
     let contentEnd: CGFloat
     /// آخر موضعٍ مُحبَّر على الخيط — إليه يمتدّ الحبر.
     let inkEnd: CGFloat
 
     var reachedGoal: Bool { count >= goal }
-
-    private static let stubWidth: CGFloat = 28
 
     init(count rawCount: Int, goal rawGoal: Int, width: CGFloat) {
         let L = Self.loop
@@ -118,23 +114,22 @@ struct TasbihStrand {
         let pendingLoops = max(0, goalLoops - doneLoops - (showCurrent ? 1 : 0))
 
         let avail = max(80, width - 2 * Self.margin)
-        // الحبّات لا تأخذ أكثر من نصف الخيط تقريبًا، ولا تضيق عن مسافةٍ تُقرأ.
-        let pitch = min(7, max(4.6, avail * 0.52 / CGFloat(L)))
-        let beadsW = showCurrent ? pitch * CGFloat(L) : 0
+        // حبّاتٌ متباعدة بفُرَجٍ ظاهرة، لا تأخذ أكثر من ثلث الخيط تقريبًا.
+        let pitch = min(13, max(8, avail * 0.36 / CGFloat(Self.beads)))
+        let beadsW = showCurrent ? pitch * CGFloat(Self.beads) : 0
 
         let kStep = Self.knot + Self.knotGap
-        let pStep = Self.pendingKnot + Self.knotGap
-        func knotsW(_ n: Int, step: CGFloat, d: CGFloat) -> CGFloat { n > 0 ? CGFloat(n - 1) * step + d : 0 }
+        func knotsW(_ n: Int) -> CGFloat { n > 0 ? CGFloat(n - 1) * kStep + Self.knot : 0 }
 
-        var groups = (doneLoops > 0 ? 1 : 0) + (showCurrent ? 1 : 0) + (pendingLoops > 0 ? 1 : 0)
+        let groups = (doneLoops > 0 ? 1 : 0) + (showCurrent ? 1 : 0) + (pendingLoops > 0 ? 1 : 0)
         var room = avail - beadsW - CGFloat(max(0, groups - 1)) * Self.groupGap
 
         // ١. الحلقات التامّة.
         var done: Done = .none
         var doneW: CGFloat = 0
         if doneLoops > 0 {
-            let reserve: CGFloat = pendingLoops > 0 ? Self.stubWidth : 0
-            let full = knotsW(doneLoops, step: kStep, d: Self.knot)
+            let reserve: CGFloat = pendingLoops > 0 ? Self.pendingMin : 0
+            let full = knotsW(doneLoops)
             if full <= room - reserve {
                 done = .knots(doneLoops); doneW = full
             } else {
@@ -145,39 +140,30 @@ struct TasbihStrand {
             room -= doneW
         }
 
-        // ٣. ما بقي من الهدف.
-        var pending: Pending = .none
+        // ٣. ما بقي من الهدف: خيطٌ باهت بطولٍ يناسبه، لا يتجاوز ما بقي من العرض.
         var pendingW: CGFloat = 0
         if pendingLoops > 0 {
-            let full = knotsW(pendingLoops, step: pStep, d: Self.pendingKnot)
-            if full <= room { pending = .knots(pendingLoops); pendingW = full }
-            else if room >= Self.stubWidth { pending = .stub; pendingW = Self.stubWidth }
-            else { groups -= 1 }
+            let fit = max(0, room)
+            pendingW = max(min(Self.pendingMin, fit), min(fit, CGFloat(pendingLoops) * Self.pendingStep))
         }
 
-        let gaps = CGFloat(max(0, groups - 1)) * Self.groupGap
-        let contentW = doneW + beadsW + pendingW + gaps
-        var x = max(Self.margin, (width - contentW) / 2)
-
+        var x = Self.margin
         self.doneStart = x
-        if doneW > 0 { x += doneW + Self.groupGap }
+        if doneW > 0 { x += doneW + (beadsW > 0 || pendingW > 0 ? Self.groupGap : 0) }
         self.beadsStart = x
-        if beadsW > 0 { x += beadsW + (pendingW > 0 ? Self.groupGap : 0) }
-        else if doneW > 0 && pendingW == 0 { x -= Self.groupGap }
-        self.pendingStart = x
-        x += pendingW
+        if beadsW > 0 { x += beadsW }
+        if pendingW > 0 { x += (beadsW > 0 ? Self.groupGap : 0) + pendingW }
         self.contentEnd = x
 
         self.done = done
-        self.pending = pending
         self.current = showCurrent ? rem : nil
         self.beadPitch = pitch
 
-        // الحبر يمتدّ من أوّل الخيط إلى آخر حبّةٍ مسبَّحة.
+        // الحبر يمتدّ من أوّل الخيط إلى ما بلغه التسبيح في الحلقة الجارية.
         if count == 0 {
             self.inkEnd = 0
         } else if showCurrent && rem > 0 {
-            self.inkEnd = beadsStart + (CGFloat(rem) - 0.5) * pitch
+            self.inkEnd = beadsStart + beadsW * CGFloat(rem) / CGFloat(L)
         } else if doneW > 0 {
             self.inkEnd = doneStart + doneW
         } else {
@@ -225,8 +211,8 @@ private struct StrandCanvas: View {
                 Path(ellipseIn: CGRect(x: X(cx) - d / 2, y: y - d / 2, width: d, height: d))
             }
 
-            // الخيط عبر البطاقة: باهتٌ كلّه، ومُحبَّرٌ من أوّله إلى آخر ما سُبّح.
-            line(0, size.width, faint.opacity(0.35), 1)
+            // الخيط بطول الهدف: باهتٌ كلّه، ومُحبَّرٌ من أوّله إلى ما سُبّح.
+            line(0, s.contentEnd, faint.opacity(0.35), 1)
             line(0, s.inkEnd, ink, 1.2)
 
             // ١. الحلقات التامّة.
@@ -252,36 +238,18 @@ private struct StrandCanvas: View {
                 ctx.draw(label, at: CGPoint(x: X(mid), y: y))
             }
 
-            // ٢. الحلقة الجارية: المحبَّر ما سُبّح، والحلقة الباهتة ما بقي.
+            // ٢. الحلقة الجارية: حبّةٌ لكل ثلاث — المحبَّرة ما تمّ، والحلقة الباهتة ما بقي.
             if let filled = s.current {
-                for i in 0..<TasbihStrand.loop {
-                    let cx = s.beadX(i)
-                    if i < filled {
-                        ctx.fill(disc(cx, 4.4), with: .color(ink))
+                let d = TasbihStrand.bead
+                for i in 0..<TasbihStrand.beads {
+                    let p = disc(s.beadX(i), d)
+                    if (i + 1) * TasbihStrand.perBead <= filled {
+                        ctx.fill(p, with: .color(ink))
                     } else {
-                        let p = disc(cx, 3.8)
                         ctx.fill(p, with: .color(paper))
-                        ctx.stroke(p, with: .color(faint.opacity(0.6)), lineWidth: 0.8)
+                        ctx.stroke(p, with: .color(faint.opacity(0.8)), lineWidth: 0.8)
                     }
                 }
-            }
-
-            // ٣. ما بقي من الهدف.
-            switch s.pending {
-            case .none: break
-            case .knots(let n):
-                let d = TasbihStrand.pendingKnot
-                for k in 0..<n {
-                    let cx = s.pendingStart + d / 2 + CGFloat(k) * (d + TasbihStrand.knotGap)
-                    let p = disc(cx, d - 1)
-                    ctx.fill(p, with: .color(paper))
-                    ctx.stroke(p, with: .color(faint.opacity(0.6)), lineWidth: 1)
-                }
-            case .stub:
-                let end = s.contentEnd - 3
-                let p = disc(end, 6)
-                ctx.fill(p, with: .color(paper))
-                ctx.stroke(p, with: .color(faint.opacity(0.7)), lineWidth: 1)
             }
         }
         .frame(height: Self.height)
@@ -316,10 +284,13 @@ struct TasbihStrandFull: View {
                     if strand.reachedGoal, width > 0 {
                         let end = min(width - 6, strand.contentEnd + 10)
                         let x = direction == .rightToLeft ? width - end : end
+                        // x مقلوبٌ هنا بالفعل، و`position` داخل InkSoak تنقلب وحدها في
+                        // العربية؛ فيُثبَّت اتجاهها يسارًا لئلا يُقلب مرّتين فيقع في أوّل الخيط.
                         InkSoak(tint: Theme.ink,
                                 origin: UnitPoint(x: x / width, y: 0.5),
                                 mark: 5, ring: 13, spread: 44,
                                 animated: (countOnAppear ?? count) < goal)
+                            .environment(\.layoutDirection, .leftToRight)
                     }
                 }
                 .padding(.vertical, Theme.Space.xs)
@@ -327,7 +298,10 @@ struct TasbihStrandFull: View {
                 .accessibilityLabel(loc("السُّبحة"))
                 .accessibilityValue(loopsCaption)
 
-            HourRuler(hours: hours)
+            // لا مسطرة ساعاتٍ فارغة: تظهر حين يُسبَّح في ساعةٍ ما.
+            if hours.contains(where: { $0 > 0 }) {
+                HourRuler(hours: hours)
+            }
         }
         .onAppear { if countOnAppear == nil { countOnAppear = count } }
     }
@@ -490,7 +464,9 @@ private struct StrandLine: View {
             // العقد: كل حلقة، أو كل مسبحةٍ إن تقاربت العقد، ولا عقد إن تقاربت أيضًا.
             let L = Double(TasbihStrand.loop)
             let perLoop = len * CGFloat(L / domain)
-            let step: Double? = perLoop >= 7 ? L : (perLoop * 3 >= 7 ? L * 3 : nil)
+            // عقدةٌ لكل حلقة إن تباعدت ١٦ نقطة فأكثر، وإلا فلكل ٩٩، وإلا فلا عقد —
+            // لئلا يصير الخيط سطرَ نقاطٍ مع الأهداف الكبيرة.
+            let step: Double? = perLoop >= 16 ? L : (perLoop * 3 >= 16 ? L * 3 : nil)
             if let step {
                 var k = step
                 let d: CGFloat = step > L ? 6 : 4.5
@@ -587,7 +563,7 @@ struct TasbihWeekStrands: View {
 }
 
 /// خيطٌ أفقيٌّ قصير: باهتٌ بطول الهدف، ومُحبَّرٌ من أوّله بقدر التسبيح، وعليه عقدةٌ
-/// مصمتة عند كل حلقةٍ تامّة (أو كل ٩٩ إن تقاربت)، وفي طرف الهدف حبّةٌ تمتلئ إن بُلغ.
+/// مصمتة عند كل حلقةٍ تامّة (أو كل ٩٩ إن تقاربت، ولا شيء إن تزاحمت)، وفي طرف الهدف حبّةٌ تمتلئ إن بُلغ.
 private struct MiniStrand: View {
     let total: Int
     let goal: Int
@@ -621,7 +597,9 @@ private struct MiniStrand: View {
 
             let L = Double(TasbihStrand.loop)
             let perLoop = len * CGFloat(L / Double(domain))
-            let step: Double? = perLoop >= 7 ? L : (perLoop * 3 >= 7 ? L * 3 : nil)
+            // عقدةٌ لكل حلقة إن تباعدت ١٦ نقطة فأكثر، وإلا فلكل ٩٩، وإلا فلا عقد —
+            // لئلا يصير الخيط سطرَ نقاطٍ مع الأهداف الكبيرة.
+            let step: Double? = perLoop >= 16 ? L : (perLoop * 3 >= 16 ? L * 3 : nil)
             if let step, total > 0 {
                 let d: CGFloat = step > L ? 6 : 5
                 var k = step

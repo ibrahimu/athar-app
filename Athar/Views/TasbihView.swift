@@ -43,6 +43,8 @@ struct TasbihView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { if store.countTapArea == .screen { increment() } }
+            // تغيّر الهدف يُرحّل العدّ، فقد يبقى «تامًّا» — يُرسم أثره ساكنًا ولا يُعاد تشرّبه.
+            .onChange(of: store.tasbihTarget) { soakToken = 0 }
             .navigationTitle(loc("المسبحة"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -112,9 +114,10 @@ struct TasbihView: View {
                         .font(Theme.dhikrFont(size: 19))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
+                        // حشوةٌ أوسع وتصغيرٌ أعمق: الذكر الطويل لا يمسّ الحلقة ولو على iPhone SE.
+                        .padding(.horizontal, 48)
                         .lineLimit(3)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.55)
 
                     Text(count.counterText)
                         .font(Theme.display(72, weight: .bold, cap: 1.2))
@@ -275,6 +278,9 @@ private struct InkCircle: View {
                 }
             }
             .frame(width: side, height: side)
+            // `position` تنقلب في العربية والقوس لا ينقلب، فتقع النقطة في غير رأس الحبر.
+            // الحلقة كلّها تُرسم يسارًا فيلتقيان، والتقدّم مع عقارب الساعة على حاله.
+            .environment(\.layoutDirection, .leftToRight)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .animation(reduceMotion ? nil : Motion.snappy, value: progress)
