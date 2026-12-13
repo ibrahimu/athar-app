@@ -111,16 +111,17 @@ struct SectionsView: View {
     }
 }
 
-/// شارة «في الشريط»: كلمةٌ صغيرة بلون العلامة على صبغةٍ خفيفة منه — بلا حدّ ولا ظلّ.
+/// شارة «في الشريط»: كلمةٌ صغيرة بلون العلامة على صبغةٍ خفيفة جدًّا منه — بلا حدّ ولا ظلّ.
+/// الصبغة أخفّ من صبغة الرقاقات (٨٪) والخط ١١ كي يبلغ النصّ تباين ٤٫٥:١ في الوضعين.
 struct InBarBadge: View {
     var body: some View {
         Text(loc("في الشريط"))
-            .font(Theme.display(10, weight: .semibold))
+            .font(Theme.display(11, weight: .semibold))
             .foregroundStyle(Theme.mark)
             .lineLimit(1)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(Capsule().fill(Theme.chipFill(Theme.mark)))
+            .background(Capsule().fill(Theme.mark.opacity(0.08)))
             .accessibilityHidden(true)
     }
 }
@@ -167,6 +168,7 @@ struct SectionTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("%1$@، %2$@", tab.title, tab.blurb))
         .accessibilityValue(inBar ? loc("في الشريط") : "")
+        .accessibilityHint(inBar ? loc("ينتقل إلى تبويبه") : "")
     }
 }
 

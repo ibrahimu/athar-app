@@ -74,7 +74,7 @@ struct StatsView: View {
             tile("checkmark.circle.fill", "night", stats.prayersOnTime, loc("صلاة في وقتها"))
             tile("sun.max.fill", "gold", stats.kahfFridays, loc("جمعة قرأت فيها الكهف"))
             tile("flame.fill", "dawn", stats.bestDayDhikr, loc("أكثر أيامك ذكرًا"))
-            tile("calendar", "noon", stats.activeDays, loc("يوم نشط"))
+            tile("calendar", "asr", stats.activeDays, loc("يوم نشط"))
         }
         .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
     }
