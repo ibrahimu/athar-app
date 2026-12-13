@@ -8,6 +8,7 @@ struct RadioView: View {
     var isRootTab = false
     @ObservedObject private var radio = RadioPlayer.shared
 
+    /// لون الخلفية الزخرفية وحدها؛ المشغّل فوقها بالحبر.
     private var tint: Color { Theme.accent(for: "sea") }
     private let source: LiveSource = .radio
 
@@ -22,7 +23,7 @@ struct RadioView: View {
                     player.appearStagger(0)
                     LiveSleepRow(tint: tint).appearStagger(1)
                     NavigationLink { LiveView() } label: {
-                        AtharLinkRow(icon: "dot.radiowaves.left.and.right", tint: tint,
+                        AtharLinkRow(icon: "dot.radiowaves.left.and.right",
                                      title: loc("البث المباشر"),
                                      subtitle: loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين"))
                     }
@@ -45,7 +46,7 @@ struct RadioView: View {
     // MARK: المشغّل
 
     private var player: some View {
-        AtharCard(padding: 18, elevation: .e2, tint: tint) {
+        AtharCard(padding: 18) {
             VStack(spacing: 16) {
                 artwork
                 VStack(spacing: 6) {
@@ -81,25 +82,19 @@ struct RadioView: View {
         }
     }
 
-    /// غلاف شاشة القفل نفسه، مصبوغًا بلون القسم كي لا يبدو صورةً غريبة عن بقية البطاقة.
+    /// غلاف شاشة القفل نفسه كما هو، بحدٍّ شعري — بلا صبغةٍ فوقه ولا ظلٍّ تحته.
     private var artwork: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
         return Image("NowPlayingArt")
             .resizable()
             .scaledToFill()
             .frame(width: 168, height: 168)
-            .overlay(
-                LinearGradient(colors: [tint.opacity(0.10), tint.opacity(0.42)],
-                               startPoint: .top, endPoint: .bottom)
-            )
             .clipShape(shape)
-            .overlay(shape.strokeBorder(tint.opacity(0.22), lineWidth: 0.5))
-            .shadow(color: tint.opacity(playing ? 0.35 : 0.14), radius: playing ? 22 : 12, y: 8)
-            .animation(Motion.smooth, value: playing)
+            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 0.75))
             .accessibilityHidden(true)
     }
 
-    /// زرّ دائري كبير: متدرّج متوهّج أثناء البثّ (كأزرار gradientButton)، وناعم حين يكون متوقّفًا.
+    /// زرّ دائري كبير: حبرٌ مصمت أثناء البثّ، وورقٌ بحدٍّ شعري حين يكون متوقّفًا — بلا تدرّج ولا توهّج.
     private var playButton: some View {
         Button {
             Haptics.tap(enabled: store.hapticsEnabled)
@@ -107,18 +102,15 @@ struct RadioView: View {
         } label: {
             ZStack {
                 if playing {
-                    Circle()
-                        .fill(LinearGradient(colors: [tint, tint.opacity(0.82)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: tint.opacity(0.32), radius: 14, y: 6)
+                    Circle().fill(Theme.ink)
                 } else {
                     Circle()
-                        .fill(tint.opacity(0.14))
-                        .overlay(Circle().strokeBorder(tint.opacity(0.18), lineWidth: 0.5))
+                        .fill(Theme.surface)
+                        .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 1.2))
                 }
                 Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(playing ? Theme.onAccent : tint)
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(playing ? Theme.onAccent : Theme.ink)
                     .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: 96, height: 96)
@@ -139,7 +131,7 @@ struct RadioView: View {
                 .fixedSize(horizontal: false, vertical: true)
         } else if isThisSource, radio.isBuffering {
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small).tint(tint)
+                ProgressView().controlSize(.small).tint(Theme.inkSoft)
                 Text(loc("جارٍ الاتصال…"))
             }
             .font(Theme.display(12))
@@ -152,7 +144,7 @@ struct RadioView: View {
                 Text(loc("يُبثّ الآن"))
             }
             .font(Theme.display(12, weight: .semibold))
-            .foregroundStyle(tint)
+            .foregroundStyle(Theme.ink)
         } else {
             Text(loc("متوقّف"))
                 .font(Theme.display(12))
@@ -197,7 +189,7 @@ struct LiveSleepRow: View {
                     Haptics.tap(enabled: store.hapticsEnabled)
                     showSleep = true
                 } label: {
-                    SettingsRow(icon: "moon.zzz.fill", tint: tint,
+                    SettingsRow(icon: "moon.zzz",
                                 title: loc("مؤقّت النوم"),
                                 subtitle: loc("يتوقف البث تلقائيًا في الوقت الذي تختاره")) {
                         HStack(spacing: 7) {
@@ -228,9 +220,9 @@ struct LiveSleepRow: View {
     private var banner: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 9) {
-                Image(systemName: "moon.zzz.fill")
+                Image(systemName: "moon.zzz")
                     .font(.system(size: 12))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.inkSoft)
                     .accessibilityHidden(true)
                 Text(loc("سيتوقّف البثّ بعد %1$@.", remaining(at: context.date)))
                     .font(Theme.display(12))
@@ -241,12 +233,13 @@ struct LiveSleepRow: View {
                     radio.cancelSleep()
                 }
                 .font(Theme.display(12, weight: .medium))
-                .foregroundStyle(tint)
+                .foregroundStyle(Theme.accent)
                 .tapTarget()
             }
             .padding(.horizontal, 13).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .fill(tint.opacity(0.08)))
+            // شريط العدّ ورقٌ بحدٍّ شعري — لا غسالة ملوّنة.
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                .strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
     }
 
@@ -283,7 +276,7 @@ struct LiveSleepTimerSheet: View {
                                     HStack(spacing: 12) {
                                         Image(systemName: radio.sleep == t ? "checkmark.circle.fill" : "circle")
                                             .font(.system(size: 17))
-                                            .foregroundStyle(radio.sleep == t ? Theme.accent : Theme.hairline)
+                                            .foregroundStyle(radio.sleep == t ? Theme.ink : Theme.inkFaint.opacity(0.55))
                                         Text(t.title)
                                             .font(Theme.display(15, weight: radio.sleep == t ? .semibold : .regular))
                                             .foregroundStyle(Theme.ink)
@@ -314,7 +307,8 @@ struct LiveSleepTimerSheet: View {
 
 // MARK: - شارة «مباشر»
 
-/// نقطة حمراء وكلمة — اللون يُمرَّر قيمةً ليُعاد رسمها مع تبديل الطابع (نظيرة شارة «البث المباشر»).
+/// نقطة حمراء وكلمة بحدٍّ شعري — اللون للنقطة والكلمة وحدهما، بلا تعبئة خلفهما.
+/// يُمرَّر قيمةً ليُعاد رسمها مع تبديل الطابع (نظيرة شارة «البث المباشر»).
 struct RadioLivePill: View {
     var color: Color
 
@@ -327,6 +321,7 @@ struct RadioLivePill: View {
         .font(Theme.display(11, weight: .semibold))
         .foregroundStyle(color)
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(Capsule().fill(color.opacity(0.12)))
+        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
+
     }
 }

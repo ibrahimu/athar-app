@@ -117,7 +117,7 @@ struct TafsirSheet: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            IconChip(icon: "text.book.closed.fill", tint: tint, size: .md)
+            IconChip(icon: "text.book.closed", size: .md)
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc("التفسير"))
                     .font(Theme.display(18, weight: .bold))
@@ -131,9 +131,11 @@ struct TafsirSheet: View {
             Button { toggleSound() } label: {
                 Image(systemName: soundActive ? "stop.fill" : (store.ayahSoundMode == .tafsir ? "text.bubble.fill" : "play.fill"))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(soundActive ? Theme.onAccent : tint)
+                    .foregroundStyle(soundActive ? Theme.onAccent : Theme.ink)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(soundActive ? tint : tint.opacity(0.12)))
+                    // دائرةٌ ورقية بحدٍّ شعري، وتمتلئ بالحبر أثناء الصوت — حالةٌ لا زينة.
+                    .background(Circle().fill(soundActive ? Theme.ink : Theme.surface))
+                    .overlay(Circle().strokeBorder(soundActive ? Color.clear : Theme.hairline, lineWidth: 0.75))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -152,9 +154,9 @@ struct TafsirSheet: View {
             } label: {
                 Image(systemName: "speaker.wave.2")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.inkFaint)
+                    .foregroundStyle(Theme.inkSoft)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(Theme.surfaceAlt))
+                    .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -162,9 +164,9 @@ struct TafsirSheet: View {
             if !inline { Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.inkFaint)
+                    .foregroundStyle(Theme.inkSoft)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(Theme.surfaceAlt))
+                    .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -179,12 +181,8 @@ struct TafsirSheet: View {
     /// الآية سيّدة البطاقة بخطّ النسخ ولون الحبر، وتحتها متصفّح الآيات:
     /// السابقة على اليمين والتالية على اليسار، كاتجاه القراءة.
     private var ayahCard: some View {
-        AtharCard(padding: Theme.Space.lg, elevation: .e2) {
+        AtharCard(padding: Theme.Space.lg) {
             VStack(spacing: Theme.Space.md) {
-                Capsule().fill(Theme.goldGradient)
-                    .frame(width: 46, height: 3)
-                    .opacity(0.8)
-
                 MushafAyahText(ref: current, size: 20, scale: store.fontScale)
                     .padding(.horizontal, 4)
 
@@ -192,8 +190,8 @@ struct TafsirSheet: View {
                     pagerButton("chevron.backward", enabled: current.ayah > 1,
                                 label: loc("الآية السابقة")) { step(-1) }
                     Text(loc("الآية %1$@", current.ayah.counterText))
-                        .font(Theme.display(13, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .font(Theme.display(13, weight: .medium))
+                        .foregroundStyle(Theme.inkSoft)
                         .frame(maxWidth: .infinity)
                     pagerButton("chevron.forward", enabled: current.ayah < ayahCount,
                                 label: loc("الآية التالية")) { step(1) }
@@ -208,9 +206,9 @@ struct TafsirSheet: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(enabled ? tint : Theme.inkFaint.opacity(0.4))
+                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint.opacity(0.4))
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(tint.opacity(enabled ? 0.12 : 0.05)))
+                .overlay(Circle().strokeBorder(Theme.hairline.opacity(enabled ? 1 : 0.5), lineWidth: 0.75))
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -243,11 +241,14 @@ struct TafsirSheet: View {
                     } label: {
                         Text(e.title)
                             .font(Theme.display(14, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+                            .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
+                            // المختار حدُّه بالحبر وغيره بحدٍّ شعري — كرقائق هدف المسبحة.
                             .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                .fill(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceAlt)))
+                                .fill(Theme.surface))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
                     }
                     .pressable()
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -279,7 +280,7 @@ struct TafsirSheet: View {
                     Text(copied ? loc("نُسخ") : loc("نسخ"))
                 }
                 .font(Theme.display(15, weight: .semibold))
-                .softButton(copied ? Theme.success : tint)
+                .softButton()
             }
             .pressable()
             .accessibilityLabel(loc("نسخ التفسير"))
@@ -290,7 +291,7 @@ struct TafsirSheet: View {
                     Text(loc("مشاركة"))
                 }
                 .font(Theme.display(15, weight: .semibold))
-                .softButton(tint)
+                .softButton()
             }
             .pressable()
             .accessibilityLabel(loc("مشاركة التفسير"))
@@ -357,7 +358,7 @@ struct TafsirSheet: View {
                 .font(Theme.display(10, weight: .medium))
                 .foregroundStyle(Theme.inkFaint)
                 .padding(.horizontal, 9).padding(.vertical, 3)
-                .background(Capsule().fill(Theme.surfaceAlt))
+                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -391,7 +392,7 @@ private struct TafsirTextCard: View {
                             .foregroundStyle(faint)
                     }
                 }
-                .foregroundStyle(accent)
+                .foregroundStyle(faint)
 
                 Text(TafsirMarkup.attributed(entry.text, marks: entry.edition.quoteMarks,
                                              size: 17, scale: scale, ink: ink, accent: accent))
@@ -414,10 +415,10 @@ private extension TafsirSheet {
     @ViewBuilder
     var extras: some View {
         if let a = SurahExtras.asbab(for: current) {
-            AtharCard(padding: 16, tint: Theme.gold) {
+            AtharCard(padding: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        IconChip(icon: "text.quote", tint: Theme.gold, size: .sm)
+                        IconChip(icon: "text.quote", size: .sm)
                         Text(loc("سبب النزول")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                     }
                     Text(a.text)
@@ -431,10 +432,11 @@ private extension TafsirSheet {
         }
         let virtues = SurahExtras.virtues(of: current.surah)
         if !virtues.isEmpty {
-            AtharCard(padding: 16, tint: Theme.accent(for: "sea")) {
+            AtharCard(padding: 16) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        IconChip(icon: "star.fill", tint: Theme.accent(for: "sea"), size: .sm)
+                        IconChip(icon: "star", size: .sm)
+
                         Text(loc("من فضل السورة")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                     }
                     ForEach(virtues, id: \.self) { v in

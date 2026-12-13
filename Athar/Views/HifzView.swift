@@ -24,31 +24,10 @@ struct HifzView: View {
 
     private var current: AyahRef? { index < queue.count ? queue[index] : nil }
 
-    // لون القسم البحري، وترتيب المراحل ولون كلٍّ منها — مصدر واحد لصبغة الشاشة.
+    // لون القسم للخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر كالمصحف والمسبحة.
     private var sea: Color { Theme.accent(for: "hifz") }
     private let stageOrder: [HifzStage] = [.reading, .hinted, .testing, .revealed]
     private var currentStageIndex: Int { stageOrder.firstIndex(of: stage) ?? 0 }
-    private var currentAccent: Color { stageAccent(stage) }
-
-    /// لون كل مرحلة: قراءة بحري، تلميح ذهبي، استرجاع أخضر، كشف كهرماني.
-    private func stageAccent(_ s: HifzStage) -> Color {
-        switch s {
-        case .reading:  return Theme.accent(for: "hifz")
-        case .hinted:   return Theme.gold
-        case .testing:  return Theme.success
-        case .revealed: return Theme.accent(for: "fajr")
-        }
-    }
-
-    /// تدرّج المرحلة — لأزرارها وخيطها العلوي وحبّتها في الشريط.
-    private func stageGradient(_ s: HifzStage) -> LinearGradient {
-        switch s {
-        case .reading:  return Theme.gradient(for: "hifz")
-        case .hinted:   return Theme.gradient(for: "gold")
-        case .testing:  return Theme.gradient(for: "success")
-        case .revealed: return Theme.gradient(for: "fajr")
-        }
-    }
 
     private func stageLabel(_ s: HifzStage) -> String {
         switch s {
@@ -79,19 +58,19 @@ struct HifzView: View {
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
         // أفعال الشاشة في الطرف المقابل لـ«إغلاق» (cancellationAction) و«رجوع»: كانت
         // معهما في الطرف نفسه فيضمّها زجاج iOS 26 في كبسولة واحدة تبدو زرًّا واحدًا.
-        // وتلبس لون القسم البحري لا صبغة التطبيق الخضراء الموروثة من الغطاء.
+        // وتلبس الحبر لا صبغة التطبيق الموروثة من الغطاء.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if let ref = current {
                     NavigationLink { TasmiView(refs: [ref]) } label: {
-                        Image(systemName: "mic.fill").foregroundStyle(sea)
+                        Image(systemName: "mic").foregroundStyle(Theme.ink)
                     }
                     .accessibilityLabel(loc("تسميع الآية"))
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showPicker = true } label: {
-                    Image(systemName: "plus.circle").foregroundStyle(sea)
+                    Image(systemName: "plus.circle").foregroundStyle(Theme.ink)
                 }
                 .accessibilityLabel(loc("أضِف آيات"))
             }
@@ -128,10 +107,8 @@ struct HifzView: View {
                 ScrollView {
                     VStack(spacing: 20) {
                         Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · الآية \(ref.ayah.counterText)")
-                            .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(sea)
-                            .padding(.horizontal, 12).padding(.vertical, 5)
-                            .background(Capsule().fill(sea.opacity(0.10)))
+                            .font(Theme.display(13, weight: .medium))
+                            .foregroundStyle(Theme.inkFaint)
                             .padding(.top, 8)
 
                         ayahCard(ref)
@@ -139,9 +116,7 @@ struct HifzView: View {
                         if let card = store.card(for: ref), card.lapses > 0 {
                             Label(lapseText(card.lapses), systemImage: "arrow.counterclockwise")
                                 .font(Theme.display(12, weight: .medium))
-                                .foregroundStyle(Theme.gold)
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Capsule().fill(Theme.gold.opacity(0.12)))
+                                .foregroundStyle(Theme.inkSoft)
                         }
                     }
                     .padding(.horizontal, 20)
@@ -164,7 +139,7 @@ struct HifzView: View {
         }
     }
 
-    // MARK: شريط التقدّم — تعبئة متدرّجة وحافة مدوّرة ونجمات أرباع تُذهَّب
+    // MARK: شريط التقدّم — خطُّ حبرٍ رفيع ونقاطُ أرباعٍ تمتلئ
 
     private var progressBar: some View {
         let frac = Double(index) / Double(max(1, queue.count))
@@ -172,30 +147,27 @@ struct HifzView: View {
             GeometryReader { g in
                 let w = g.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(sea.opacity(0.14))
-                    Capsule()
-                        .fill(Theme.gradient(for: "hifz"))
-                        .frame(width: max(6, w * frac))
-                        .animation(Motion.smooth, value: index)
+                    InkStroke(progress: frac, weight: 1.5)
+                        .frame(maxHeight: .infinity)
 
-                    // علامات الأرباع: نجمة ثمانية تُذهَّب حين تتجاوزها التعبئة.
+                    // علامات الأرباع: نقطة حبرٍ تمتلئ حين يبلغها الخطّ.
                     ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { m in
                         Color.clear
                             .frame(width: max(1, w * m))
                             .overlay(alignment: .trailing) {
-                                milestoneStar(lit: frac >= m - 0.0001)
+                                InkDot(state: frac >= m - 0.0001 ? .inked : .upcoming, size: 7)
                             }
                     }
                 }
             }
-            .frame(height: 6)
+            .frame(height: 8)
 
             HStack {
                 Text(verbatim: "\((index + 1).counterText) من \(queue.count.counterText)")
                 Spacer()
                 if sessionStumbled > 0 {
                     Text(loc("تعثّر %1$@", sessionStumbled.counterText))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(Theme.inkSoft)
                 }
             }
             .font(Theme.display(12, weight: .medium))
@@ -205,44 +177,27 @@ struct HifzView: View {
         .padding(.top, 8)
     }
 
-    private func milestoneStar(lit: Bool) -> some View {
-        EightPointStar(innerRatio: 0.5)
-            .fill(lit ? AnyShapeStyle(Theme.goldGradient) : AnyShapeStyle(sea.opacity(0.28)))
-            .frame(width: 9, height: 9)
-            .scaleEffect(lit ? 1 : 0.82)
-            .animation(Motion.press, value: lit)
-    }
-
-    // MARK: شريط المراحل — أربع حبّات ملوّنة (اقرأ/التلميح/استرجع/راجع)
+    // MARK: شريط المراحل — أربع رقائق بالحبر (اقرأ/التلميح/استرجع/راجع)
 
     private var stageRail: some View {
         HStack(spacing: 8) {
             ForEach(Array(stageOrder.enumerated()), id: \.offset) { i, s in
-                let acc = stageAccent(s)
                 let active = s == stage
                 let passed = i < currentStageIndex
 
+                // الحاضرة حدُّها بالحبر كرقائق المسبحة، وما مضى حبرٌ خفيف، وما بقي باهت.
                 Text(stageLabel(s))
                     .font(Theme.display(12, weight: active ? .bold : .medium))
-                    .foregroundStyle(active ? Theme.onAccent : (passed ? acc : Theme.inkFaint))
+                    .foregroundStyle(active ? Theme.ink : (passed ? Theme.inkSoft : Theme.inkFaint))
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
-                    .background(
-                        Capsule()
-                            .fill(active ? AnyShapeStyle(stageGradient(s))
-                                  : passed ? AnyShapeStyle(acc.opacity(0.18))
-                                           : AnyShapeStyle(Theme.surfaceAlt))
-                            .overlay(
-                                Capsule().strokeBorder(
-                                    (active || passed) ? Color.clear : Theme.hairline.opacity(0.6),
-                                    lineWidth: 0.6)
-                            )
+                    .background(Capsule().fill(Theme.surface))
+                    .overlay(
+                        Capsule().strokeBorder(active ? Theme.ink : Theme.hairline,
+                                               lineWidth: active ? 1.2 : 0.75)
                     )
-                    .shadow(color: active ? acc.opacity(0.35) : .clear,
-                            radius: active ? 8 : 0, y: active ? 3 : 0)
-                    .scaleEffect(active ? 1.04 : 1)
-                    .animation(Motion.press, value: stage)
+                    .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
         .animation(Motion.snappy, value: stage)
@@ -251,10 +206,9 @@ struct HifzView: View {
         .padding(.bottom, 2)
     }
 
-    // MARK: بطاقة الآية — سطح مصبوغ بلون المرحلة، خيط علويّ، ونجمة مائية خلف النص
+    // MARK: بطاقة الآية — ورقٌ بحدٍّ شعري، والنصّ وحده عليه
 
     private func ayahCard(_ ref: AyahRef) -> some View {
-        let acc = currentAccent
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
         return Group {
             switch stage {
@@ -276,20 +230,8 @@ struct HifzView: View {
         .padding(22)
         .background {
             shape
-                .fill(Theme.surfaceGradient)
-                .overlay { shape.fill(acc.opacity(0.04)) }
-                .overlay {
-                    EightPointStar(innerRatio: 0.66)
-                        .fill(acc.opacity(0.016))
-                        .frame(width: 180, height: 180)
-                }
-                .overlay(alignment: .top) {
-                    Rectangle().fill(acc).frame(height: 2)
-                }
-                .animation(Motion.gentle, value: stage)   // تلاشٍ متقاطع للصبغة مع تبدّل المرحلة
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(Theme.hairline.opacity(0.5), lineWidth: 0.5))
-                .atharElevation(.e2)
+                .fill(Theme.surface)
+                .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
     }
 
@@ -309,7 +251,7 @@ struct HifzView: View {
                 .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
         case .revealed:
             Text(loc("لا بأس — اقرأها مرة أخرى، وسنعيدها عليك قريبًا"))
-                .font(Theme.display(13)).foregroundStyle(stageAccent(.revealed))
+                .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
         }
     }
 
@@ -320,21 +262,19 @@ struct HifzView: View {
             switch stage {
             case .reading:
                 bigButton(repeatsLeft > 0 ? loc("قرأتها") : loc("التالي"),
-                          icon: repeatsLeft > 0 ? "checkmark" : "arrow.forward",
-                          gradient: stageGradient(.reading), glow: stageAccent(.reading)) {
+                          icon: repeatsLeft > 0 ? "checkmark" : "arrow.forward") {
                     Haptics.step(enabled: store.hapticsEnabled)
                     if repeatsLeft > 1 { repeatsLeft -= 1 }
                     else { repeatsLeft = 0; stage = .hinted }
                 }
             case .hinted:
-                bigButton(loc("أخفِ الكل"), icon: "eye.slash",
-                          gradient: stageGradient(.hinted), glow: stageAccent(.hinted)) {
+                bigButton(loc("أخفِ الكل"), icon: "eye.slash") {
                     Haptics.step(enabled: store.hapticsEnabled)
                     stage = .testing
                 }
             case .testing:
                 HStack(spacing: 10) {
-                    // علقت — زر ذهبي ناعم بسهم عكسي.
+                    // علقت — زرٌّ ورقيٌّ بحدٍّ شعري وسهمٍ عكسي.
                     Button {
                         Haptics.tap(enabled: store.hapticsEnabled)
                         store.recordReview(ref, passed: false)
@@ -343,26 +283,25 @@ struct HifzView: View {
                     } label: {
                         Label(loc("نسيتها"), systemImage: "arrow.counterclockwise")
                             .font(Theme.display(16, weight: .semibold))
-                            .softButton(Theme.gold)
+                            .softButton()
                     }
                     .pressable()
 
-                    // تذكرتها — زر أخضر متدرّج بعلامة صحّ.
+                    // تذكرتها — زرٌّ بالحبر المصمت بعلامة صحّ.
                     Button {
                         Haptics.done(enabled: store.hapticsEnabled)
                         store.recordReview(ref, passed: true)
                         sessionPassed += 1
                         advance()
                     } label: {
-                        Label(loc("تذكرتها"), systemImage: "checkmark.circle.fill")
+                        Label(loc("تذكرتها"), systemImage: "checkmark")
                             .font(Theme.display(16, weight: .semibold))
-                            .gradientButton(Theme.gradient(for: "success"), glow: Theme.success)
+                            .gradientButton()
                     }
                     .pressable()
                 }
             case .revealed:
-                bigButton(loc("أعِدها الآن"), icon: "arrow.counterclockwise",
-                          gradient: stageGradient(.revealed), glow: stageAccent(.revealed)) {
+                bigButton(loc("أعِدها الآن"), icon: "arrow.counterclockwise") {
                     // «إذا علق يعيدها» — ترجع الآية نفسها من أولها.
                     repeatsLeft = store.hifzRepeatCount
                     stage = .reading
@@ -374,7 +313,6 @@ struct HifzView: View {
     }
 
     private func bigButton(_ title: String, icon: String? = nil,
-                           gradient: LinearGradient, glow: Color,
                            _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Group {
@@ -382,7 +320,7 @@ struct HifzView: View {
                 else { Text(title) }
             }
             .font(Theme.display(16, weight: .semibold))
-            .gradientButton(gradient, glow: glow)
+            .gradientButton()
         }
         .pressable()
     }
@@ -392,13 +330,10 @@ struct HifzView: View {
     private var emptyState: some View {
         VStack(spacing: 18) {
             Image(systemName: "brain.head.profile")
-                .font(.system(size: 52))
-                .foregroundStyle(Theme.gradient(for: "hifz"))
-                .frame(width: 120, height: 120)
-                .background(
-                    EightPointStar(innerRatio: 0.66)
-                        .fill(sea.opacity(0.04))
-                )
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(Theme.inkSoft)
+                .frame(width: 80, height: 80)
+                .accessibilityHidden(true)
                 .appearStagger(0)
             Text(loc("ابدأ حفظك"))
                 .font(Theme.display(22, weight: .bold))
@@ -410,8 +345,7 @@ struct HifzView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 34)
                 .appearStagger(2)
-            AtharPrimaryButton(title: loc("اختر ما تحفظ"), icon: "plus",
-                               gradient: Theme.gradient(for: "hifz"), glowTint: sea) {
+            AtharPrimaryButton(title: loc("اختر ما تحفظ"), icon: "plus") {
                 showPicker = true
             }
             .frame(maxWidth: 300)
@@ -435,10 +369,11 @@ struct HifzView: View {
     private var finished: some View {
         VStack(spacing: 16) {
             ZStack {
-                InkSoak(tint: Theme.gold, mark: 0, ring: 96)
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 56))
-                    .foregroundStyle(Theme.gradient(for: "hifz"))
+                InkSoak(tint: Theme.ink, mark: 0, ring: 96)
+                Image(systemName: "checkmark.seal")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityHidden(true)
             }
             .frame(height: 130)
             Text(loc("أتممت مراجعة اليوم"))
@@ -452,7 +387,7 @@ struct HifzView: View {
             // وما ينفع هنا هو إضافة آيات جديدة.
             Button { showPicker = true } label: {
                 Text(loc("أضِف آيات"))
-                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(sea)
+                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.accent)
             }
             .buttonStyle(.plain).padding(.top, 4)
         }
@@ -466,13 +401,10 @@ struct HifzView: View {
         let inProgress = store.memoryCards.count - store.memorizedCount
         return VStack(spacing: 18) {
             Image(systemName: "clock.badge.checkmark")
-                .font(.system(size: 52))
-                .foregroundStyle(Theme.gradient(for: "hifz"))
-                .frame(width: 120, height: 120)
-                .background(
-                    EightPointStar(innerRatio: 0.66)
-                        .fill(sea.opacity(0.04))
-                )
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(Theme.inkSoft)
+                .frame(width: 80, height: 80)
+                .accessibilityHidden(true)
                 .appearStagger(0)
             Text(loc("لا مراجعة اليوم"))
                 .font(Theme.display(22, weight: .bold))
@@ -488,8 +420,8 @@ struct HifzView: View {
                 .font(Theme.display(12))
                 .foregroundStyle(Theme.inkFaint)
                 .appearStagger(3)
-            AtharPrimaryButton(title: loc("أضِف آيات"), icon: "plus",
-                               gradient: Theme.gradient(for: "hifz"), glowTint: sea) {
+            AtharPrimaryButton(title: loc("أضِف آيات"), icon: "plus") {
+
                 showPicker = true
             }
             .frame(maxWidth: 300)

@@ -8,6 +8,7 @@ struct TasmiView: View {
     @State private var hideText = true
     @State private var index = 0
 
+    /// لون القسم للخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر.
     private var tint: Color { Theme.accent(for: "hifz") }
     private var current: AyahRef { refs[min(index, refs.count - 1)] }
     private var words: [String] { (Quran.text(current) ?? "").ayahWords }
@@ -40,9 +41,9 @@ struct TasmiView: View {
     }
 
     private var header: some View {
-        AtharCard(padding: 14, tint: tint) {
+        AtharCard(padding: 14) {
             HStack(spacing: 12) {
-                IconChip(icon: "mic.fill", tint: tint, size: .lg)
+                IconChip(icon: "mic", size: .lg)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(loc("%1$@ · الآية %2$@", Quran.surah(current.surah)?.name ?? "", current.ayah.counterText))
                         .font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
@@ -54,16 +55,17 @@ struct TasmiView: View {
                 // المفتاح بلا اسم مرئي كان لغزًا: تسمية صغيرة فوقه تقول ما يفعله.
                 VStack(spacing: 2) {
                     Text(loc("إخفاء النص")).font(Theme.display(10)).foregroundStyle(Theme.inkFaint)
-                    Toggle("", isOn: $hideText).labelsHidden().tint(tint)
+                    Toggle("", isOn: $hideText).labelsHidden()
                         .accessibilityLabel(loc("إخفاء نصّ الآية"))
                 }
             }
         }
     }
 
-    /// كلمات الآية: مخفيّة كلوحٍ صغيرة حتى تُقرأ، ثم خضراء إن صحّت وحمراء إن فاتت.
+    /// كلمات الآية: مخفيّة كلوحٍ صغيرة بحدٍّ متقطّع حتى تُقرأ، ثم يلوَّن حرفُها وحده
+    /// (أخضر إن صحّت وأحمر إن فاتت) — بلا تعبئةٍ ملوّنة خلفها.
     private var ayahCard: some View {
-        AtharCard(padding: 18, elevation: .e2) {
+        AtharCard(padding: 18) {
             FlowLayout(lineSpacing: 12, wordSpacing: 6) {
                 ForEach(Array(words.enumerated()), id: \.offset) { i, w in
                     let st = i < states.count ? states[i] : .pending
@@ -81,11 +83,10 @@ struct TasmiView: View {
                             .foregroundStyle(color(for: st))
                             .opacity(hideText && st == .pending ? 0 : 1)
                             .padding(.horizontal, 3).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(background(for: st)))
                             .overlay {
                                 if hideText && st == .pending {
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint.opacity(0.12))
-                                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(tint.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .strokeBorder(Theme.inkFaint.opacity(0.6), style: StrokeStyle(lineWidth: 0.75, dash: [3, 3]))
                                 }
                             }
                     }
@@ -98,9 +99,6 @@ struct TasmiView: View {
 
     private func color(for s: ArabicMatch.WordState) -> Color {
         switch s { case .correct: return Theme.success; case .wrong, .missed: return Theme.danger; case .pending, .mark: return Theme.ink }
-    }
-    private func background(for s: ArabicMatch.WordState) -> Color {
-        switch s { case .correct: return Theme.success.opacity(0.12); case .wrong, .missed: return Theme.danger.opacity(0.12); case .pending, .mark: return .clear }
     }
 
     private var controls: some View {
@@ -115,7 +113,7 @@ struct TasmiView: View {
                 }
                 .font(Theme.display(16, weight: .semibold))
                 .frame(maxWidth: .infinity)
-                .gradientButton(engine.listening ? LinearGradient(colors: [Theme.danger, Theme.danger.opacity(0.8)], startPoint: .top, endPoint: .bottom) : Theme.goldButtonGradient, glow: engine.listening ? Theme.danger : Theme.gold)
+                .modifier(TasmiButtonLook(listening: engine.listening))
             }
             .pressable()
             // التوفّر على الجهاز شيء والإذن شيء: كان الزرّ يعمل بلا إذنٍ فيفشل صامتًا.
@@ -146,7 +144,7 @@ struct TasmiView: View {
 
     private var result: some View {
         let pct = Int((score * 100).rounded())
-        return AtharCard(padding: 16, tint: pct >= 90 ? Theme.success : (pct >= 60 ? Theme.gold : Theme.danger)) {
+        return AtharCard(padding: 16) {
             VStack(spacing: 8) {
                 Text(verbatim: "\(pct.counterText)٪").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
                 Text(pct >= 90 ? loc("ما شاء الله — حفظ متقن") : (pct >= 60 ? loc("قريب — راجع الكلمات الحمراء") : loc("أعد الحفظ ثم سمّع مرة أخرى")))
@@ -157,7 +155,7 @@ struct TasmiView: View {
                     Button {
                         index += 1; engine.reset(); Haptics.done(enabled: store.hapticsEnabled)
                     } label: {
-                        Text(loc("الآية التالية")).font(Theme.display(14, weight: .semibold)).frame(maxWidth: .infinity).softButton(tint)
+                        Text(loc("الآية التالية")).font(Theme.display(14, weight: .semibold)).frame(maxWidth: .infinity).softButton()
                     }
                     .pressable()
                 }
@@ -169,5 +167,18 @@ struct TasmiView: View {
     private var footer: some View {
         Text(loc("التعرّف على الكلام تقريبي، والحكم الأخير لك ولمعلّمك. لا يُحفظ صوتك، ولا يُرسل إلا إذا كان جهازك لا يدعم التعرّف المحلي."))
             .font(Theme.display(11)).foregroundStyle(Theme.inkFaint).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// زرّ التسميع: حبرٌ مصمت للبدء، وورقٌ بحدٍّ شعري ونصٍّ أحمر للإيقاف أثناء الاستماع —
+/// بلا تدرّج ولا توهّج.
+private struct TasmiButtonLook: ViewModifier {
+    let listening: Bool
+    func body(content: Content) -> some View {
+        if listening {
+            content.softButton(Theme.danger)
+        } else {
+            content.gradientButton()
+        }
     }
 }

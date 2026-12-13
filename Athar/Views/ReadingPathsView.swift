@@ -12,18 +12,15 @@ struct ReadingPathsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                AtharCard(padding: 18, tint: Theme.accent) {
-                    HStack(alignment: .top, spacing: 14) {
-                        IconChip(icon: "bookmark.fill", tint: Theme.accent, size: .lg)
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text("لكل قراءة موضعها")
-                                .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
-                            Text("تابع ختمتك أو مراجعتك من هنا. البحث وفتح سورة أخرى لا يغيّران موضعها.")
-                                .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                // مقدّمةٌ نصّية على الورق مباشرة — عنوانٌ بالحبر وسطرُ شرحٍ خفيف، بلا بطاقة.
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("لكل قراءة موضعها")
+                        .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
+                    Text("تابع ختمتك أو مراجعتك من هنا. البحث وفتح سورة أخرى لا يغيّران موضعها.")
+                        .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.horizontal, 4)
                 Button {
                     editing = nil
                     page = Quran.page(of: store.lastRead ?? AyahRef(surah: 1, ayah: 1))
@@ -31,27 +28,28 @@ struct ReadingPathsView: View {
                 } label: {
                     Label("قراءة جديدة من موضعي", systemImage: "bookmark.badge.plus")
                         .font(Theme.display(15, weight: .semibold))
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .foregroundStyle(Theme.onAccent)
-                        .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
+                        .gradientButton()
                 }.buttonStyle(.plain)
                 if !store.readingPaths.isEmpty {
                     Text("قراءاتك المحفوظة")
                         .font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.inkSoft)
                         .padding(.top, 8).padding(.horizontal, 4)
                 }
-                ForEach(store.readingPaths) { path in
-                    AtharCard(padding: 16) {
+                // القراءات مجموعةٌ واحدة مسطّحة بفواصل شعرية — كقائمة السور في المصحف.
+                if !store.readingPaths.isEmpty {
+                VStack(spacing: 0) {
+                ForEach(Array(store.readingPaths.enumerated()), id: \.element.id) { i, path in
+                    if i > 0 { SettingsDivider() }
                         HStack(spacing: 8) {
                             NavigationLink {
                                 SurahReaderView(surahId: path.position.surah, scrollTo: path.position, readingPathID: path.id)
                             } label: {
-                                HStack(spacing: 12) {
-                                    IconChip(icon: "book.closed", tint: Theme.accent)
-                                    VStack(alignment: .leading, spacing: 7) {
-                                        Text(path.title).font(Theme.display(17, weight: .semibold)).foregroundStyle(Theme.ink)
+                                HStack(spacing: 13) {
+                                    IconChip(icon: "book.closed")
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(path.title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                         Text(verbatim: "سورة \(Quran.surah(path.position.surah)?.name ?? "") · صفحة \(Quran.page(of: path.position))")
-                                            .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
+                                            .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
                                     }
                                     Spacer(minLength: 0)
                                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -64,11 +62,15 @@ struct ReadingPathsView: View {
                                     Label("حذف القراءة", systemImage: "trash")
                                 }
                             } label: {
-                                Image(systemName: "ellipsis").font(.system(size: 18, weight: .semibold))
+                                Image(systemName: "ellipsis").font(.system(size: 16, weight: .regular))
                                     .foregroundStyle(Theme.inkSoft).frame(width: 44, height: 44).contentShape(Rectangle())
                             }.accessibilityLabel("خيارات قراءة \(path.title)")
                         }
-                    }
+                        .padding(.leading, Theme.Space.lg).padding(.trailing, 4).padding(.vertical, 6)
+                }
+                }
+                .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 }
                 if store.readingPaths.isEmpty {
                     AtharCard {
@@ -92,16 +94,16 @@ struct ReadingPathsView: View {
                         AtharCard {
                             VStack(alignment: .leading, spacing: 12) {
                                 Label("اسم القراءة", systemImage: "bookmark")
-                                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.accent)
+                                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.inkSoft)
                                 TextField("مثل ختمة رمضان", text: $title)
                                     .font(Theme.display(17)).padding(12)
-                                    .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12))
+                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
                             }
                         }
                         AtharCard {
                             VStack(alignment: .leading, spacing: 12) {
                                 Label("موضع البداية", systemImage: "book")
-                                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.accent)
+                                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.inkSoft)
                                 Stepper("صفحة \(page)", value: $page, in: 1...Quran.pageCount)
                                     .font(Theme.display(16))
                                 HStack {
@@ -109,7 +111,8 @@ struct ReadingPathsView: View {
                                     TextField("رقم الصفحة", value: $page, format: .number)
                                         .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                                         .font(Theme.display(17)).padding(12)
-                                        .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12))
+                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+
                                 }
                                 Text(verbatim: "من 1 إلى \(Quran.pageCount)").font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             }

@@ -49,22 +49,23 @@ struct BookmarksListView: View {
                     description: Text(loc("اضغط على آية في المصحف ثم علّمها لتجدها هنا."))
                 )
             } else {
-                // قائمة النظام كما في «تدبّراتي»: السحب للحذف من عندها، والصفوف بطاقات أثر.
+                // قائمة النظام (السحب للحذف من عندها) بهيئة مجموعة المصحف: ورقٌ واحد مقسومٌ
+                // بفواصل شعرية، وصفّ العلامة نفسه الذي في بطاقة «علاماتي» بحبرٍ خافت.
                 List {
                     ForEach(refs, id: \.self) { ref in
-                        // الرابط خفيٌّ تحت البطاقة: سهمُ القائمة يقع خارجها فيزيحها عن وسط الشاشة،
-                        // والبطاقة تحمل سهمها بنفسها.
+                        // الرابط خفيٌّ تحت الصفّ: سهمُ القائمة يقع خارجه، والصفّ يحمل سهمه بنفسه.
                         ZStack {
                             NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: { EmptyView() }
                                 .opacity(0)
-                            AtharCard(padding: 14) { BookmarkRow(ref: ref) }
+                            BookmarkRow(ref: ref, plain: true)
+                                .padding(.vertical, 4)
                         }
                         // الرابط الخفيّ لا يراه قارئ الشاشة: الصفّ عنصرٌ واحد يُقرأ زرًّا يفتح موضعه.
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 5, leading: Theme.gutter, bottom: 5, trailing: Theme.gutter))
+                        .listRowBackground(Theme.surface)
+                        .listRowSeparatorTint(Theme.hairline)
+                        .listRowInsets(EdgeInsets(top: 8, leading: Theme.Space.lg, bottom: 8, trailing: Theme.Space.lg))
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 store.toggleBookmark(ref)
@@ -75,8 +76,9 @@ struct BookmarksListView: View {
                         }
                     }
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
+
                 .scrollIndicators(.hidden)
             }
         }

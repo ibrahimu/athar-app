@@ -15,7 +15,7 @@ private struct NoteEntry: Identifiable, Equatable {
 struct NotesView: View {
     @EnvironmentObject private var store: AtharStore
 
-    /// هوية الشاشة: بنفسجيّ الغسق — لون التأمّل في بقية التطبيق.
+    /// لون الخلفية الزخرفية وحدها؛ الصفوف فوقها بالحبر كمجموعة المصحف.
     private var tint: Color { Theme.accent(for: "dusk") }
 
     private var entries: [NoteEntry] {
@@ -37,11 +37,11 @@ struct NotesView: View {
                     description: Text(loc("اضغط على آية في المصحف ثم «اكتب تدبّرك» لتدوّن ما تأمّلته فيها."))
                 )
             } else {
-                // قائمة النظام لا كومةً في ScrollView: السحب للحذف من عندها،
-                // والصفوف تبقى بطاقات أثر — خلفيةٌ شفّافة وبلا فواصل نظام.
+                // قائمة النظام لا كومةً في ScrollView: السحب للحذف من عندها، وهيئتها
+                // هيئة مجموعة المصحف — ورقٌ واحد مقسومٌ بفواصل شعرية.
                 List {
                     ForEach(rows) { entry in
-                        // الرابط خفيٌّ تحت البطاقة: سهمُ القائمة يقع خارجها فيزيحها عن وسط الشاشة.
+                        // الرابط خفيٌّ تحت الصفّ: سهمُ القائمة يقع خارجه، والصفّ يحمل سهمه بنفسه.
                         ZStack {
                             NavigationLink { SurahReaderView(surahId: entry.ref.surah, scrollTo: entry.ref) } label: { EmptyView() }
                                 .opacity(0)
@@ -50,9 +50,9 @@ struct NotesView: View {
                         // الرابط الخفيّ لا يراه قارئ الشاشة: الصفّ عنصرٌ واحد يُقرأ زرًّا يفتح موضعه.
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 5, leading: Theme.gutter, bottom: 5, trailing: Theme.gutter))
+                        .listRowBackground(Theme.surface)
+                        .listRowSeparatorTint(Theme.hairline)
+                        .listRowInsets(EdgeInsets(top: 10, leading: Theme.Space.lg, bottom: 10, trailing: Theme.Space.lg))
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 store.setNote(nil, for: entry.ref)
@@ -63,7 +63,7 @@ struct NotesView: View {
                         }
                     }
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
             }
@@ -82,23 +82,25 @@ struct NotesView: View {
     }
 
     private func row(_ entry: NoteEntry) -> some View {
-        AtharCard(padding: 14) {
-            VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: Theme.Space.md) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(NotesView.firstLine(entry.text))
+                    .font(Theme.display(15, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(loc("سورة %1$@ · آية %2$@ · ص %3$@",
                          Quran.surah(entry.ref.surah)?.name ?? "",
                          entry.ref.ayah.counterText,
                          Quran.page(of: entry.ref).counterText))
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(tint)
-
-                Text(NotesView.firstLine(entry.text))
-                    .font(Theme.display(15))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(Theme.display(12))
+                    .foregroundStyle(Theme.inkFaint)
             }
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
         }
-        .readableWidth(620)
     }
 
     /// أوّل سطرٍ من التدبّر — ما بعده يُقرأ في موضعه من المصحف.
@@ -147,9 +149,9 @@ struct AyahNoteEditor: View {
                         .focused($writing)
                         .padding(14)
                         .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                            .fill(Theme.surfaceAlt))
+                            .fill(Theme.surface))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                            .strokeBorder(Theme.hairline.opacity(0.6), lineWidth: 0.5))
+                            .strokeBorder(Theme.hairline, lineWidth: 0.75))
                         .accessibilityLabel(loc("تدبّرك في الآية"))
 
                     // سطرٌ واحد خافت: الكتابة مقامُ سكينة لا موضعُ تقريرٍ عن الحفظ.
@@ -178,7 +180,7 @@ struct AyahNoteEditor: View {
                     } label: {
                         Text(loc("حفظ"))
                             .font(Theme.display(16, weight: .semibold))
-                            .gradientButton(Theme.accentGradient, glow: Theme.accent)
+                            .gradientButton()
                     }
                     .pressable()
 
@@ -235,11 +237,11 @@ struct AyahNoteEditor: View {
 
     /// الآية فوق الحقل: يُكتب التدبّر والنصّ بين يديه.
     private var ayahCard: some View {
-        AtharCard(padding: Theme.Space.lg, elevation: .e2) {
+        AtharCard(padding: Theme.Space.lg) {
             VStack(spacing: Theme.Space.sm) {
                 Text(loc("%1$@ · الآية %2$@", Quran.surah(ref.surah)?.name ?? "", ref.ayah.counterText))
-                    .font(Theme.display(13, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .font(Theme.display(13, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
                 // يُفتح من خيارات الآية في القارئ كورقة التفسير، فيتبع خطَّ صفحتها.
                 AyahText(ref: ref, size: 19, rule: .reader)
             }
@@ -287,14 +289,16 @@ private struct NoteRecoveryView: View {
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 8, leading: Theme.gutter, bottom: 4, trailing: Theme.gutter))
                     }
-                    ForEach(revisions) { revision in
-                        row(revision)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 5, leading: Theme.gutter, bottom: 5, trailing: Theme.gutter))
+                    Section {
+                        ForEach(revisions) { revision in
+                            row(revision)
+                                .listRowBackground(Theme.surface)
+                                .listRowSeparatorTint(Theme.hairline)
+                                .listRowInsets(EdgeInsets(top: 10, leading: Theme.Space.lg, bottom: 10, trailing: Theme.Space.lg))
+                        }
                     }
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
             }
@@ -305,11 +309,10 @@ private struct NoteRecoveryView: View {
     }
 
     private func row(_ revision: NoteRevision) -> some View {
-        AtharCard(padding: 14) {
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
                 Text(NotesView.title(forReference: revision.reference))
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .font(Theme.display(12, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
 
                 Text(revision.text ?? "")
                     .font(Theme.display(15))
@@ -330,12 +333,11 @@ private struct NoteRecoveryView: View {
                         Haptics.done(enabled: store.hapticsEnabled)
                     }
                     .font(Theme.display(14, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.accent)
                     .buttonStyle(.plain)
                     .tapTarget(36)
                 }
-            }
         }
-        .readableWidth(620)
     }
+
 }
