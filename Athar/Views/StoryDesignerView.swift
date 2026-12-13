@@ -230,11 +230,11 @@ struct StoryDesignerView: View {
                             Haptics.tap(enabled: store.hapticsEnabled)
                         } label: {
                             VStack(spacing: 6) {
-                                // قرص الطابع مصمتًا، وحلقة الاختيار بالحبر — بلا تدرّج.
+                                // قرص الطابع مصمتًا، وحلقة الاختيار بلونه نفسه — بلا تدرّج.
                                 Circle()
                                     .fill(a)
                                     .frame(width: 40, height: 40)
-                                    .overlay(Circle().strokeBorder(on ? Theme.ink : .clear, lineWidth: 1.5).padding(-4))
+                                    .overlay(Circle().strokeBorder(on ? a : .clear, lineWidth: 1.5).padding(-4))
                                     .overlay {
                                         if on {
                                             Image(systemName: "checkmark")
@@ -244,7 +244,7 @@ struct StoryDesignerView: View {
                                     }
                                 Text(theme.title)
                                     .font(Theme.display(11, weight: on ? .semibold : .regular))
-                                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                                    .foregroundStyle(Theme.choiceInk(on))
                                     .lineLimit(1)
                             }
                             .frame(width: 56)

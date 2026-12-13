@@ -165,9 +165,9 @@ struct OnboardingView: View {
         VStack(spacing: 22) {
             VStack(spacing: 10) {
                 ZStack {
-                    // نجمة ثمانية مخطوطة بالحبر الخافت خلف الاسم — زخرفة لا تنافس، بلا تعبئة ذهب.
+                    // نجمة ثمانية مخطوطة بلون الزخرفة (يتبع الطابع) خلف الاسم — زخرفة لا تنافس، بلا تعبئة.
                     EightPointStar()
-                        .stroke(Theme.inkFaint.opacity(0.6), lineWidth: 0.75)
+                        .stroke(Theme.ornament.opacity(0.7), lineWidth: 0.9)
                         .frame(width: 104, height: 104)
                     Text("أثر")
                         .font(Theme.display(34, weight: .bold))
@@ -262,7 +262,7 @@ struct OnboardingView: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: icon)
                 .font(.system(size: 12))
-                .foregroundStyle(Theme.inkFaint)
+                .foregroundStyle(Theme.mark)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 8) {
                 Text(text)
@@ -272,7 +272,7 @@ struct OnboardingView: View {
                 if let action {
                     Button(action.title, action: action.run)
                         .font(Theme.display(13, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.mark)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -357,7 +357,7 @@ struct OnboardingView: View {
                     HStack(alignment: .center, spacing: 10) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 18))
-                            .foregroundStyle(selected ? Theme.ink : Theme.inkFaint)   // بالحبر؛ وhairline يكاد يختفي
+                            .foregroundStyle(selected ? Theme.mark : Theme.inkFaint)   // المختار بلون العلامة؛ وhairline يكاد يختفي
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text(sound.title)
@@ -383,10 +383,10 @@ struct OnboardingView: View {
                 // نغمة النظام لا ملفّ لها فلا زرّ استماع.
                 if sound != .system {
                     Button { preview.toggle(sound) } label: {
-                        // رمزٌ مخطوط بالحبر لا قرصٌ ملوّن — كمنتقي صوت الأذان في الإعدادات.
+                        // رمزٌ مخطوط لا قرصٌ مصمت — بلون العلامة وهو يعمل، كمنتقي صوت الأذان في الإعدادات.
                         Image(systemName: isPlaying ? "stop.circle" : "play.circle")
                             .font(.system(size: 24, weight: .light))
-                            .foregroundStyle(isPlaying ? Theme.ink : Theme.inkSoft)
+                            .foregroundStyle(isPlaying ? Theme.mark : Theme.inkSoft)
                             .frame(width: 40, height: 36)
                             .contentShape(Rectangle())
                     }
@@ -499,13 +499,13 @@ struct OnboardingView: View {
                     if on {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(Theme.mark)
                             .background(Circle().fill(Theme.surface).padding(2))
                     }
                 }
                 .frame(width: 76, height: 60)
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5))
+                    .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.5 : 0.75))
                 Text(pattern.title)
                     .font(Theme.display(12, weight: on ? .semibold : .regular))
                     .foregroundStyle(Theme.choiceInk(on))
@@ -573,7 +573,7 @@ struct OnboardingView: View {
                 .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .strokeBorder(Theme.hairline.opacity(0.7), lineWidth: 0.5))
                 .overlay(RoundedRectangle(cornerRadius: corner + 5, style: .continuous)
-                    .strokeBorder(Theme.ink, lineWidth: 1.5)
+                    .strokeBorder(Theme.mark, lineWidth: 1.5)
                     .padding(-5)
                     .opacity(on ? 1 : 0))
                 Text(choice.title)
@@ -641,8 +641,8 @@ struct OnboardingView: View {
                             .foregroundStyle(canvas)
                     }
                 }
-                // حلقة الاختيار بالحبر لا بلون الطابع.
-                .overlay(Circle().strokeBorder(on ? Theme.ink : .clear, lineWidth: 1.5).padding(-4))
+                // حلقة الاختيار بلون العلامة — وهو لون هذا الطابع نفسه ما دام مختارًا.
+                .overlay(Circle().strokeBorder(on ? Theme.mark : .clear, lineWidth: 1.5).padding(-4))
                 .padding(.horizontal, 5)   // متّسعٌ لحلقة الاختيار فلا تمسّ الكرة المجاورة
                 Text(theme.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
@@ -909,7 +909,7 @@ private struct OnboardingLocationStep: View {
                                 }
                             }
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.mark)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -927,15 +927,16 @@ private struct OnboardingLocationStep: View {
         return loc("الافتراضي حتى تحدّد موقعك")
     }
 
-    /// تركيب دوائر بسيط بدل صورة: حلقاتٌ شعريّة بالحبر حول رمزٍ مخطوط — بلا تعبئة ولا تدرّج.
+    /// تركيب دوائر بسيط بدل صورة: حلقتان شعريّتان، ثم قرصٌ خفيف من لون العلامة (كرقاقة
+    /// الأيقونة مكبّرة) فيه الرمز بلونها — مسطّح بلا تدرّج ولا ظلّ.
     private var illustration: some View {
         ZStack {
             Circle().stroke(Theme.hairline, lineWidth: 0.5).frame(width: 184, height: 184)
             Circle().stroke(Theme.hairline, lineWidth: 0.75).frame(width: 156, height: 156)
-            Circle().stroke(Theme.inkFaint.opacity(0.6), lineWidth: 0.75).frame(width: 128, height: 128)
-            Image(systemName: "location")
-                .font(.system(size: 48, weight: .light))
-                .foregroundStyle(Theme.ink)
+            Circle().fill(Theme.chipFill(Theme.mark)).frame(width: 128, height: 128)
+            Image(systemName: "location.fill")
+                .font(.system(size: 44, weight: .regular))
+                .foregroundStyle(Theme.mark)
         }
         .frame(height: 190)
         .accessibilityHidden(true)

@@ -160,8 +160,8 @@ struct SourcesView: View {
         AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 11) {
-                    // أيقونة القسم بالحبر الخفيف في إطارها، بلا دائرة مصبوغة — كصفوف الإعدادات.
-                    IconChip(icon: icon, size: .md)
+                    // رقاقة الأيقونة كصفوف الإعدادات: لون القسم في «متعدّد»، ولون العلامة في «موحّد».
+                    IconChip(icon: icon, tint: accent, size: .md)
                     Text(title)
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
@@ -180,8 +180,8 @@ struct SourcesView: View {
                             Text(linkTitle).font(Theme.display(13, weight: .semibold))
                             Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
                         }
-                        // الرابط كلمةٌ بلون التمييز وحدها، بلا كبسولة مصبوغة.
-                        .foregroundStyle(Theme.accent)
+                        // الرابط كلمةٌ بلون العلامة وحدها، بلا كبسولة مصبوغة.
+                        .foregroundStyle(Theme.mark)
                         .padding(.vertical, 4)
                     }
                     .pressable()
@@ -226,12 +226,12 @@ struct SourcesView: View {
         .padding(.top, 4)
     }
 
-    /// فاصلة: خيطان شعريّان ونجمةٌ ثمانية مخطوطة بالحبر بينهما — لا ذهب ولا تدرّج.
+    /// فاصلة: خيطان شعريّان ونجمةٌ ثمانية مخطوطة بلون الزخرفة بينهما — بلا تدرّج.
     private var goldStarDivider: some View {
         HStack(spacing: 12) {
             Rectangle().fill(Theme.hairline).frame(height: 0.5)
             EightPointStar(innerRatio: 0.6)
-                .stroke(Theme.inkFaint, lineWidth: 0.75)
+                .stroke(Theme.ornament, lineWidth: 0.9)
                 .frame(width: 12, height: 12)
             Rectangle().fill(Theme.hairline).frame(height: 0.5)
         }

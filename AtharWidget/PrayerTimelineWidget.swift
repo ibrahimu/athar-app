@@ -215,8 +215,8 @@ private struct PrayerLineTrack: View {
     var body: some View {
         if let line {
             InkDayLineView(line: line, now: entry.date, states: entry.dots,
-                           ink: m.ink, paper: m.hairline, ground: m.background,
-                           faint: m.inkSoft, sun: m.tint, dot: 10)
+                           ink: m.tint, paper: m.hairline, ground: m.background,
+                           faint: m.inkSoft, sun: m.ink, dot: 10)
         }
     }
 }

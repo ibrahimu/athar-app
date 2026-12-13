@@ -123,8 +123,8 @@ struct SettingsView: View {
     /// خط الواجهة: ثلاث رقاقات، كلٌّ منها مكتوبة بخطّها هي — فما تراه هو ما ستختاره.
     private var fontChips: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 13) {
-                IconChip(icon: "textformat", tint: Theme.accent(for: "dusk"), size: .sm)
+            HStack(spacing: 12) {
+                IconChip(icon: "textformat", tint: Theme.accent(for: "dusk"), size: .md)
                 Text(loc("خط الواجهة"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
@@ -179,8 +179,8 @@ struct SettingsView: View {
     /// نفسها من بياناتها — بنصّ المجمع لخطّه وبنصّ التطبيق للنسخ — لا حرفٌ يُكتب هنا.
     private var ayahFontChips: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 13) {
-                IconChip(icon: "book.closed", tint: Theme.accent(for: "green"), size: .sm)
+            HStack(spacing: 12) {
+                IconChip(icon: "book.closed", tint: Theme.accent(for: "green"), size: .md)
                 Text(loc("خط الآيات"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
@@ -241,8 +241,8 @@ struct SettingsView: View {
 
     private var fontScale: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 13) {
-                IconChip(icon: "textformat.size", tint: Theme.accent(for: "sea"), size: .sm)
+            HStack(spacing: 12) {
+                IconChip(icon: "textformat.size", tint: Theme.accent(for: "sea"), size: .md)
                 Text(loc("rowFont"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
@@ -256,7 +256,7 @@ struct SettingsView: View {
                     value: Binding(get: { store.fontScale }, set: { store.fontScale = $0 }),
                     in: 0.85...1.6, step: 0.05
                 )
-                .tint(Theme.ink)
+                .tint(Theme.mark)
                 .accessibilityLabel(loc("rowFont"))
                 .accessibilityValue(String(format: "%.0f٪", store.fontScale * 100))
                 Text("أ").font(.system(size: 21)).foregroundStyle(Theme.inkFaint)
@@ -281,8 +281,8 @@ struct SettingsView: View {
     /// هنا في الجذر لأنه يُلمس أكثر من أي إعداد مظهر آخر.
     private var lighting: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 13) {
-                IconChip(icon: "circle.lefthalf.filled", tint: Theme.accent(for: "night"), size: .sm)
+            HStack(spacing: 12) {
+                IconChip(icon: "circle.lefthalf.filled", tint: Theme.accent(for: "night"), size: .md)
                 Text(loc("lighting"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
@@ -474,7 +474,7 @@ struct SettingsView: View {
                         Haptics.tap(enabled: store.hapticsEnabled)
                         UIApplication.shared.open(SettingsView.appStoreURL)
                     } label: {
-                        SettingsRow(icon: "arrow.down.circle.fill", tint: Theme.gold,
+                        SettingsRow(icon: "arrow.down.circle.fill", tint: Theme.ornament,
                                     title: loc("rowVersion"),
                                     subtitle: loc("الإصدار %1$@ في المتجر — حدّثه لتستفيد من تصحيح الأخطاء", v)) {
                             SettingsValue(text: appVersion)
@@ -482,7 +482,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    SettingsRow(icon: "info.circle.fill", tint: Theme.inkSoft, title: loc("rowVersion")) {
+                    SettingsRow(icon: "info.circle.fill", tint: Theme.accent(for: "dusk"), title: loc("rowVersion")) {
                         SettingsValue(text: appVersion)
                     }
                 }
@@ -493,20 +493,22 @@ struct SettingsView: View {
     /// صفّ إحسان: كصفّ الإعداد نفسه، لكن الرقاقة تحمل شعار المنصة بدل رمز النظام —
     /// بألوانه الأصلية، وقالبًا بلون واحد حين تُوحَّد الأيقونات.
     private var sadaqahRow: some View {
-        // الشعار في إطار الأيقونة نفسه بلا دائرة ملوّنة — كبقية الصفوف؛ وقالبًا بالحبر
-        // الخفيف حين تُوحَّد الأيقونات، وبألوانه الأصلية شعارًا لمن لم يوحّدها.
-        let chip = IconChip.Size.sm.rawValue
-        return HStack(spacing: 13) {
+        // الشعار في رقاقة الأيقونة نفسها (دائرةٌ خفيفة من اللون) كبقية الصفوف: قالبًا بلون
+        // العلامة حين تُوحَّد الأيقونات، وبألوانه الأصلية لمن اختار «متعدّد».
+        let chip = IconChip.Size.md.rawValue
+        let tint = Theme.iconTint(Theme.accent(for: "gold"))
+        return HStack(spacing: 12) {
             Image("EhsanLogo")
                 .renderingMode(store.unifyIcons ? .template : .original)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: chip * 0.7, height: chip * 0.7)
+                .foregroundStyle(tint)
+                .frame(width: chip * 0.52, height: chip * 0.52)
                 .frame(width: chip, height: chip)
+                .background(Circle().fill(Theme.chipFill(tint)))
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(loc("العطاء"))
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
@@ -520,7 +522,7 @@ struct SettingsView: View {
             chevron
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 
@@ -539,11 +541,11 @@ struct SettingsView: View {
 
     private var blessing: some View {
         VStack(spacing: 12) {
-            // فاصلٌ شعريّ بالحبر ونجمةٌ مخطوطة في وسطه، لا تدرّج ولا ذهب.
+            // فاصلٌ شعريّ ونجمةٌ مخطوطة في وسطه بلون الزخرفة — بلا تدرّج.
             HStack(spacing: 12) {
                 Rectangle().fill(Theme.hairline).frame(height: 0.5)
                 EightPointStar()
-                    .stroke(Theme.inkFaint, lineWidth: 0.75)
+                    .stroke(Theme.ornament, lineWidth: 0.9)
                     .frame(width: 13, height: 13)
                 Rectangle().fill(Theme.hairline).frame(height: 0.5)
             }

@@ -327,8 +327,8 @@ private struct ActivityDayLine: View {
     var body: some View {
         if let line = look.line {
             InkDayLineView(line: line, now: look.now, states: look.dots(on: line),
-                           ink: look.moment.ink, paper: look.moment.hairline, ground: ground,
-                           faint: look.moment.inkSoft, sun: look.tint, dot: 9)
+                           ink: look.tint, paper: look.moment.hairline, ground: ground,
+                           faint: look.moment.inkSoft, sun: look.moment.ink, dot: 9)
         }
     }
 }

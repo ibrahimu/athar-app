@@ -178,7 +178,7 @@ struct PrayerWidgetView: View {
                 if let line = entry.line(.clock) {
                     InkDayArc(line: line, now: entry.date, states: entry.dots,
                               focus: entry.shown?.prayer,
-                              ink: ink.ink, paper: ink.hairline, sun: ink.tint,
+                              ink: ink.tint, paper: ink.hairline, sun: ink.ink,
                               weight: 2.5, sunSize: 15)
                         .frame(height: 36)
                 }
@@ -214,14 +214,15 @@ struct PrayerWidgetView: View {
         }
     }
 
-    /// خطّ اليوم بالحبر تحت الصلاة القادمة أو فوق أعمدة الصلوات.
+    /// خطّ اليوم تحت الصلاة القادمة أو فوق أعمدة الصلوات: ما مضى منه ونقاطُ ما سُجّل
+    /// بلون التمييز (لون الطابع حين يلبس الويدجت لون التطبيق) كما في التطبيق، والشمس بيضاء.
     @ViewBuilder
     private func dayLine(dot: CGFloat) -> some View {
         if let line = entry.line(.even) {
             InkDayLineView(line: line, now: entry.date, states: entry.dots,
-                           ink: entry.moment.ink, paper: entry.moment.hairline,
+                           ink: entry.moment.tint, paper: entry.moment.hairline,
                            ground: entry.moment.background, faint: entry.moment.inkSoft,
-                           sun: entry.moment.tint, dot: dot)
+                           sun: entry.moment.ink, dot: dot)
         }
     }
 

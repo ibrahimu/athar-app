@@ -94,8 +94,8 @@ struct WatchSetupView: View {
 
     /// خطوةٌ نصّها فقرة لا عنوان: رقاقة الصفّ نفسها، والنص بحجم الشرح لا بحجم العناوين.
     private func step(icon: String, tint: Color, text: String) -> some View {
-        HStack(alignment: .top, spacing: 13) {
-            IconChip(icon: icon, tint: tint, size: .sm)
+        HStack(alignment: .top, spacing: 12) {
+            IconChip(icon: icon, tint: tint, size: .md)
             Text(text)
                 .font(Theme.display(14))
                 .foregroundStyle(Theme.inkSoft)

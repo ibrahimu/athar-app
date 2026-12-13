@@ -155,10 +155,10 @@ struct AppearanceView: View {
                 }
             }
             .frame(height: 74)
-            // المختار حدُّه بالحبر كرقائق المسبحة، لا إطارٌ ملوّن ولا ظلّ ولا تكبير.
+            // المختار حدُّه بلون العلامة — وهو لون هذا الطابع نفسه ما دام مختارًا — بلا ظلّ ولا تكبير.
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5)
+                    .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.5 : 0.75)
             )
             Text(theme.title)
                 .font(Theme.display(12, weight: on ? .semibold : .regular))
@@ -245,9 +245,10 @@ struct AppearanceView: View {
                 }
             }
             .frame(height: 40)
+            // المختار حدُّه بلون طابع الجمعة نفسه: يُرى أيّ لونٍ سيُلبَس يومَها.
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5)
+                    .strokeBorder(on ? accent : Theme.hairline, lineWidth: on ? 1.5 : 0.75)
             )
             Text(theme.title)
                 .font(Theme.display(11, weight: on ? .semibold : .regular))
@@ -367,16 +368,16 @@ struct AppearanceView: View {
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .strokeBorder(Theme.hairline.opacity(0.7), lineWidth: 0.5))
-            // طوق المختارة خطٌّ بالحبر حولها — لا لون تمييزٍ ولا ظلّ.
+            // طوق المختارة خطٌّ بلون العلامة حولها — بلا ظلّ.
             .overlay(RoundedRectangle(cornerRadius: corner + 5, style: .continuous)
-                .strokeBorder(Theme.ink, lineWidth: 1.5)
+                .strokeBorder(Theme.mark, lineWidth: 1.5)
                 .padding(-5)
                 .opacity(on ? 1 : 0))
             .overlay(alignment: .bottomTrailing) {
                 if on {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         // قرص بلون الورق تحت العلامة: الأيقونات ملوّنة، والعلامة عليها بلا سندٍ تضيع.
                         .background(Circle().fill(Theme.canvas).padding(1))
                         .padding(3)
@@ -405,7 +406,7 @@ struct AppearanceView: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 12))
-                    .foregroundStyle(Theme.inkSoft)
+                    .foregroundStyle(Theme.mark)
                     .accessibilityHidden(true)
                 Text(loc("أيقونة تناسب لون التطبيق: %1$@", suggested.title))
                     .font(Theme.display(12))
@@ -414,8 +415,8 @@ struct AppearanceView: View {
                 Button { apply(suggested) } label: {
                     Text(loc("استخدمها"))
                         .font(Theme.display(12, weight: .semibold))
-                        // كلمةُ الفعل وحدها بلون التمييز، بلا كبسولة مصبوغة.
-                        .foregroundStyle(Theme.accent)
+                        // كلمةُ الفعل وحدها بلون العلامة، بلا كبسولة مصبوغة.
+                        .foregroundStyle(Theme.mark)
                         .padding(.horizontal, 4).padding(.vertical, 6)
                         .tapTarget()
                 }
@@ -525,8 +526,9 @@ struct AppearanceView: View {
                     .adaptive(light: Color(hex: 0xA0466A), dark: Color(hex: 0xDD8CAA)),
                     .adaptive(light: Color(hex: 0x2F4A73), dark: Color(hex: 0x7FA3D8))]
                 iconStyleOption(unified: false, title: loc("متعدّد"), colors: multi)
+                // الموحّد: لون الطابع الحاضر لكلّ الرموز — كما سيراه فعلًا.
                 iconStyleOption(unified: true, title: loc("موحّد"),
-                                colors: Array(repeating: Theme.inkSoft, count: 4))
+                                colors: Array(repeating: Theme.mark, count: 4))
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("ألوان رموز الأقسام"))
@@ -535,19 +537,22 @@ struct AppearanceView: View {
 
     private func iconStyleOption(unified: Bool, title: String, colors: [Color]) -> some View {
         let on = store.unifyIcons == unified
-        let icons = ["sparkles", "moon.stars", "drop", "book.closed"]
+        let icons = ["sparkles", "moon.stars.fill", "drop.fill", "book.closed.fill"]
         return Button {
             withAnimation(Motion.gentle) { store.unifyIcons = unified }
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
             VStack(spacing: 9) {
-                // معاينة: رموزٌ مجرّدة بلا دوائر — بألوان الأقسام للمتعدّد، وبالحبر للموحّد.
+                // معاينة صادقة: رقاقات الأيقونة نفسها (دائرةٌ خفيفة من اللون والرمز به) —
+                // بألوان الأقسام للمتعدّد، وبلون الطابع الحاضر للموحّد. تُرسم هنا لا بـIconChip
+                // لأن IconChip يتبع الاختيار الحاضر، والمعاينة تُري الخيارين معًا.
                 HStack(spacing: 6) {
                     ForEach(0..<4, id: \.self) { i in
                         Image(systemName: icons[i])
-                            .font(.system(size: 16, weight: .regular))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(colors[i])
-                            .frame(width: 24, height: 24)
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill(Theme.chipFill(colors[i])))
                     }
                 }
                 .accessibilityHidden(true)
@@ -597,15 +602,15 @@ struct AppearanceView: View {
                 if on {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         .background(Circle().fill(Theme.surface).padding(2))
                 }
             }
             .frame(height: 74)
-            // المختار حدُّه بالحبر، بلا ظلّ ولا تكبير.
+            // المختار حدُّه بلون العلامة، بلا ظلّ ولا تكبير.
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5)
+                    .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.5 : 0.75)
             )
             Text(pattern.title)
                 .font(Theme.display(12, weight: on ? .semibold : .regular))
@@ -641,7 +646,7 @@ struct AppearanceView: View {
                 } label: {
                     Text(editing ? loc("done") : loc("reorderBtn"))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         .padding(.horizontal, 13).padding(.vertical, 6)
                         .settingsInkCapsule(editing)
                 }
@@ -652,7 +657,7 @@ struct AppearanceView: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: editing ? "hand.tap.fill" : "info.circle.fill")
                     .font(.system(size: 12))
-                    .foregroundStyle(editing ? Theme.ink : Theme.inkFaint)
+                    .foregroundStyle(editing ? Theme.mark : Theme.inkFaint)
                     .padding(.top, 1)
                 Text(editing
                      ? loc("استعمل الأسهم لتغيير الترتيب، و⊖ لإخفاء تبويب. «اليوم» ثابت ولا يمكن إخفاؤه.")
@@ -668,12 +673,7 @@ struct AppearanceView: View {
             SettingsCard {
                 ForEach(Array(store.visibleTabs.enumerated()), id: \.element) { i, tab in
                     HStack(spacing: 12) {
-                        // TabGlyph يرسم أشكالًا خاصة (سجّادة، كعبة) فلا يصلح IconChip؛ نطابق مقاسه الصغير (٣٢) فحسب.
-                        // رمز التبويب بالحبر الخفيف في إطار الأيقونة، بلا دائرة مصبوغة.
-                        TabGlyph(tab: tab, size: 15)
-                            .foregroundStyle(Theme.inkSoft)
-                            .frame(width: 24, height: 24)
-                            .accessibilityHidden(true)
+                        tabChip(tab)
 
                         if editing {
                             Text(verbatim: (i + 1).counterText)
@@ -706,7 +706,7 @@ struct AppearanceView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
                     if i < store.visibleTabs.count - 1 { SettingsDivider() }
                 }
             }
@@ -742,23 +742,34 @@ struct AppearanceView: View {
         }
     }
 
+    /// رقاقة التبويب: الدائرة الخفيفة نفسها التي في IconChip وبلون القسم كما في «الأقسام»
+    /// (أو لون العلامة في الوضع الموحّد). TabGlyph يرسم أشكالًا خاصة (سجّادة، كعبة)
+    /// فلا يصلح IconChip نفسه، فتُلبَس الرقاقة يدويًّا بالمقاس نفسه.
+    private func tabChip(_ tab: AppTab) -> some View {
+        let c = Theme.iconTint(Theme.accent(for: tab.accentKey))
+        let side = IconChip.Size.md.rawValue
+        return TabGlyph(tab: tab, size: 16)
+            .foregroundStyle(c)
+            .frame(width: side, height: side)
+            .background(Circle().fill(Theme.chipFill(c)))
+            .accessibilityHidden(true)
+    }
+
     private func hiddenTabRow(_ tab: AppTab) -> some View {
         Button { add(tab) } label: {
             HStack(spacing: 12) {
-                TabGlyph(tab: tab, size: 15)
-                    .foregroundStyle(Theme.inkFaint)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+                tabChip(tab)
+                    .opacity(0.55)
                 Text(tab.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
                 Spacer()
                 Image(systemName: "plus.circle")
                     .font(.system(size: 18))
                     // المعطَّل «حاضر لكن خامل»: hairline لون الفواصل الشعرية ويكاد يختفي في رمز بحجم ١٨.
                     .foregroundStyle(store.visibleTabs.count >= AppTab.maxVisible
-                                     ? Theme.inkFaint : Theme.ink)
+                                     ? Theme.inkFaint : Theme.mark)
                     .modifier(AddHitArea())
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.vertical, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -797,7 +808,7 @@ struct AppearanceView: View {
                 } label: {
                     Text(editingCards ? loc("done") : loc("reorderBtn"))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         .padding(.horizontal, 13).padding(.vertical, 6)
                         .settingsInkCapsule(editingCards)
                 }
@@ -807,7 +818,7 @@ struct AppearanceView: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: editingCards ? "hand.tap.fill" : "info.circle.fill")
                     .font(.system(size: 12))
-                    .foregroundStyle(editingCards ? Theme.ink : Theme.inkFaint)
+                    .foregroundStyle(editingCards ? Theme.mark : Theme.inkFaint)
                     .padding(.top, 1)
                 Text(editingCards
                      ? loc("الأسهم تغيّر الترتيب، و⊖ تخفي البطاقة. التحية والتاريخ ثابتان في الرأس.")
@@ -823,7 +834,7 @@ struct AppearanceView: View {
             SettingsCard {
                 ForEach(Array(store.homeCards.enumerated()), id: \.element) { i, card in
                     HStack(spacing: 12) {
-                        IconChip(icon: card.icon, tint: Theme.accent, size: .sm)
+                        IconChip(icon: card.icon, tint: Theme.mark, size: .md)
                         if editingCards {
                             Text(verbatim: (i + 1).counterText)
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
@@ -850,7 +861,7 @@ struct AppearanceView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
                     if i < store.homeCards.count - 1 { SettingsDivider() }
                 }
             }
@@ -864,15 +875,17 @@ struct AppearanceView: View {
                             Haptics.tap(enabled: store.hapticsEnabled)
                         } label: {
                             HStack(spacing: 12) {
-                                IconChip(icon: card.icon, tint: Theme.inkFaint, size: .sm)
+                                // المخفيّة باهتةٌ قليلًا لا رماديّة: اللون نفسه يدلّ أنها من العائلة نفسها.
+                                IconChip(icon: card.icon, tint: Theme.mark, size: .md)
+                                    .opacity(0.55)
                                 Text(card.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
                                 Spacer()
                                 Image(systemName: "plus.circle")
                                     .font(.system(size: 18))
-                                    .foregroundStyle(Theme.ink)
+                                    .foregroundStyle(Theme.mark)
                                     .modifier(AddHitArea())
                             }
-                            .padding(.horizontal, 14).padding(.vertical, 10)
+                            .padding(.horizontal, 16).padding(.vertical, 10)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -940,13 +953,13 @@ struct AppearanceView: View {
 
 
 /// زرّ «+» بإطار ٤٤×٤٤ للمس، ملتصقٌ بطرفه كما كان فلا يتزحزح الرمز، وبحشوةٍ سالبة
-/// فلا يطول الصفّ عن ارتفاعه (رقاقة ٣٢ + ١٠ فوق وتحت).
+/// فلا يطول الصفّ عن ارتفاعه (رقاقة ٣٨ + ١٠ فوق وتحت).
 private struct AddHitArea: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(width: 44, height: 44, alignment: .trailing)
             .contentShape(Rectangle())
-            .padding(.vertical, -6)
+            .padding(.vertical, -3)
     }
 }
 

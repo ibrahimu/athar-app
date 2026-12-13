@@ -137,7 +137,8 @@ struct WalletCardsView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(group.cards.enumerated()), id: \.element.id) { i, card in
                         row(card)
-                        if i < group.cards.count - 1 { SettingsDivider() }
+                        // يبدأ الفاصل حيث يبدأ النصّ: هامش ١٦ + البطاقة المصغّرة ٥٦ + فُرجة ١٤.
+                        if i < group.cards.count - 1 { SettingsDivider(inset: 86) }
                     }
                 }
             }
@@ -175,7 +176,7 @@ struct WalletCardsView: View {
                         .lineLimit(2)
                     if added {
                         Label("في المحفظة", systemImage: "checkmark")
-                            .font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
+                            .font(Theme.display(11, weight: .medium)).foregroundStyle(Theme.mark)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -415,7 +416,7 @@ struct WalletCardSheet: View {
             VStack(spacing: 10) {
                 Label(loc("موجودة في محفظتك"), systemImage: "checkmark")
                     .font(Theme.display(14, weight: .medium))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(Theme.mark)
                 Button {
                     UIApplication.shared.open(url)
                 } label: {

@@ -109,7 +109,7 @@ struct DataSettingsView: View {
                             }
                         }
                         .font(Theme.display(13, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.mark)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.bottom, 12)
@@ -169,11 +169,11 @@ struct DataSettingsView: View {
             SettingsGroupTitle(text: loc("grpStats"), tint: Theme.accent(for: "dawn"))
             SettingsCard {
                 HStack(spacing: 0) {
-                    statPill("flame", Theme.ink, store.displayStreak.counterText, loc("statStreak"))
+                    statPill("flame", Theme.accent(for: "dawn"), store.displayStreak.counterText, loc("statStreak"))
                     Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 44)
-                    statPill("trophy", Theme.ink, store.bestStreak.counterText, loc("statBest"))
+                    statPill("trophy", Theme.accent(for: "gold"), store.bestStreak.counterText, loc("statBest"))
                     Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 44)
-                    statPill("infinity", Theme.ink, store.totalDhikrCount.counterText, loc("statTotal"))
+                    statPill("infinity", Theme.accent(for: "green"), store.totalDhikrCount.counterText, loc("statTotal"))
                 }
                 .padding(.vertical, 16)
                 Text("يُحسب اليوم عند استخدام المسبحة أو تسجيل ذكر، وليس بمجرد فتح التطبيق. تزيد السلسلة مرة واحدة في اليوم؛ وإذا مرّ يوم كامل بلا تسجيل تبدأ سلسلة جديدة. مجموع الأذكار لا يُصفّر.")
@@ -201,10 +201,10 @@ struct DataSettingsView: View {
 
     private func statPill(_ icon: String, _ tint: Color, _ value: String, _ label: String) -> some View {
         VStack(spacing: 5) {
-            // رمزٌ بالحبر الخفيف ورقمٌ بالحبر، بلا هالة ولا تدرّج — كأرقام المسبحة.
-            Image(systemName: icon)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.inkSoft)
+            // رقاقة الأيقونة نفسها التي في الصفوف (لون العلامة، أو لون القسم في «متعدّد»)
+            // ورقمٌ بالحبر — بلا هالة ولا تدرّج.
+            IconChip(icon: icon, tint: tint, size: .sm)
+                .padding(.bottom, 2)
             Text(value)
                 .font(.system(size: 21, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.ink)
