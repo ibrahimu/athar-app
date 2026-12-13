@@ -60,7 +60,11 @@ enum AtharStyle {
             case .noon:      return Color(hex: 0x7FD9AE)
             case .afternoon: return Color(hex: 0xE0B06A)
             case .sunset:    return Color(hex: 0xE39BB4)
-            case .theme:     return Color(hex: AtharStore.shared.effectiveTheme.accent.dark)
+            case .theme:
+                // لون الطابع بعد خطوة التباين نفسها التي لـ`Theme.mark`، فلا يغيب الخطّ
+                // والنقاط على ورق الطابع الداكن إن كان لون الطابع داكنًا.
+                let t = AtharStore.shared.effectiveTheme
+                return Color(hex: Theme.markHex(t.accent.dark, on: t.canvas.dark))
             }
         }
 

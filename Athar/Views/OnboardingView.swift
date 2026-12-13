@@ -238,7 +238,7 @@ struct OnboardingView: View {
                 row("drop.fill", Theme.accent(for: "sea"), loc("الاستغفار والتسبيح"),
                     loc("تذكير خفيف على مدار اليوم"), $wantIstighfar)
                 SettingsDivider()
-                row("book.pages.fill", Theme.gold, loc("ورد القرآن"),
+                row("book.pages.fill", Theme.accent(for: "gold"), loc("ورد القرآن"),
                     loc("تذكير بوردك اليومي"), $wantWird)
             }
 

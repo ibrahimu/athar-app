@@ -224,7 +224,12 @@ struct StoryDesignerView: View {
                 HStack(spacing: 12) {
                     ForEach(AppTheme.allCases) { theme in
                         let on = design.theme == theme
-                        let a = Color(hex: theme.accent.light)
+                        // لون الطابع بعد خطوة التباين التي لـ`Theme.mark`، فاتحًا وداكنًا،
+                        // فلا تضعف الحلقة والقرص على الورق الداكن.
+                        let paper = Theme.current.surface
+                        let a = Color.adaptive(
+                            light: Color(hex: Theme.markHex(theme.accent.light, on: paper.light)),
+                            dark: Color(hex: Theme.markHex(theme.accent.dark, on: paper.dark)))
                         Button {
                             design.theme = theme
                             Haptics.tap(enabled: store.hapticsEnabled)
