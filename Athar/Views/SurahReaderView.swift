@@ -112,12 +112,12 @@ struct SurahReaderView: View {
     private var effectiveTheme: ReadingTheme { store.readingThemeAuto && store.isNightNow() ? .night : store.readingTheme }
     private var palette: ReadingPalette { .of(effectiveTheme) }
 
-    /// ارتفاعات الشريط السفلي: شريط الموضع (مسطرة المصحف: سطر حواشٍ ومسطرة ١٨ نقطة
-    /// وفسحاتها — ثابتُ الارتفاع لتصحّ ملاءمة الصفحة)، وبطاقة المشغّل المصغّر، وشريط التلاوة آيةً آية فوقها
+    /// ارتفاعات الشريط السفلي: شريط الموضع (سطرٌ واحد بهدف لمسٍ ٤٤ نقطة — ثابتُ
+    /// الارتفاع لتصحّ ملاءمة الصفحة؛ التقليب صار على «حافة المصحف»)، وبطاقة المشغّل المصغّر، وشريط التلاوة آيةً آية فوقها
     /// (مع فجوة ٦). تُحجز أسفل كل أوضاع القراءة، لأن البطاقة معتمة تغطّي آخر سطرٍ
     /// من الصفحة ورقمَها وزرَّ «سورة التالية». المشغّل وشريط الآية يتبعان حجم خطّ
     /// النظام، فثابتاهما احتياطٌ أوّلي فقط حتى يُقاس الشريط فعلًا.
-    static let positionBarHeight: CGFloat = 64
+    static let positionBarHeight: CGFloat = 44
     static let miniPlayerHeight: CGFloat = 86
     static let ayahBarHeight: CGFloat = 62
     /// ارتفاع الشريط السفلي كما قِيس أثناء التلاوة (المشغّل مع شريط الآية إن كان)؛
@@ -248,6 +248,7 @@ struct SurahReaderView: View {
         // مقسوم إلى أجزاء صغيرة: تعبير واحد كبير كان يُعجز المُحلِّل عن تحديد نوعه.
         HStack(spacing: 0) {
             readerCore
+                .overlay { foreEdgeLayer }
             if sidePanel, let w = tafsirWidth { tafsirPanel(width: w) }
         }
         // يُقاس العرض المتاح كما يُقاس الشريط السفلي وارتفاعُ الصفحة: القارئ يملأ
@@ -287,7 +288,7 @@ struct SurahReaderView: View {
                 // مع تلاوة الآية بالآية لأنّ الصوتَ هناك هو الذي يقود الموضع.
                 if isComfort, !ayahAudio.isActive { ComfortBar(scroller: comfort, palette: palette) }
                 // وشريطُ الموضع يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
-                if audio.surah == nil && !ayahAudio.isActive && !(isComfort && comfort.isRunning) { positionBar }
+                if showsPosition { positionBar }
             }
             // يُقاس الشريط كما رُسم فعلًا ويصعد ارتفاعه ليُحجز أسفل الصفحة — بالنمط
             // نفسه الذي تقيس به الصفحةُ ارتفاعَها للملاءمة (PageHeightKey).
@@ -674,19 +675,45 @@ struct SurahReaderView: View {
         }
     }
 
-    /// شريط الموضع: مسطرة المصحف (ReaderScrubber) — الجزء والصفحة وسورتها والحزب،
-    /// تُسحب لتقليب الصفحات وتُنقر لفتح «اذهب إلى موضع». القفز بالآلية نفسها
-    /// (jumpPage) التي يقفز بها «اذهب إلى موضع»، فتعمل في كل أوضاع القراءة.
+    /// شريط الموضع وحافة المصحف يظهران معًا ويُطويان معًا: مع التلاوة (المشغّل
+    /// يقود الموضع) ومع حركة القراءة المريحة (الشاشة للنصّ).
+    private var showsPosition: Bool {
+        audio.surah == nil && !ayahAudio.isActive && !(isComfort && comfort.isRunning)
+    }
+
+    private var readerPage: Int { Quran.page(of: currentRef ?? AyahRef(surah: surahId, ayah: 1)) }
+
+    /// شريط الموضع: سطرٌ هادئ بالجزء والصفحة يُنقر لفتح «اذهب إلى موضع».
     private var positionBar: some View {
-        let ref = currentRef ?? AyahRef(surah: surahId, ayah: 1)
-        return ReaderScrubber(
-            page: Quran.page(of: ref),
+        ReaderPositionLine(
+            page: readerPage,
             palette: palette,
             hapticsEnabled: store.hapticsEnabled,
             height: Self.positionBarHeight,
-            onTap: { showGoToPage = true },
-            onJump: { jumpPage = $0 }
+            onTap: { showGoToPage = true }
         )
+    }
+
+    /// «حافة المصحف» على الطرف الأيسر فعلًا (حيث الأوراق التي لم تُقرأ في مصحفٍ
+    /// مفتوح — انظر MushafForeEdge). تُسحب لتقليب المصحف كله، والقفز بالآلية نفسها
+    /// (jumpPage) التي يقفز بها «اذهب إلى موضع»، فتعمل في كل أوضاع القراءة.
+    @ViewBuilder private var foreEdgeLayer: some View {
+        if showsPosition {
+            HStack(spacing: 0) {
+                MushafForeEdge(
+                    page: readerPage,
+                    palette: palette,
+                    hapticsEnabled: store.hapticsEnabled,
+                    onTap: { showGoToPage = true },
+                    onJump: { jumpPage = $0 }
+                )
+                Spacer(minLength: 0)
+            }
+            .padding(.top, Theme.Space.md)
+            .padding(.bottom, Self.positionBarHeight + Theme.Space.md)
+            .environment(\.layoutDirection, .leftToRight)
+            .transition(.opacity)
+        }
     }
 
     private var header: some View {
@@ -1804,7 +1831,7 @@ struct GoToPageSheet: View {
             switch self {
             case .page: return p
             // بقاعدة المسطرة نفسها ليتّفق الجزء والحزب في كل صفحة.
-            case .juz: return ReaderScrubber.juz(ofPage: p)
+            case .juz: return MushafForeEdge.juz(ofPage: p)
             case .hizb: return Quran.hizb(ofPage: p).hizb
             }
         }

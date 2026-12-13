@@ -1,54 +1,84 @@
 import SwiftUI
 
-/// مسطرة المصحف أسفل القارئ: المصحف كلّه خطٌّ واحد، الجزء فيه علامةٌ طويلة والحزب
-/// قصيرة، والموضع إبرةٌ بلون التمييز. يُسحب عليها فتُقلَّب الصفحات معاينةً، وعند
-/// الإفلات يُقفز إلى الصفحة؛ والنقر يفتح «اذهب إلى موضع» كما كان شريط الموضع.
+/// «حافة المصحف»: الحافة الأمامية لمصحفٍ ورقيّ يُقلَّب بالإبهام — شريطٌ نحيل على
+/// طرف الصفحة الخارجيّ، مرسومٌ حوافَّ ورقٍ متراكبة (خطوطًا شعرية). ما قُرئ من المصحف
+/// فوق علامة الموضع حبرٌ تشرّب الورق، وما بقي تحتها ورقٌ لم يُمسّ؛ فطولُ كلٍّ منهما
+/// هو سُمكُ ما قُرئ وما بقي. الحزب نجمةٌ صغيرة (۞ مرسومةً لا مكتوبة)، والجزء خطٌّ أطول
+/// وأثبت. يُسحب الإبهام عليها فتُعاين الوجهة (السورة والجزء والحزب والصفحة) بنقرةٍ
+/// لمسيّة عند كل حزب، وعند الإفلات يُقفز إليها؛ والنقر يفتح «اذهب إلى موضع».
 ///
-/// الصفحة ١ في الطرف الأيمن كما يُفتح المصحف. مسطّح: ورقٌ وخطٌّ شعريّ، بلا تدرّج.
-struct ReaderScrubber: View {
+/// أيّ الطرفين؟ المصحف يُفتح من اليمين: كعبه يمين الغلاف، فإذا فُتح كانت الأوراق
+/// التي لم تُقرأ بعدُ تحت الصفحة اليسرى، وحافتها الأمامية في أقصى اليسار — هناك
+/// يضع القارئ إبهامه ليقلّب إلى ما بعد. فالشريط على الحافة اليسرى فعلًا مهما كان
+/// اتجاه الواجهة، وفي العَرضة على الحافة الخارجية للصفحة اليسرى. وطولُه من الأعلى
+/// (أول المصحف) إلى الأسفل (آخره)، كما يجري الحبر في `InkStroke` العمودي.
+///
+/// مسطّح: ورقٌ وخطوطٌ شعرية وحبرٌ مصمَت، بلا تدرّج ولا ظلّ.
+struct MushafForeEdge: View {
     /// الصفحة الحاليّة في القارئ.
     let page: Int
     let palette: ReadingPalette
     let hapticsEnabled: Bool
-    /// الارتفاع الكامل المحجوز للشريط (بما فيه الفسحة السفلى) — ثابتٌ لتصحّ ملاءمة الصفحة.
-    let height: CGFloat
     /// نقرٌ: يفتح «اذهب إلى موضع».
     let onTap: () -> Void
     /// إفلاتٌ على صفحةٍ أخرى، أو خطوةٌ من VoiceOver.
     let onJump: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// الصفحة تحت الإصبع أثناء السحب؛ nil إن لم يكن سحب. حالةُ إيماءةٍ لا @State
-    /// لتعود nil وحدها إن أُلغي السحب (مكالمة، مركز التحكّم…) فلا تعلق الفقاعة والإبرة.
+    /// الصفحة تحت الإبهام أثناء السحب؛ nil إن لم يكن سحب. حالةُ إيماءةٍ لا @State
+    /// لتعود nil وحدها إن أُلغي السحب (مكالمة، مركز التحكّم…) فلا تعلق المعاينة.
     @GestureState(resetTransaction: Transaction(animation: Motion.snappy))
     private var dragPage: Int? = nil
-    /// آخر علامةٍ (حزب أو جزء) عبرها السحب — لنقرةٍ لمسيّة عند كل علامة لا كل صفحة.
+    /// آخر حزبٍ عبره السحب — لنقرةٍ لمسيّة عند كل حزب لا كل صفحة.
     @State private var lastTick: Int = 0
 
     private var shown: Int { dragPage ?? page }
 
-    /// ارتفاع المسطرة نفسها (العلامات والإبرة).
-    private static let rulerHeight: CGFloat = 18
-    private static let bottomGap: CGFloat = 8
+    /// عرض الحافة المرسومة، وعرض منطقة اللمس (أوسع منها ليسهل الإمساك).
+    static let edgeWidth: CGFloat = 11
+    static let hitWidth: CGFloat = 30
+    /// فسحةٌ عن حافة الشاشة نفسها — زوايا الشاشة مستديرة.
+    private static let outerInset: CGFloat = 3
 
     var body: some View {
-        VStack(spacing: 6) {
-            labels
-            ruler
-                .frame(height: Self.rulerHeight)
+        GeometryReader { g in
+            let h = g.size.height
+            ZStack(alignment: .topLeading) {
+                Canvas { ctx, size in draw(in: &ctx, size: size, current: shown) }
+                    .frame(width: Self.edgeWidth)
+                    .padding(.leading, Self.outerInset)
+                    .accessibilityHidden(true)
+                thumb
+                    .offset(x: Self.outerInset - 2, y: Self.y(of: shown, height: h) - 1.5)
+                    .animation(dragPage != nil || reduceMotion ? nil : Motion.snappy, value: shown)
+            }
+            .frame(width: Self.hitWidth, height: h, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .gesture(drag(height: h))
+            .onTapGesture {
+                Haptics.tap(enabled: hapticsEnabled)
+                onTap()
+            }
+            .overlay(alignment: .topLeading) {
+                if let p = dragPage {
+                    preview(for: p)
+                        .fixedSize()
+                        .alignmentGuide(.leading) { _ in -(Self.hitWidth + 6) }
+                        .alignmentGuide(.top) { d in
+                            // بجوار الإبهام، محبوسةً داخل طول الحافة.
+                            let y = Self.y(of: p, height: h)
+                            return -min(max(y - d.height / 2, 0), max(h - d.height, 0))
+                        }
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94, anchor: .leading)))
+                        .allowsHitTesting(false)
+                }
+            }
         }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.top, 8)
-        .padding(.bottom, Self.bottomGap)
-        .frame(height: height, alignment: .bottom)
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            Haptics.tap(enabled: hapticsEnabled)
-            onTap()
-        }
+        .frame(width: Self.hitWidth)
+        // الحساب بالنقاط من اليسار صراحةً: الحافة يسارٌ فعلًا والمعاينة عن يمينها.
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText(for: page))
+        .accessibilityLabel(loc("حافة المصحف: %1$@", Self.accessibilityText(for: page)))
         .accessibilityValue(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
         .accessibilityHint(loc("اسحب للأعلى أو الأسفل لتقليب الصفحات، أو انقر مرّتين للانتقال إلى موضع"))
         .accessibilityAddTraits(.isButton)
@@ -62,92 +92,95 @@ struct ReaderScrubber: View {
         }
     }
 
-    // MARK: الحواشي
+    // MARK: الرسم
 
-    private var labels: some View {
-        let ref = Quran.firstAyah(ofPage: shown)
-        let surahName = Quran.surah(ref.surah)?.name ?? ""
-        let juz = Self.juz(ofPage: shown)
-        let hizb = Quran.hizb(ofPage: shown)
-        // الجزء يمينًا، والصفحة وسورتها في الوسط، والحزب يسارًا (الواجهة من اليمين).
-        return ZStack {
-            Text(loc("الصفحة %1$@ - سورة %2$@", shown.counterText, surahName))
-                .font(Theme.display(12, weight: .semibold, cap: 1.2))
-                .foregroundStyle(palette.accent)
-                .padding(.horizontal, 64)
-            HStack(spacing: 4) {
-                Text(loc("الجزء %1$@", juz.counterText))
-                Spacer(minLength: 0)
+    /// حواف الورق، ثم الأجزاء والأحزاب فوقها. ما فوق الموضع بالحبر، وما تحته خافت.
+    private func draw(in ctx: inout GraphicsContext, size: CGSize, current: Int) {
+        let w = size.width
+        let h = size.height
+        let cut = Self.y(of: current, height: h)
+        let read = palette.ink.opacity(0.55)
+        let unread = palette.faint.opacity(0.35)
+
+        // الخطّ الخارجيّ: حدّ كتلة الورق نفسها، شعريّ.
+        ctx.fill(Path(CGRect(x: 0, y: 0, width: 1, height: h)), with: .color(palette.hairline))
+
+        // حواف الورق: خطٌّ شعريٌّ كل ثلاث نقاط، وأطوالها تتناوب قليلًا كما تتفاوت
+        // حواف الأوراق المتراكبة فلا تبدو مسطرة.
+        let gap: CGFloat = 3
+        var y: CGFloat = 0.5
+        var i = 0
+        while y < h {
+            let len = (i % 3 == 0) ? w * 0.72 : (i % 3 == 1 ? w * 0.52 : w * 0.62)
+            ctx.fill(Path(CGRect(x: 1, y: y, width: len, height: 0.5)),
+                     with: .color(y <= cut ? read : unread))
+            y += gap
+            i += 1
+        }
+
+        // الأجزاء: خطٌّ بعرض الحافة كلّها وأثبت.
+        for p in Self.juzPages {
+            let yy = Self.y(of: p, height: h)
+            ctx.fill(Path(CGRect(x: 0, y: yy - 0.6, width: w, height: 1.2)),
+                     with: .color(yy <= cut ? palette.ink.opacity(0.85) : palette.faint.opacity(0.75)))
+        }
+        // الأحزاب: نجمةٌ ثمانية صغيرة في داخل الحافة — ۞ مرسومةً.
+        for p in Self.hizbPages {
+            let yy = Self.y(of: p, height: h)
+            let s: CGFloat = 5
+            let rect = CGRect(x: w - s - 0.5, y: yy - s / 2, width: s, height: s)
+            ctx.fill(EightPointStar(innerRatio: 0.55).path(in: rect),
+                     with: .color(yy <= cut ? palette.ink.opacity(0.8) : palette.faint.opacity(0.6)))
+        }
+    }
+
+    /// علامة الموضع: لسانٌ قصير بلون التمييز يبرز من الحافة إلى الصفحة، كخيط
+    /// علامةٍ بين ورقتين.
+    private var thumb: some View {
+        Capsule()
+            .fill(palette.accent)
+            .frame(width: Self.edgeWidth + 9, height: 3)
+            .accessibilityHidden(true)
+    }
+
+    /// معاينة الوجهة أثناء السحب: السورة، ثم الجزء والحزب، ثم الصفحة — بلا نصّ آية.
+    private func preview(for p: Int) -> some View {
+        let ref = Quran.firstAyah(ofPage: p)
+        let hizb = Quran.hizb(ofPage: p)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(loc("سورة %1$@", Quran.surah(ref.surah)?.name ?? ""))
+                .font(Theme.display(15, weight: .bold, cap: 1.3))
+                .foregroundStyle(palette.ink)
+            HStack(spacing: 5) {
+                Text(loc("الجزء %1$@", Self.juz(ofPage: p).counterText))
                 if Quran.hasHizbData {
+                    Circle().fill(palette.faint).frame(width: 2.5, height: 2.5)
                     QuarterMark(quarter: hizb.quarter, tint: palette.secondary)
                         .frame(width: 9, height: 9)
                     Text(loc("الحزب %1$@", hizb.hizb.counterText))
                 }
             }
-            .font(Theme.display(11, weight: .medium, cap: 1.2))
+            .font(Theme.display(11, weight: .medium, cap: 1.3))
             .foregroundStyle(palette.secondary)
+            Text(loc("صفحة %1$@", p.counterText))
+                .font(Theme.display(11, weight: .semibold, cap: 1.3))
+                .foregroundStyle(palette.accent)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .monospacedDigit()
+        .lineLimit(1)
+        .environment(\.layoutDirection, .rightToLeft)
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.paper))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.hairline, lineWidth: 1))
     }
 
-    // MARK: المسطرة
-
-    private var ruler: some View {
-        GeometryReader { g in
-            let w = g.size.width
-            let h = g.size.height
-            ZStack(alignment: .topLeading) {
-                Canvas { ctx, size in
-                    // خطّ القاعدة الشعريّ.
-                    ctx.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)),
-                             with: .color(palette.hairline))
-                    for tick in Self.ticks {
-                        let x = Self.x(of: tick.page, width: size.width)
-                        let th: CGFloat = tick.major ? size.height * 0.62 : size.height * 0.34
-                        let tw: CGFloat = tick.major ? 1.2 : 1
-                        ctx.fill(Path(CGRect(x: x - tw / 2, y: size.height - th, width: tw, height: th)),
-                                 with: .color(palette.faint.opacity(tick.major ? 0.75 : 0.45)))
-                    }
-                }
-                // الإبرة: خطٌّ مصمَت بلون التمييز، أطول من كل العلامات.
-                Capsule()
-                    .fill(palette.accent)
-                    .frame(width: 2.5, height: h)
-                    .offset(x: Self.x(of: shown, width: w) - 1.25)
-                    .animation(dragPage != nil || reduceMotion ? nil : Motion.snappy, value: shown)
-            }
-            // الحساب بالنقاط من اليسار صراحةً، والصفحة ١ يمينًا مهما كان اتجاه الواجهة.
-            .environment(\.layoutDirection, .leftToRight)
-            .contentShape(Rectangle())
-            .gesture(drag(width: w))
-            .overlay(alignment: .topLeading) {
-                if let p = dragPage {
-                    bubble(for: p)
-                        .fixedSize()
-                        .alignmentGuide(.leading) { d in
-                            // فوق الإبرة، محبوسةً داخل عرض المسطرة.
-                            let x = Self.x(of: p, width: w)
-                            let left = min(max(x - d.width / 2, 0), max(w - d.width, 0))
-                            return -left
-                        }
-                        .alignmentGuide(.top) { d in d.height + 52 }
-                        .environment(\.layoutDirection, .leftToRight)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
-                        .allowsHitTesting(false)
-                }
-            }
-        }
-    }
-
-    private func drag(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6)
+    private func drag(height: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 4)
             .updating($dragPage) { v, state, transaction in
-                let p = Self.page(atX: v.location.x, width: width)
+                let p = Self.page(atY: v.location.y, height: height)
                 let t = Self.tickIndex(of: p)
                 if state == nil {
-                    // أول السحب: تظهر الفقاعة بحركة، ولا نقرة لمسيّة على علامة البدء.
+                    // أول السحب: تظهر المعاينة بحركة، ولا نقرة لمسيّة على حزب البدء.
                     transaction.animation = reduceMotion ? nil : Motion.snappy
                     lastTick = t
                 } else if t != lastTick {
@@ -158,7 +191,7 @@ struct ReaderScrubber: View {
             }
             .onEnded { v in
                 // المعاينة تعود nil وحدها؛ هنا القفز فقط.
-                let p = Self.page(atX: v.location.x, width: width)
+                let p = Self.page(atY: v.location.y, height: height)
                 if p != page {
                     Haptics.tap(enabled: hapticsEnabled)
                     onJump(p)
@@ -166,70 +199,95 @@ struct ReaderScrubber: View {
             }
     }
 
-    /// معاينة الوجهة أثناء السحب: السورة ورقم أول آيةٍ في الصفحة — بلا نصّ آية.
-    private func bubble(for p: Int) -> some View {
-        let ref = Quran.firstAyah(ofPage: p)
-        return VStack(spacing: 2) {
-            Text(loc("سورة %1$@", Quran.surah(ref.surah)?.name ?? ""))
-                .font(Theme.display(14, weight: .bold, cap: 1.3))
-                .foregroundStyle(palette.ink)
-            Text(loc("الآية %1$@ · صفحة %2$@", ref.ayah.counterText, p.counterText))
-                .font(Theme.display(11, weight: .medium, cap: 1.3))
-                .foregroundStyle(palette.secondary)
-                .monospacedDigit()
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.paper))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.hairline, lineWidth: 1))
-    }
+    // MARK: الحساب
 
-    private func accessibilityText(for p: Int) -> String {
+    static func accessibilityText(for p: Int) -> String {
         let ref = Quran.firstAyah(ofPage: p)
         let name = Quran.surah(ref.surah)?.name ?? ""
         if Quran.hasHizbData {
             return loc("سورة %1$@ · الجزء %2$@ · الحزب %3$@", name,
-                       Self.juz(ofPage: p).counterText, Quran.hizb(ofPage: p).hizb.counterText)
+                       juz(ofPage: p).counterText, Quran.hizb(ofPage: p).hizb.counterText)
         }
-        return loc("سورة %1$@ · الجزء %2$@", name, Self.juz(ofPage: p).counterText)
+        return loc("سورة %1$@ · الجزء %2$@", name, juz(ofPage: p).counterText)
     }
-
-    // MARK: الحساب
 
     /// جزء الصفحة بقاعدة الحزب نفسها: الربع الجاري فيها (كل ثمانية أرباعٍ جزء)، فلا
     /// يختلف الجزء والحزب في صفحةٍ يبدأ فيها جزءٌ وسطها (٦٢، ١٢١، ٢٠١، ٥٠٢)، وتوافق
-    /// علامات المسطرة. إن غابت بيانات الأرباع فمن أول آيةٍ في الصفحة.
+    /// علامات الحافة. إن غابت بيانات الأرباع فمن أول آيةٍ في الصفحة.
     static func juz(ofPage page: Int) -> Int {
         guard Quran.hasHizbData else { return Quran.juz(of: Quran.firstAyah(ofPage: page)) }
         return (Quran.rub(ofPage: page) - 1) / 8 + 1
     }
 
-    /// علامات المسطرة: بداية كل جزء (طويلة) وكل حزب (قصيرة) بصفحاتها الحقيقية.
-    private struct Tick { let page: Int; let major: Bool }
-    private static let ticks: [Tick] = {
+    /// صفحات بدايات الأجزاء (عدا الأول، فهو رأس الحافة) — بقاعدة الحزب إن وُجدت.
+    private static let juzPages: [Int] = {
         if Quran.hasHizbData {
-            return (1...Quran.hizbCount).map { Tick(page: Quran.firstPage(ofHizb: $0), major: $0 % 2 == 1) }
+            return stride(from: 3, through: Quran.hizbCount, by: 2).map { Quran.firstPage(ofHizb: $0) }
         }
-        return (1...Quran.juzCount).map { Tick(page: Quran.page(of: Quran.firstAyah(ofJuz: $0)), major: true) }
+        return (2...Quran.juzCount).map { Quran.page(of: Quran.firstAyah(ofJuz: $0)) }
     }()
 
-    /// صفحات بدايات العلامات مرتّبةً — لمعرفة أيّ علامةٍ تقع فيها الصفحة.
-    private static let tickPages: [Int] = ticks.map(\.page)
+    /// صفحات بدايات الأحزاب التي ليست أوّل جزء — الأخرى يعلّمها خطّ الجزء.
+    private static let hizbPages: [Int] = {
+        guard Quran.hasHizbData else { return [] }
+        return stride(from: 2, through: Quran.hizbCount, by: 2).map { Quran.firstPage(ofHizb: $0) }
+    }()
+
+    /// صفحات بدايات ما تُنقر عنده النقرة اللمسيّة مرتّبةً: كل حزب، أو كل جزء إن غابت الأحزاب.
+    private static let tickPages: [Int] = {
+        if Quran.hasHizbData { return (1...Quran.hizbCount).map { Quran.firstPage(ofHizb: $0) } }
+        return (1...Quran.juzCount).map { Quran.page(of: Quran.firstAyah(ofJuz: $0)) }
+    }()
 
     private static func tickIndex(of page: Int) -> Int {
         tickPages.lastIndex(where: { $0 <= page }) ?? 0
     }
 
-    /// موضع الصفحة على المسطرة: ١ في الطرف الأيمن، ٦٠٤ في الأيسر.
-    static func x(of page: Int, width: CGFloat) -> CGFloat {
-        let f = CGFloat(page - 1) / CGFloat(Quran.pageCount - 1)
-        return (1 - f) * width
+    /// موضع الصفحة على الحافة: ١ في الأعلى، ٦٠٤ في الأسفل.
+    static func y(of page: Int, height: CGFloat) -> CGFloat {
+        CGFloat(page - 1) / CGFloat(Quran.pageCount - 1) * height
     }
 
-    static func page(atX x: CGFloat, width: CGFloat) -> Int {
-        guard width > 0 else { return 1 }
-        let f = 1 - min(max(x / width, 0), 1)
+    static func page(atY y: CGFloat, height: CGFloat) -> Int {
+        guard height > 0 else { return 1 }
+        let f = min(max(y / height, 0), 1)
         return Int((f * CGFloat(Quran.pageCount - 1)).rounded()) + 1
+    }
+}
+
+/// سطر الموضع أسفل القارئ: الجزء والصفحة بحبرٍ ثانٍ هادئ، يُنقر لفتح «اذهب إلى
+/// موضع». التقليب نفسه على «حافة المصحف»؛ هذا السطر يقول أين أنت فحسب.
+struct ReaderPositionLine: View {
+    let page: Int
+    let palette: ReadingPalette
+    let hapticsEnabled: Bool
+    let height: CGFloat
+    let onTap: () -> Void
+
+    var body: some View {
+        let juz = MushafForeEdge.juz(ofPage: page)
+        Button {
+            Haptics.tap(enabled: hapticsEnabled)
+            onTap()
+        } label: {
+            HStack(spacing: 8) {
+                Text(loc("الجزء %1$@", juz.counterText))
+                    .foregroundStyle(palette.accent)
+                Circle().fill(palette.faint.opacity(0.5)).frame(width: 3, height: 3)
+                Text(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
+            }
+            .font(Theme.display(12, weight: .medium, cap: 1.2))
+            .foregroundStyle(palette.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc("الجزء %1$@ · صفحة %2$@ من %3$@", juz.counterText, page.counterText, Quran.pageCount.counterText))
+        .accessibilityHint(loc("يفتح الانتقال إلى موضع"))
     }
 }
 
