@@ -15,6 +15,7 @@ struct PrayerView: View {
     @State private var showCityPicker = false
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// النبضة تُبطل الشاشة كلها — البطل والقوس وقائمة المواقيت ونافذة القيام — فكانت تُعاد
     /// رسمًا ستّين مرة في الدقيقة من أجل سطرٍ واحد. العدّ التنازلي صار نصًّا يسوقه النظام
@@ -61,7 +62,6 @@ struct PrayerView: View {
                         // الصدرُ يبقى عريضًا على كل شاشة: العدّادُ والقوسُ هما ما
                         // يُنظر إليه من بعيد، وقسمتُهما عمودين تصغّرهما بلا فائدة.
                         countdownCard.appearStagger(0)
-                        dayArc.appearStagger(1)
                         if wide {
                             // اللوحُ المفتوح (والمطويُّ حين يُفتح): جدولُ اليوم في
                             // عمود، وما يتفرّع عنه في الآخر — فيُرى الجدولُ كاملًا
@@ -143,57 +143,43 @@ struct PrayerView: View {
 
     // MARK: Countdown
 
-    /// البطاقة البطلة: سطح البطاقة الموحّد مصبوغًا بلون الوقت (فيرث البريق العلوي
-    /// والحدّ الشعري وصبغة السطح المعيارية كسائر البطاقات)، توهّج شعاعيّ خلف
-    /// الأيقونة، وظلّ ملوّن يرفعها عن الورق. النص يبقى حِبرًا.
+    /// الصدر بلغة الحبر: سطحٌ مسطّح بحدٍّ شعري، واسم الصلاة كبيرًا ووقتها في الطرف الآخر،
+    /// والعدّ تحتهما سطرًا هادئًا، ثم «خطّ اليوم» نفسه الذي في «اليوم»: خطٌّ رفيع ما مضى
+    /// منه مُحبَّر، ونقاط الصلوات عليه، وعلامة الشمس حيث «الآن». لا صبغة ولا توهّج.
     @ViewBuilder
     private var countdownCard: some View {
         if let shown = featured {
             let due = athanNow != nil
-            let upcoming = shown
-            let key = upcoming.prayer.accentKey
-            let tint = Theme.accent(for: key)
-            AtharCard(padding: 26, elevation: .e2, tint: tint, radius: Theme.Radius.xl) {
-                VStack(spacing: 14) {
-                    Text(due ? loc("حان وقتها الآن") : loc("الصلاة القادمة"))
-                        .font(Theme.display(13, weight: .medium))
-                        .foregroundStyle(Theme.inkSoft)
-
-                    HStack(spacing: 12) {
-                        ZStack {
-                            // توهّج شعاعيّ باهت خلف الأيقونة
-                            RadialGradient(colors: [tint.opacity(0.30), .clear],
-                                           center: .center, startRadius: 0, endRadius: 30)
-                                .frame(width: 62, height: 62)
-                            Image(systemName: upcoming.prayer.icon)
-                                .font(.system(size: 26))
-                                .foregroundStyle(tint)
+            let time = Self.time(shown.date, in: store.placeTimeZone)
+            AtharCard(padding: 22, elevation: .e0, radius: Theme.Radius.xl) {
+                VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(due ? loc("حان وقتها الآن") : loc("الصلاة القادمة"))
+                            .font(Theme.display(13, weight: .medium))
+                            .foregroundStyle(Theme.inkSoft)
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
+                            Text(shown.prayer.title)
+                                .font(Theme.display(34, weight: .bold))
+                                .foregroundStyle(Theme.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            Spacer(minLength: Theme.Space.sm)
+                            Text(verbatim: time)
+                                .font(Theme.display(22, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .monospacedDigit()
                         }
-                        Text(upcoming.prayer.title)
-                            .font(Theme.display(34, weight: .bold))
-                            .foregroundStyle(Theme.ink)
+                        countdownLine(shown, due: due)
                     }
+                    .accessibilityElement(children: .combine)
 
-                    Text(Self.time(upcoming.date, in: store.placeTimeZone))
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .foregroundStyle(tint)
-
-                    if due {
-                        elapsedPill(since: upcoming.date, tint: tint)
-                        if let next = self.upcoming {
-                            Text(loc("ثمّ %1$@ · %2$@", next.prayer.title, Self.time(next.date, in: store.placeTimeZone)))
-                                .font(Theme.display(13))
-                                .foregroundStyle(Theme.inkFaint)
-                        }
-                    } else {
-                        countdownPill(next: upcoming.date, tint: tint, key: key)
+                    if let line = DayLine(store: store, date: now, spacing: .even) {
+                        dayLine(line)
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
-            .shadow(color: tint.opacity(0.18), radius: 20, y: 8)
         } else {
-            AtharCard(padding: 22) {
+            AtharCard(padding: 22, elevation: .e0) {
                 Text(loc("تعذّر حساب أوقات الصلاة لهذا الموقع"))
                     .font(Theme.display(15))
                     .foregroundStyle(Theme.inkSoft)
@@ -203,126 +189,79 @@ struct PrayerView: View {
         }
     }
 
-    /// حبّةُ «فترة الأذان»: كم مضى على دخول الوقت، بدل عدٍّ إلى صلاةٍ بعد ساعات.
-    private func elapsedPill(since: Date, tint: Color) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "bell.and.waves.left.and.right.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint)
-            Text(Self.elapsedText(since: since, now: now))
-                .font(.system(size: 15, weight: .medium, design: .rounded))
-                .foregroundStyle(Theme.inkSoft)
-                .monospacedDigit()
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Capsule().fill(tint.opacity(0.12)))
-        .accessibilityElement(children: .combine)
-    }
-
-    /// حبّة العدّ التنازلي: كبسولة نظيفة بلون الوقت بحجم محتواها (بلا GeometryReader
-    /// حتى لا تتمدّد الخلفية وتصنع شكلًا منتفخًا خلفها).
-    private func countdownPill(next: Date, tint: Color, key: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "hourglass")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint)
+    /// سطر العدّ: «بعد ٠١:٢٣» حيًّا يسوقه النظام، أو في فترة الأذان «مضى 5 دقائق · ثمّ العصر 15:20».
+    @ViewBuilder
+    private func countdownLine(_ shown: (prayer: Prayer, date: Date), due: Bool) -> some View {
+        if due {
+            HStack(spacing: 6) {
+                Text(Self.elapsedText(since: shown.date, now: now))
+                    .foregroundStyle(Theme.inkSoft)
+                if let next = self.upcoming {
+                    Text(loc("· ثمّ %1$@ %2$@", next.prayer.title, Self.time(next.date, in: store.placeTimeZone)))
+                        .foregroundStyle(Theme.inkFaint)
+                }
+            }
+            .font(Theme.display(14))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        } else {
             HStack(spacing: 4) {
                 Text(loc("بعد"))
                 // العدّ يسوقه النظام في موضعه بلا إبطال شجرة العرض — نسق النشاط الحيّ نفسه
                 // في AtharWidget. وأخذ min احتياطًا: «الآن» تتأخّر عن وقت الصلاة بين
                 // نبضتَي الدقيقة، ومدًى مقلوب الطرفين يُسقط التطبيق.
-                Text(timerInterval: min(now, next)...next, countsDown: true)
+                Text(timerInterval: min(now, shown.date)...shown.date, countsDown: true)
                     .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
                     .monospacedDigit()
             }
-            .font(.system(size: 15, weight: .medium, design: .rounded))
+            .font(Theme.display(14))
             .foregroundStyle(Theme.inkSoft)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Capsule().fill(tint.opacity(0.12)))
-        .overlay(Capsule().strokeBorder(tint.opacity(0.20), lineWidth: 0.5))
     }
 
-    // MARK: Day arc — شريط اليوم
-
-    /// خيط رفيع يمثّل اليوم من الفجر إلى العشاء: تدرّج ينساب عبر ألوان الأوقات،
-    /// ممتلئ حتى اللحظة الحاضرة بنقطة متوهّجة، وستّ علامات لكل وقت.
-    @ViewBuilder
-    private var dayArc: some View {
-        if let times, let fajr = times[.fajr], let isha = times[.isha], isha > fajr {
-            let span = isha.timeIntervalSince(fajr)
-            let nowFrac = min(1, max(0, now.timeIntervalSince(fajr) / span))
-            // من اليسار (العشاء) إلى اليمين (الفجر): نيليّ ← ورديّ ← ذهبيّ ← كهرمانيّ
-            let dayColors: [Color] = [
-                Theme.accent(for: "night"),
-                Theme.accent(for: "maghrib"),
-                Theme.accent(for: "noon"),
-                Theme.accent(for: "dawn")
-            ]
-            let dotColor = Theme.accent(for: (upcoming?.prayer ?? .isha).accentKey)
-            AtharCard(padding: 16) {
-                VStack(spacing: 10) {
-                    // نثبّت اتجاه القوس إلى LTR حتى لا يزدوج قلب الإحداثيات مع RTL،
-                    // ونضع الفجر يمينًا والعشاء يسارًا يدويًا (x = w·(1−f)).
-                    GeometryReader { geo in
-                        let w = geo.size.width
-                        let midY = geo.size.height / 2
-                        ZStack {
-                            // المسار الخافت
-                            Capsule().fill(Theme.hairline.opacity(0.6))
-                                .frame(height: 6)
-
-                            // التدرّج: العشاء (يسار) نيليّ … الفجر (يمين) كهرمانيّ
-                            Capsule()
-                                .fill(LinearGradient(colors: dayColors,
-                                                     startPoint: .leading, endPoint: .trailing))
-                                .frame(height: 6)
-                                // يُكشف المنقضي من الفجر (يمين) نحو اليسار بمقدار nowFrac
-                                .mask(alignment: .trailing) {
-                                    Capsule().frame(width: max(6, w * nowFrac))
-                                }
-
-                            // ستّ علامات لكل وقت
-                            ForEach(times.ordered, id: \.prayer) { entry in
-                                let f = min(1, max(0, entry.date.timeIntervalSince(fajr) / span))
-                                Circle()
-                                    .fill(Theme.surface)
-                                    .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
-                                    .frame(width: 5, height: 5)
-                                    .position(x: w * (1 - f), y: midY)
-                            }
-
-                            // النقطة المتوهّجة عند الآن
-                            ZStack {
-                                Circle().fill(dotColor)
-                                    .frame(width: 13, height: 13)
-                                    .blur(radius: 5).opacity(0.7)
-                                Circle().fill(dotColor)
-                                    .frame(width: 10, height: 10)
-                                    .overlay(Circle().strokeBorder(Theme.surface, lineWidth: 1.5))
-                            }
-                            .position(x: w * (1 - nowFrac), y: midY)
-                        }
-                        .animation(Motion.smooth, value: nowFrac)
-                        .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .frame(height: 16)
-
-                    // العشاء يسارًا، الفجر يمينًا (نفس ترتيب القوس)
-                    HStack {
-                        Text(Prayer.isha.title)
-                            .font(Theme.display(11, weight: .medium))
-                            .foregroundStyle(Theme.inkFaint)
-                        Spacer()
-                        Text(Prayer.fajr.title)
-                            .font(Theme.display(11, weight: .medium))
-                            .foregroundStyle(Theme.inkFaint)
-                    }
-                    .environment(\.layoutDirection, .leftToRight)
+    /// «خطّ اليوم» للقراءة لا للتعليم (التعليم مكانه «اليوم» وسجلّ الصلاة): من منتصف الليل
+    /// إلى منتصف ليل الغد، الصلوات الخمس على أعمدةٍ متساوية بأسمائها تحتها.
+    private func dayLine(_ line: DayLine) -> some View {
+        let f = line.fraction(of: now)
+        let row: CGFloat = 18, s: CGFloat = 12
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(line.prayers) { m in
+                VStack(spacing: 6) {
+                    InkDot(state: dotState(m, line: line), size: 11, ink: Theme.ink, paper: Theme.surface,
+                           faint: m.date <= now ? Theme.inkSoft : Theme.inkFaint)
+                        .frame(height: row)
+                    Text(m.prayer.title)
+                        .font(Theme.display(11, weight: .medium))
+                        .foregroundStyle(m.date <= now ? Theme.inkSoft : Theme.inkFaint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .background(alignment: .top) {
+            ZStack {
+                InkStroke(progress: f, weight: 1.5, ink: Theme.ink, paper: Theme.hairline)
+                GeometryReader { g in
+                    InkSunMark(size: s, ink: Theme.ink, paper: Theme.surface)
+                        .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
+                        .frame(width: g.size.width, height: g.size.height, alignment: .leading)
+                        .animation(reduceMotion ? nil : Motion.smooth, value: f)
                 }
             }
+            .frame(height: row)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func dotState(_ m: DayLine.Mark, line: DayLine) -> InkDot.State {
+        switch store.prayerStatus(m.prayer, on: now) {
+        case .onTime, .late: return .inked
+        case .missed:        return .missed
+        case .none:
+            if m.date > now { return .upcoming }
+            return line.current(at: now)?.prayer == m.prayer ? .current : .upcoming
         }
     }
 
@@ -407,7 +346,7 @@ struct PrayerView: View {
             } else {
                 Text(Self.time(entry.date, in: store.placeTimeZone))
                     .font(.system(size: 17, weight: isNext ? .bold : .regular, design: .rounded))
-                    .foregroundStyle(isNext ? tint : Theme.inkSoft)
+                    .foregroundStyle(isNext ? Theme.ink : Theme.inkSoft)
                     .monospacedDigit()
             }
         }
@@ -454,21 +393,14 @@ struct PrayerView: View {
         }
     }
 
-    /// رقاقة الصلاة القادمة: مستطيل مُدمج بتدرّج لون الوقت، حدّ شعريّ، وشريط
-    /// لونيّ على الحافة البادئة — بديل الشريط الممتدّ عرض البطاقة.
+    /// الصلاة القادمة في الجدول: خطُّ حبرٍ رفيع على الحافة البادئة فقط — مسطّحٌ بلا صبغة.
     @ViewBuilder
     private func nextHighlight(_ tint: Color) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-        shape
-            .fill(LinearGradient(colors: [tint.opacity(0.18), tint.opacity(0.06)],
-                                 startPoint: .topTrailing, endPoint: .bottomLeading))
+        Rectangle().fill(Color.clear)
             .overlay(alignment: .leading) {
-                Capsule().fill(tint).frame(width: 3).padding(.vertical, 9)
+                Capsule().fill(Theme.ink).frame(width: 2).padding(.vertical, 12)
             }
-            .overlay(shape.strokeBorder(tint.opacity(0.35), lineWidth: 1))
-            .clipShape(shape)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.leading, 6)
     }
 
     // MARK: المسافر

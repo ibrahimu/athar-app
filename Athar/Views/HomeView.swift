@@ -472,42 +472,47 @@ struct HomeView: View {
         }
     }
 
-    /// due: دخل وقتُها وما زالت فترةُ الأذان — «حان وقت العصر · مضى ٥ دقائق» والحلقةُ ممتلئة.
+    /// due: دخل وقتُها وما زالت فترةُ الأذان — «حان وقت العصر · مضى 5 دقائق» والخطّ مُحبَّرٌ كلّه.
+    /// بلغة الحبر: اسم الصلاة كبيرًا والمدينة تحته، والوقت والعدّ في الطرف الآخر، وتحتهما
+    /// خطٌّ رفيع بما مضى من الوقت منذ الصلاة السابقة وعلامة الشمس حيث «الآن». سطحٌ مسطّح
+    /// بحدٍّ شعري، بلا صبغة ولا حلقة.
     private func prayerCard(_ upcoming: (prayer: Prayer, date: Date), due: Bool) -> some View {
-        let pcolor = Theme.accent(for: upcoming.prayer.accentKey)
-        return AtharCard(padding: 14, elevation: .e2, tint: pcolor) {
-            HStack(spacing: 12) {
-                ZStack {
-                    ProgressRing(progress: due ? 1 : prayerArc, color: pcolor, lineWidth: 3, gradient: false)
-                        .frame(width: 46, height: 46)
-                    Image(systemName: upcoming.prayer.icon)
-                        .font(.system(size: 18))
-                        .foregroundStyle(pcolor)
+        let p = due ? 1 : prayerArc
+        let time = PrayerView.time(upcoming.date, in: store.placeTimeZone)
+        let remaining = due ? PrayerView.elapsedText(since: upcoming.date, now: now) : countdown(to: upcoming.date)
+        let title = due ? loc("حان وقت %1$@", upcoming.prayer.title) : upcoming.prayer.title
+        return AtharCard(padding: Theme.Space.lg, elevation: .e0) {
+            VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(Theme.display(24, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(store.placeName)
+                            .font(Theme.display(12))
+                            .foregroundStyle(Theme.inkFaint)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: Theme.Space.sm)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(verbatim: time)
+                            .font(Theme.display(20, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .monospacedDigit()
+                        Text(remaining)
+                            .font(Theme.display(12))
+                            .foregroundStyle(Theme.inkSoft)
+                            .monospacedDigit()
+                    }
                 }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(due ? loc("حان وقت %1$@", upcoming.prayer.title) : upcoming.prayer.title)
-                        .font(Theme.display(17, weight: .bold))
-                        .foregroundStyle(Theme.ink)
-                    Text(store.placeName)
-                        .font(Theme.display(11))
-                        .foregroundStyle(Theme.inkFaint)
-                }
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(PrayerView.time(upcoming.date, in: store.placeTimeZone))
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundStyle(pcolor)
-                        .monospacedDigit()
-                    Text(due ? PrayerView.elapsedText(since: upcoming.date, now: now) : countdown(to: upcoming.date))
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.inkFaint)
-                        .monospacedDigit()
-                }
+                PrayerInkLine(progress: p)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(loc("%1$@، %2$@، %3$@", title, time, remaining))
+        .accessibilityHint(loc("يفتح مواقيت الصلاة"))
     }
 
     // MARK: الإذاعة
@@ -919,5 +924,28 @@ struct CategoryTile: View {
         case 3...10: return "\(n.counterText) أذكار"
         default:     return "\(n.counterText) ذكرًا"
         }
+    }
+}
+
+/// خطّ الوقت في بطاقة الصلاة: ما مضى منذ الصلاة السابقة مُحبَّر وما بقي باهت، وعلامة
+/// الشمس حيث «الآن». يبدأ من أوّل السطر (اليمين).
+private struct PrayerInkLine: View {
+    var progress: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let f = min(1, max(0, progress))
+        let s: CGFloat = 12
+        ZStack {
+            InkStroke(progress: f, weight: 1.5, ink: Theme.ink, paper: Theme.hairline)
+            GeometryReader { g in
+                InkSunMark(size: s, ink: Theme.ink, paper: Theme.surface)
+                    .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
+                    .frame(width: g.size.width, height: g.size.height, alignment: .leading)
+                    .animation(reduceMotion ? nil : Motion.smooth, value: f)
+            }
+        }
+        .frame(height: s)
+        .accessibilityHidden(true)
     }
 }
