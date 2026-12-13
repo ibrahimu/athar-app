@@ -295,6 +295,9 @@ struct SurahReaderView: View {
                 // وشريطُ الموضع (وخطّ التقليب فيه) يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
                 if showsPosition { positionBar }
             }
+            // البطاقتان (شريط الآية والمشغّل) تحتهما ٨ ولا شيء فوقهما، فكان حدُّهما الأعلى
+            // يلاصق الخطّ الشعري الذي يفصل الشريط عن الصفحة. ٨ فوقهما كما تحتهما.
+            .padding(.top, audioSurah != nil || ayahAudio.isActive ? 8 : 0)
             // يُقاس الشريط كما رُسم فعلًا ويصعد ارتفاعه ليُحجز أسفل الصفحة — بالنمط
             // نفسه الذي تقيس به الصفحةُ ارتفاعَها للملاءمة (PageHeightKey).
             .background(
@@ -852,6 +855,7 @@ struct MushafPager: View {
                 MushafCurlPager(startPage: shownPage ?? startPage, spread: spread, jumpTo: jumpTo,
                                 page: { p in AnyView(pageView(p).background(palette.paper)
                                     .overlay(alignment: creaseEdge(of: p)) { if spread && !madinahPages { crease } }) },
+                                paper: palette.paper,
                                 onSettle: { report($0) },
                                 onJumpHandled: { jumpTo = nil })
                     // إدارة الجهاز أو فتح المطويّ والورقة في منتصف انثنائها تُعلّقها في UIKit
@@ -859,7 +863,9 @@ struct MushafPager: View {
                     // آخر ما استقرّ — بلا ورقةٍ عالقة ولا صفحةٍ في غير موضعها.
                     .id(Int(geo.size.width) * 10_000 + Int(geo.size.height))
             }
-            .ignoresSafeArea(.container, edges: .bottom)
+            // لا يتجاوز الهامش الآمن السفلي كما لا يتجاوزه القلّاب المنزلق: أوراقه لا تحسب
+            // الهامش بنفسها (انظر `PageHost`)، فقياس القلّاب هو قياس كل ورقة، وما فوق
+            // شريط المؤشّر يحجزه `bottomInset` وحده.
         }
     }
 

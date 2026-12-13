@@ -17,6 +17,8 @@ struct MushafCurlPager: UIViewControllerRepresentable {
     /// صفحةٌ طُلب الانتقال إليها — يفرّغها الأب بعد أن تُبلَّغ.
     let jumpTo: Int?
     let page: (Int) -> AnyView
+    /// لون الورق: ظهرُ الورقة المقلوبة ورقٌ سادة بلونه، لا صورةُ وجهها معكوسةً شفّافة.
+    var paper: Color = .clear
     /// يُبلَّغ بأولى صفحتي ما استقرّ على الشاشة (الوترية في العَرضة).
     let onSettle: (Int) -> Void
     let onJumpHandled: () -> Void
@@ -31,7 +33,10 @@ struct MushafCurlPager: UIViewControllerRepresentable {
                                  navigationOrientation: .horizontal,
                                  options: [.spineLocation: NSNumber(value: spine.rawValue)])
         pvc.coordinatorRef = context.coordinator
-        pvc.isDoubleSided = spread
+        // ذو وجهين دائمًا: في الصفحة المفردة يكون لكل ورقةٍ ظهرٌ سادة (`BackHost`). كانت
+        // UIKit بلا ظهرٍ ترسم وجه الورقة المنثنية معكوسًا شبهَ شفّاف، فتختلط سطوره
+        // بسطور الصفحة التي تنكشف تحتها أثناء التقليب.
+        pvc.isDoubleSided = true
         pvc.dataSource = context.coordinator
         pvc.delegate = context.coordinator
         pvc.view.backgroundColor = .clear
@@ -92,6 +97,28 @@ struct MushafCurlPager: UIViewControllerRepresentable {
                 view.backgroundColor = .clear
             }
             @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+            override func viewDidLoad() {
+                super.viewDidLoad()
+                // كل ورقةٍ بقياس القلّاب نفسه بلا هامش آمن: المتحكّم المضيف كان يحسب
+                // هامش الشاشة السفلي للورقة الظاهرة وحدها (المنصوبة في النافذة)، والورقة
+                // التي تُبنى تحت الانثناء لم تُنصب بعد فتُرسم بلا هامش — أطول بأربعٍ
+                // وثلاثين نقطة، فتنزل سطورها ورقمها عن سطور أختها ثم تقفز حين تستقرّ.
+                // ما يُحجز أسفل الصفحة يأتي صريحًا من القارئ (`bottomInset`).
+                safeAreaRegions = []
+            }
+        }
+
+        /// ظهر الورقة في الصفحة المفردة: ورقٌ سادة بلون الصفحة.
+        final class BackHost: UIViewController {
+            let page: Int
+            init(page: Int, paper: Color) {
+                self.page = page
+                super.init(nibName: nil, bundle: nil)
+                view.backgroundColor = UIColor(paper)
+                view.isAccessibilityElement = false
+            }
+            @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
         }
 
         func content(_ page: Int) -> AnyView {
@@ -115,6 +142,7 @@ struct MushafCurlPager: UIViewControllerRepresentable {
 
         /// ما يُعرض لصفحةٍ أولى: صفحتها وحدها، أو العَرضة (الشفعية يسارًا والوترية يمينًا).
         private func controllers(first: Int) -> [UIViewController] {
+            // الكعب الطرفيّ يقبل وجهًا واحدًا وإن كانت الأوراق ذات وجهين؛ والظهر يُطلب من المصدر.
             guard parent.spread else { return [host(first)] }
             let facing = min(Quran.pageCount, first + 1)
             return [host(facing), host(first)]
@@ -130,18 +158,28 @@ struct MushafCurlPager: UIViewControllerRepresentable {
         // يطلب UIKit الصفحات بترتيبٍ يساريّ: «بعد» صفحةٍ في عينه هي الأسبق في المصحف،
         // فيُقلَب الورق كما في المصحف: تُسحب الحافة اليسرى إلى اليمين لتظهر التالية.
 
+        //
+        // في الصفحة المفردة الأوراق ذات وجهين: الترتيب عند UIKit وجهٌ ثم ظهره ثم الوجه
+        // التالي — فبعد الوجه ظهرُه، وبعد الظهر وجهُ ما يليه؛ وقبل الوجه ظهرُ ما سبقه.
+
         func pageViewController(_ pvc: UIPageViewController,
                                 viewControllerAfter vc: UIViewController) -> UIViewController? {
-            guard let p = (vc as? PageHost)?.page else { return nil }
+            if !parent.spread, let front = vc as? PageHost {
+                guard (1...Quran.pageCount).contains(front.page - 1) else { return nil }
+                return BackHost(page: front.page, paper: parent.paper)
+            }
+            guard let p = (vc as? PageHost)?.page ?? (vc as? BackHost)?.page else { return nil }
             let next = p - 1
             return (1...Quran.pageCount).contains(next) ? host(next) : nil
         }
 
         func pageViewController(_ pvc: UIPageViewController,
                                 viewControllerBefore vc: UIViewController) -> UIViewController? {
+            if !parent.spread, let back = vc as? BackHost { return host(back.page) }
             guard let p = (vc as? PageHost)?.page else { return nil }
             let prev = p + 1
-            return (1...Quran.pageCount).contains(prev) ? host(prev) : nil
+            guard (1...Quran.pageCount).contains(prev) else { return nil }
+            return parent.spread ? host(prev) : BackHost(page: prev, paper: parent.paper)
         }
 
         func pageViewController(_ pvc: UIPageViewController, didFinishAnimating finished: Bool,

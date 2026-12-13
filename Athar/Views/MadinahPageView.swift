@@ -18,7 +18,7 @@ struct MadinahPageView: View {
     let isDark: Bool
     /// ما يعلو حافّة الصفحة السفلية من شريط الموضع.
     var bottomInset: CGFloat = 0
-    /// وما زاده مشغّل التلاوة: يُفسح له بالتمرير لا بإعادة رصّ الصفحة.
+    /// وما زاده مشغّل التلاوة: تُلاءم الصفحة فوقه (تصغر بنسبتها، والرصّ ثابت).
     var playerOverlay: CGFloat = 0
     let onTapAyah: (AyahRef) -> Void
     /// في العَرضة: جهة الكعب من هذه الصفحة (يسارًا لليمنى، ويمينًا لليسرى). تُلاصقه
@@ -38,8 +38,18 @@ struct MadinahPageView: View {
     var body: some View {
         GeometryReader { geo in
             let bottomPad = bottomInset + Self.breathing
-            let available = CGSize(width: geo.size.width,
-                                   height: max(0, geo.size.height - bottomPad - Self.topPad))
+            // الصفحة تُلاءم فوق المشغّل أيضًا: صفحة المدينة سطورها الخمسة عشر ثابتة، فتصغر
+            // كلّها بنسبتها ولا يُعاد رصّ شيء — فلا يضيع موضع القارئ كما في الرصّ المتّصل.
+            // كان المشغّل يعلو آخر سطرين منها ورقمَها وحافّة إطارها.
+            let roomy = CGSize(width: geo.size.width,
+                               height: max(0, geo.size.height - bottomPad - Self.topPad))
+            let above = CGSize(width: roomy.width, height: max(0, roomy.height - playerOverlay))
+            // على الشاشات الصغيرة قد لا تتّسع الصفحة فوق المشغّل إلا بتكبيرٍ وتمرير — فتبقى
+            // ملاءمتُها بلا مشغّل، ويُفسح لها بالحشو والتمرير كما كان.
+            let fitsAbove = !MadinahPageMetrics.fit(available: above).scrolls
+                || MadinahPageMetrics.fit(available: roomy).scrolls
+            let refit = playerOverlay > 0 && fitsAbove
+            let available = refit ? above : roomy
             let metrics = MadinahPageMetrics.fit(available: available)
             let hug = spineAlignment
             ScrollView(.vertical) {
@@ -57,9 +67,8 @@ struct MadinahPageView: View {
                     .padding(.bottom, bottomPad + playerOverlay)
             }
             .scrollIndicators(.hidden)
-            // الصفحة الداخلة كاملةً لا تُمرَّر كالمطبوع؛ ويُطلق التمرير إن طالت (الهاتف
-            // المائل) أو علاها المشغّل فحجب آخر سطرٍ منها.
-            .scrollDisabled(!metrics.scrolls && playerOverlay == 0)
+            // الصفحة الداخلة كاملةً لا تُمرَّر كالمطبوع؛ ويُطلق التمرير إن طالت (الهاتف المائل).
+            .scrollDisabled(!metrics.scrolls && (refit || playerOverlay == 0))
         }
     }
 
