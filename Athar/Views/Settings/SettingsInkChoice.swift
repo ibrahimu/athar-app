@@ -1,28 +1,23 @@
 import SwiftUI
 
-/// الاختيار المحدَّد بلغة الحبر، كرقائق هدف المسبحة: ورقٌ مسطّح بحدٍّ شعريّ،
-/// والمختارُ حدُّه بالحبر وأثقل قليلًا — لا تعبئة ملوّنة ولا ظلّ.
-/// يُلبَس للنصّ أو للمحتوى، ويُلوَّن ما فيه بـ`settingsInkChoiceText`.
+/// الاختيار المحدَّد بلغة «الحبر الملوّن»، كـ`InkChip`: غير المختار ورقٌ مسطّح بحدٍّ شعريّ،
+/// والمختارُ حدُّه بلون العلامة (لون الطابع) على صبغةٍ خفيفة منه — بلا ظلّ ولا تدرّج.
+/// يُلبَس للنصّ أو للمحتوى، ويُلوَّن ما فيه بـ`Theme.choiceInk`.
 extension View {
     func settingsInkChoice(_ on: Bool, radius: CGFloat = Theme.Radius.sm) -> some View {
-        background(
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1 : 0.5)
-        )
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(shape.fill(on ? Theme.chipFill(Theme.mark) : Theme.surface))
+            .overlay(shape.strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.25 : 0.75))
     }
 
     /// النسخة الكبسوليّة للرقائق المستديرة الطرفين.
     func settingsInkCapsule(_ on: Bool) -> some View {
-        background(Capsule().fill(Theme.surface))
-            .overlay(Capsule().strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1 : 0.5))
+        background(Capsule().fill(on ? Theme.chipFill(Theme.mark) : Theme.surface))
+            .overlay(Capsule().strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.25 : 0.75))
     }
 }
 
 extension Theme {
-    /// لون نصّ الاختيار: الحبر للمختار، والحبر الخفيف لغيره.
-    static func choiceInk(_ on: Bool) -> Color { on ? Theme.ink : Theme.inkSoft }
+    /// لون نصّ الاختيار: لون العلامة للمختار، والحبر الليّن لغيره.
+    static func choiceInk(_ on: Bool) -> Color { on ? Theme.mark : Theme.inkSoft }
 }

@@ -227,12 +227,12 @@ struct FridayShareSheet: View {
     private var sunanRow: some View {
         HStack(spacing: 12) {
             ZStack {
-                // حلقةُ حبرٍ رفيعة على خطٍّ شعريّ — كحلقة المسبحة.
-                ProgressRing(progress: progress.fraction, color: Theme.ink, lineWidth: 2)
+                // حلقةٌ رفيعة بلون العلامة على خطٍّ شعريّ — كحلقة المسبحة.
+                ProgressRing(progress: progress.fraction, color: Theme.mark, lineWidth: 2)
                     .frame(width: 40, height: 40)
                 Image(systemName: progress.isComplete ? "checkmark" : "list.bullet")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(progress.isComplete ? Theme.ink : Theme.inkSoft)
+                    .foregroundStyle(progress.isComplete ? Theme.mark : Theme.inkSoft)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -344,8 +344,8 @@ struct FridayShareSheet: View {
         } label: {
             face(card, scale: 0.088)
                 .clipShape(shape)
-                // المختارة حدُّها بالحبر، بلا ظلّ.
-                .overlay(shape.strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5))
+                // المختارة حدُّها بلون العلامة، بلا ظلّ.
+                .overlay(shape.strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.5 : 0.75))
                 .contentShape(shape)
         }
         .buttonStyle(.plain)

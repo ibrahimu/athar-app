@@ -64,7 +64,7 @@ struct AthanSoundPicker: View {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 18))
-                            .foregroundStyle(selected ? Theme.ink : Theme.inkFaint)   // بالحبر لا بلون التمييز؛ وhairline يكاد يختفي (تباين 1٫3:1)
+                            .foregroundStyle(selected ? Theme.mark : Theme.inkFaint)   // المختار بلون العلامة؛ وغيره بالحبر الخافت لا hairline (تباين 1٫3:1)
                             .padding(.top, 1)
 
                         VStack(alignment: .leading, spacing: 3) {
@@ -88,10 +88,10 @@ struct AthanSoundPicker: View {
                 // نغمة النظام لا ملفّ لها فلا زرّ استماع.
                 if sound != .system {
                     Button { preview.toggle(sound) } label: {
-                        // زرّ الاستماع رمزٌ مخطوط بالحبر لا قرصٌ ملوّن.
+                        // زرّ الاستماع رمزٌ مخطوط لا قرصٌ مصمت — بلون العلامة وهو يعمل.
                         Image(systemName: isPlaying ? "stop.circle" : "play.circle")
                             .font(.system(size: 26, weight: .light))
-                            .foregroundStyle(isPlaying ? Theme.ink : Theme.inkSoft)
+                            .foregroundStyle(isPlaying ? Theme.mark : Theme.inkSoft)
                             .frame(width: 40, height: 40)
                             .contentShape(Rectangle())
                     }

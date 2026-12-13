@@ -126,8 +126,8 @@ struct ReadingSettingsView: View {
         // تُبنى الرقائق مرة هنا لا داخل مغلِّف HStack، فلا تُمرَّر مغلقة غير هاربة إلى مغلقة أخرى.
         let items = chips()
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 13) {
-                IconChip(icon: icon, tint: tint, size: .sm)
+            HStack(spacing: 12) {
+                IconChip(icon: icon, tint: tint, size: .md)
                 Text(title)
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)

@@ -332,15 +332,18 @@ struct SunnahWidgetView: View {
         .widgetURL(URL(string: "athar://open/sunan"))
     }
 
+    /// حبّة الراتبة: المؤكّدة صبغةٌ خفيفة من لون التمييز ورقمها به — كرقاقة الأيقونة في
+    /// التطبيق — وغير المؤكّدة حدٌّ شعريّ بالحبر.
     private func pill(_ s: SunnahPrayer, label: String, ink: Color) -> some View {
         let strong = s.emphasis == .muakkadah
+        let tint = entry.moment.tint
         return VStack(spacing: 1) {
             Text(s.rakaat).font(.system(size: 14, weight: .bold, design: .rounded))
             Text(label).font(.system(size: 9, weight: .medium))
         }
-        .foregroundStyle(ink)
+        .foregroundStyle(strong ? tint : ink)
         .padding(.horizontal, 9).padding(.vertical, 4)
-        .background(Capsule().fill(ink.opacity(strong ? 0.18 : 0.07)))
+        .background(Capsule().fill(strong ? tint.opacity(0.2) : ink.opacity(0.07)))
         .overlay(Capsule().strokeBorder(ink.opacity(strong ? 0 : 0.35), lineWidth: 0.8))
     }
 

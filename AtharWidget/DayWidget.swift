@@ -102,8 +102,8 @@ struct DayWidgetView: View {
                 .foregroundStyle(m.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            // خطّ اليوم رفيعًا بين التاريخين: ما مضى منه مُحبَّر، يبدأ من اليمين.
-            InkStroke(progress: entry.progress, weight: 1, ink: m.ink.opacity(0.7), paper: m.hairline)
+            // خطّ اليوم رفيعًا بين التاريخين: ما مضى منه بلون التمييز، يبدأ من اليمين.
+            InkStroke(progress: entry.progress, weight: 1, ink: m.tint, paper: m.hairline)
                 .padding(.vertical, 7)
 
             // الميلاديّ في الطرف المقابل (اليسار).

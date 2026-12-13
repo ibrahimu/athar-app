@@ -358,9 +358,9 @@ struct SettingsCard<Content: View>: View {
 
 /// فاصل شعري مُزاح ليحاذي بداية النص لا حافة البطاقة.
 struct SettingsDivider: View {
-    /// بداية الخط من الحافة البادئة — ٦١ لصفوف SettingsRow (هامش ١٦ + رقاقة ٣٢ + فُرجة ١٣)؛
-    /// والقوائم ذات المؤشّر الدائري الصغير (٤٦) تمرّر مقاسها حتى يبدأ الخط حيث يبدأ نصّها.
-    var inset: CGFloat = 61
+    /// بداية الخط من الحافة البادئة — حيث يبدأ نصّ SettingsRow وInkRow (هامش ١٦ + رقاقة ٣٨ + فُرجة ١٢)؛
+    /// والقوائم ذات المؤشّر الدائري الصغير تمرّر مقاسها حتى يبدأ الخط حيث يبدأ نصّها.
+    var inset: CGFloat = InkRow<EmptyView>.textInset
     var body: some View {
         Rectangle()
             .fill(Theme.hairline)
@@ -436,10 +436,11 @@ struct SettingsRow<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 13) {
-            IconChip(icon: icon, tint: tint, size: .sm)
+        // الرقاقة والفُرجة والهوامش نفسها التي في `InkRow`: عائلةٌ واحدة للصفوف.
+        HStack(spacing: 12) {
+            IconChip(icon: icon, tint: tint, size: .md)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
@@ -455,7 +456,8 @@ struct SettingsRow<Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 12)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 }

@@ -156,7 +156,7 @@ struct NotificationHealthView: View {
                 // لأذانٍ يصل متأخّرًا. لا يُعرض إلا حين يكون قائمًا فلا يزحم من لا يعنيه.
                 if health?.summary == .enabled {
                     SettingsDivider()
-                    SettingsRow(icon: "tray.full.fill", tint: Theme.gold,
+                    SettingsRow(icon: "tray.full.fill", tint: Theme.accent(for: "gold"),
                                 title: loc("الملخّص المجدول"),
                                 subtitle: loc("يؤخّر الإشعارات إلى موعد الملخّص، والحسّاسة للوقت تتخطّاه")) {
                         badge(loc("مفعّل"), .partial)
@@ -230,7 +230,7 @@ struct NotificationHealthView: View {
                 // (الأيام البيض، ثم الجمعة والصيام) — فيبقى صاحبه ينتظر تذكيرًا لن يأتي.
                 if dropped > 0 {
                     SettingsDivider()
-                    SettingsRow(icon: "tray.full.fill", tint: Theme.gold,
+                    SettingsRow(icon: "tray.full.fill", tint: Theme.accent(for: "gold"),
                                 title: loc("تنبيهات لم يتّسع لها الحد"),
                                 // السقف يُقرأ من `Reminders` لا يُكتب رقمًا: كان مكتوبًا
                                 // بالأرقام الهندية وحدها في الشاشة كلّها، ولو تغيّر السقف

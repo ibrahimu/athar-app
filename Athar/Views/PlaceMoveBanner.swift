@@ -23,7 +23,7 @@ struct PlaceMoveBanner: View {
         return AtharCard(padding: 14, elevation: .e2, tint: tint) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 10) {
-                    IconChip(icon: "location.fill.viewfinder", tint: tint, size: .sm)
+                    IconChip(icon: "location.fill.viewfinder", tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(loc("يبدو أنك غيّرت موقعك"))
                             .font(Theme.display(15, weight: .semibold))
