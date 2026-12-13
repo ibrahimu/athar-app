@@ -171,7 +171,7 @@ final class GivingTests: XCTestCase {
         XCTAssertTrue(AppTab.sections.contains(.giving))
         XCTAssertFalse(AppTab.giving.title.isEmpty)
         let order = HomeCard.defaultOrder
-        XCTAssertLessThan(order.firstIndex(of: .sadaqah)!, order.firstIndex(of: .dailyDhikr)!,
-                          "بطاقة العطاء في أعلى «اليوم» لا في ذيلها")
+        XCTAssertLessThan(order.firstIndex(of: .sadaqah)!, order.firstIndex(of: .stats)!,
+                          "بطاقة العطاء قبل الإحصاءات لا في ذيل «اليوم»")
     }
 }

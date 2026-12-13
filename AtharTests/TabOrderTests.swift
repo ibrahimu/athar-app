@@ -51,7 +51,7 @@ final class TabOrderTests: XCTestCase {
         let order = HomeCard.defaultOrder
         XCTAssertEqual(Set(order), Set(HomeCard.allCases))
         XCTAssertEqual(order.count, HomeCard.allCases.count)
-        XCTAssertEqual(order[1], .radio)
+        XCTAssertEqual(Array(order.prefix(5)), [.prayer, .checkin, .day, .continueReading, .dailyDhikr])
         XCTAssertLessThan(order.firstIndex(of: .suggestion)!, order.firstIndex(of: .stats)!)
         XCTAssertLessThan(order.firstIndex(of: .quickGrid)!, order.firstIndex(of: .stats)!)
     }
@@ -64,7 +64,8 @@ final class TabOrderTests: XCTestCase {
         XCTAssertEqual(Array(merged.filter(stored.contains)), stored)
         XCTAssertFalse(merged.contains(.occasion))
         XCTAssertEqual(Set(merged), Set(HomeCard.allCases).subtracting([.occasion]))
-        XCTAssertEqual(merged[merged.firstIndex(of: .prayer)! + 1], .radio)
+        XCTAssertEqual(merged[merged.firstIndex(of: .prayer)! + 1], .checkin)
+        XCTAssertEqual(merged[merged.firstIndex(of: .prayer)! + 2], .day)
         XCTAssertLessThan(merged.firstIndex(of: .quickGrid)!, merged.firstIndex(of: .sections)!)
     }
 

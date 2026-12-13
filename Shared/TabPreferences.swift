@@ -197,7 +197,10 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
 
 /// ما يظهر في شاشة «اليوم» وبأي ترتيب — «اليوم على كيفي».
 enum HomeCard: String, CaseIterable, Identifiable, Codable {
-    case prayer, radio, continueReading, stats, suggestion, dailyDhikr, dailyHadith, occasion, friday, ramadan,
+    // `dailyDhikr` صار بطاقة «يومك» (آية اليوم وحديثه ودعاؤه) وبقي اسمه الخام كما هو،
+    // فمن رتّب «ذكر اليوم» أو أخفاه وجد «يومك» في موضعه وعلى حاله. و«حديث اليوم»
+    // دخل فيها فسقطت حالتُه، ويُهمَل اسمه حيث بقي في مخزونٍ قديم.
+    case prayer, checkin, day, radio, continueReading, stats, suggestion, dailyDhikr, occasion, friday, ramadan,
          quickGrid, sections, sadaqah
 
     var id: String { rawValue }
@@ -205,13 +208,14 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
     var title: String {
         switch self {
         case .prayer:      return loc("الصلاة القادمة")
+        case .checkin:     return loc("هل صليت؟ والقبلة")
+        case .day:         return loc("اليوم والتاريخ")
         case .radio:       return loc("إذاعة القرآن")
         case .continueReading: return loc("تابع القراءة")
         case .stats:       return loc("إحصاءاتك")
         // في المحرّر وحده يُقرأ العنوان بلا البطاقة، فيُذكر فيه أنها أذكار.
         case .suggestion:  return loc("أذكار الوقت (وقتها الآن)")
-        case .dailyDhikr:  return loc("ذكر اليوم")
-        case .dailyHadith: return loc("حديث اليوم")
+        case .dailyDhikr:  return loc("يومك: آية وحديث ودعاء")
         case .occasion:    return loc("المناسبة القادمة")
         case .friday:      return loc("الجمعة (تظهر يوم الجمعة)")
         case .ramadan:     return loc("رمضان (يظهر في الشهر)")
@@ -224,12 +228,13 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
     var icon: String {
         switch self {
         case .prayer:      return "moon.stars.fill"
+        case .checkin:     return "checkmark.circle.fill"
+        case .day:         return "calendar"
         case .radio:       return "radio.fill"
         case .continueReading: return "book.pages.fill"
         case .stats:       return "chart.bar.fill"
         case .suggestion:  return "clock.badge.checkmark.fill"
         case .dailyDhikr:  return "text.quote"
-        case .dailyHadith: return "quote.opening"
         case .occasion:    return "calendar.badge.clock"
         case .friday:      return "sun.max.fill"
         case .ramadan:     return "moon.stars.fill"
@@ -252,14 +257,13 @@ enum HomeCard: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    // «الإذاعة» بعد الصلاة مباشرة: زرّ تشغيل في متناول اليد من أول الشاشة، وهي ما
-    // يُفتح له التطبيقُ كثيرًا فلا تُزاح عن موضعها لأجل غيرها.
-    // و«تابع القراءة» بعد بطاقتَي الموسم: من فتح التطبيق وله موضعٌ وقف عنده أمسِ
-    // فحاجته إليه قبل أرقامه، ولا تظهر البطاقة أصلًا لمن لم يقرأ بعد.
-    // ثم أذكارُ الوقت وأبوابها: هي ما يُفتح له التطبيق أكثرَ شيء، فتسبق الإحصاءات
-    // والمناسبة — الأرقامُ تُطالَع، والذكرُ يُعمَل.
-    static let defaultOrder: [HomeCard] = [.prayer, .radio, .ramadan, .friday, .continueReading, .suggestion, .quickGrid,
-                                           .sadaqah, .dailyDhikr, .dailyHadith, .stats, .occasion, .sections]
+    // أوّلُها ما يُسأل عنه المرءُ في يومه: صلاته القادمة، ثم «هل صلّيتَ ما دخل وقتُه؟»
+    // بجوارها، ثم اليومُ وتاريخاه، ثم موضعُ قراءته (ولا تظهر لمن لم يقرأ بعد)، ثم «يومك».
+    // ثم الإذاعةُ وبطاقتا الموسم، ثم أذكارُ الوقت وأبوابها قبل الإحصاءات والمناسبة —
+    // الأرقامُ تُطالَع، والذكرُ يُعمَل.
+    static let defaultOrder: [HomeCard] = [.prayer, .checkin, .day, .continueReading, .dailyDhikr,
+                                           .radio, .ramadan, .friday, .suggestion, .quickGrid,
+                                           .sadaqah, .stats, .occasion, .sections]
 
     /// ترتيبُ صاحبه كما خزّنه، وكلُّ بطاقةٍ لم يعرفها مخزونُه (أُضيفت بعده) ولم يُخفها
     /// صراحةً تُدرج بعد أقرب سابقاتها في الترتيب الافتراضي — لا في الذيل بعد «أقسام
