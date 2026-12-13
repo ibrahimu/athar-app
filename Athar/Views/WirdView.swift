@@ -19,6 +19,8 @@ struct WirdView: View {
     private var dawn: Color { Theme.accent(for: AppTab.wird.accentKey) }
     /// لون العلامة المقروء على الورق من لون القسم.
     private var ink: Color { Theme.iconTint(dawn) }
+    /// لون النصّ الصغير بلون الورد: يُعمَّق حتى ٤٫٥:١ (الفجر الخام يقصر عنه في الفاتح).
+    private var inkText: Color { Theme.markText(dawn) }
 
     private var reminderBinding: Binding<Date> {
         Binding(
@@ -91,7 +93,7 @@ struct WirdView: View {
                 if done {
                     Text(loc("تمّ وردك اليوم"))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(ink)
+                        .foregroundStyle(inkText)
                         .padding(.top, 2)
                 }
             }
@@ -153,7 +155,7 @@ struct WirdView: View {
                             } label: {
                                 Text(n.counterText)
                                     .font(.system(size: 14, weight: on ? .bold : .medium, design: .rounded))
-                                    .foregroundStyle(on ? ink : Theme.inkSoft)
+                                    .foregroundStyle(on ? inkText : Theme.inkSoft)
                                     .frame(width: 36, height: 32)
                                     // المختار حدُّه ونصّه بلون الورد على صبغةٍ خفيفة منه، وغيره بحدٍّ شعري.
                                     .background(
@@ -248,7 +250,8 @@ private struct WirdTicks: View {
                     .fill(i < done ? ink : faint.opacity(0.45))
                     .frame(width: w, height: h)
                     .offset(y: -(r - h / 2))
-                    .rotationEffect(.degrees(Double(i) / Double(n) * 360))
+                    // العلامة i حيث ينتهي القوس عند i+1 — فتُضاء حين يبلغها القوس لا بعده بخطوة.
+                    .rotationEffect(.degrees(Double(i + 1) / Double(n) * 360))
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
             }
         }

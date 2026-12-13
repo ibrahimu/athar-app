@@ -11,6 +11,10 @@ struct AyahPlayerBar: View {
         return loc("%1$@ · الآية %2$@", s.name, r.ayah.counterText)
     }
 
+    /// لون التمييز على ورق الصفحة: لون الطابع الخام يقصر عن ٤٫٥:١ على الورق الفاتح في
+    /// العسليّ والنعناعيّ والزيتونيّ فيُعمَّق من لونه نفسه؛ والسيبيا والليليّ يبلغانه أصلًا.
+    private var accent: Color { Theme.markOn(palette.accent, paper: palette.paper) }
+
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
@@ -39,10 +43,10 @@ struct AyahPlayerBar: View {
                 }
                 // التكرار المفعّل حدُّه ونصّه بلون تمييز الصفحة (لون الطابع أو بُنّي السيبيا)،
                 // وغيره بحدٍّ شعري — بلا تعبئة مصمتة.
-                .foregroundStyle(audio.repeatCount > 1 ? palette.accent : palette.secondary)
+                .foregroundStyle(audio.repeatCount > 1 ? accent : palette.secondary)
                 .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(Capsule().fill(audio.repeatCount > 1 ? palette.accent.opacity(0.12) : Color.clear))
-                .overlay(Capsule().strokeBorder(audio.repeatCount > 1 ? palette.accent : palette.hairline,
+                .background(Capsule().fill(audio.repeatCount > 1 ? accent.opacity(0.12) : Color.clear))
+                .overlay(Capsule().strokeBorder(audio.repeatCount > 1 ? accent : palette.hairline,
                                                 lineWidth: audio.repeatCount > 1 ? 1.1 : 0.75))
             }
             .buttonStyle(.plain)
@@ -53,7 +57,7 @@ struct AyahPlayerBar: View {
                 control("backward.end.fill", label: loc("الآية السابقة")) { audio.previous() }
                     .disabled(!audio.canGoPrevious)
                     .opacity(audio.canGoPrevious ? 1 : 0.35)
-                control(audio.isPlaying ? "pause.fill" : "play.fill", size: 18, tint: palette.accent,
+                control(audio.isPlaying ? "pause.fill" : "play.fill", size: 18, tint: accent,
                         label: audio.isPlaying ? loc("إيقاف مؤقت") : loc("تشغيل")) { audio.toggle() }
                 control("forward.end.fill", label: loc("الآية التالية")) { audio.next() }
                     .disabled(!audio.canGoNext)

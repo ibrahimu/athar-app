@@ -112,3 +112,62 @@ extension View {
             .listRowInsets(EdgeInsets(top: 0, leading: Theme.gutter, bottom: 0, trailing: Theme.gutter))
     }
 }
+
+// MARK: - لون النصّ الصغير من لون القسم
+
+extension Theme {
+    /// لون نصٍّ صغير (دون ١٨ نقطة) من لونٍ مُمرَّر: يمرّ بـ`iconTint` (موحّد/متعدّد)
+    /// ثم يُعمَّق من لونه نفسه حتى يبلغ ٤٫٥:١ على سطح البطاقة كما يُعمَّق `mark`.
+    /// لون القسم الخام (الفجر، الذهبيّ، الظهر) يقصر عن ذلك في الفاتح فيُقرأ باهتًا؛
+    /// والخطوط والرقائق والنقاط تبقى بلون القسم كما هو.
+    static func markText(_ c: Color) -> Color {
+        let base = iconTint(c)
+        guard let l = rgbHex(base, dark: false), let d = rgbHex(base, dark: true) else { return base }
+        return .adaptive(light: Color(hex: markHex(l, on: current.surface.light)),
+                         dark: Color(hex: markHex(d, on: current.surface.dark)))
+    }
+
+    /// لونٌ مُمرَّر مُعمَّقًا حتى ٤٫٥:١ على ورقٍ ثابت لا يتبع الوضع الداكن (صفحة المصحف:
+    /// الورقيّ والسيبيا والليليّ) — فلون الطابع الخام لا يبهت على الصفحة الفاتحة.
+    static func markOn(_ c: Color, paper: Color) -> Color {
+        guard let h = rgbHex(c, dark: false), let p = rgbHex(paper, dark: false) else { return c }
+        return Color(hex: markHex(h, on: p))
+    }
+
+    /// قيمة اللون السداسية في الفاتح أو الداكن.
+    private static func rgbHex(_ c: Color, dark: Bool) -> UInt32? {
+        #if canImport(UIKit)
+        let u = UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard u.getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        func ch(_ v: CGFloat) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
+        return ch(r) << 16 | ch(g) << 8 | ch(b)
+        #else
+        return nil
+        #endif
+    }
+}
+
+// MARK: - الحالة الفارغة
+
+/// حالةٌ فارغة من عائلة القسم: `ContentUnavailableView` نفسها (بتنسيقها وقراءتها في
+/// VoiceOver) لكنّ رمزها رقاقة `QuranHeroChip` بلون القسم لا أيقونة نظامٍ رمادية.
+struct QuranEmptyState: View {
+    let icon: String
+    var tint: Color = Theme.mark
+    let title: String
+    var description: String? = nil
+
+    var body: some View {
+        ContentUnavailableView {
+            VStack(spacing: 12) {
+                QuranHeroChip(icon: icon, tint: tint, size: 64)
+                Text(title)
+                    .font(Theme.display(18, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+            }
+        } description: {
+            if let description { Text(description) }
+        }
+    }
+}

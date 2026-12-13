@@ -176,9 +176,7 @@ private struct LiveVideoCard: View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
             VStack(spacing: 10) {
-                Image(systemName: "play.slash")
-                    .font(.system(size: 22, weight: .light))
-                    .foregroundStyle(Theme.inkFaint)
+                QuranHeroChip(icon: "play.slash", tint: tint, size: 52)
                 Text(loc("البث غير متاح الآن"))
                     .font(Theme.display(14, weight: .semibold))
                     .foregroundStyle(Theme.ink)

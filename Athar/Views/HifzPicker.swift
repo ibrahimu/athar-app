@@ -38,8 +38,9 @@ struct HifzPicker: View {
                             // بلا فرعٍ للفراغ كانت البطاقة تُرسم خاليةً بحدٍّ شعري لا غير،
                             // فلا يدري الباحث أبَحثُه لم يطابق شيئًا أم أنّ الورقة تعطّلت.
                             if filtered.isEmpty {
-                                ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass",
-                                                       description: Text(loc("جرّب كلمة أخرى")))
+                                QuranEmptyState(icon: "magnifyingglass", tint: sea,
+                                                title: loc("لا توجد نتائج"),
+                                                description: loc("جرّب كلمة أخرى"))
                                     .padding(.vertical, 30)
                             } else {
                             SettingsCard {

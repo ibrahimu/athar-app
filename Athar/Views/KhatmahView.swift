@@ -12,7 +12,7 @@ struct KhatmahView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: Theme.accent, secondary: tint)
+            AtharBackground(tint: Theme.accent, secondary: Theme.gold)
             ScrollView {
                 Group {
                     if store.khatmahActive { active } else { setup }
@@ -57,6 +57,8 @@ struct KhatmahView: View {
     private var tint: Color { Theme.accent(for: AppTab.khatmah.accentKey) }
     /// لون العلامة المقروء على الورق منه.
     private var ink: Color { Theme.iconTint(tint) }
+    /// لون النصّ الصغير بلون الختمة: الذهبيّ الخام يقصر عن ٤٫٥:١ في الفاتح فيُعمَّق.
+    private var inkText: Color { Theme.markText(tint) }
 
     // MARK: الإعداد
 
@@ -96,7 +98,7 @@ struct KhatmahView: View {
                                 // تمييز العدد: ٧ و١٠ «أيام»، و١٥ و٣٠ و٦٠ «يومًا» — كما في planSummary تحتها.
                                 Text(loc((3...10).contains(d) ? "أيام" : "يومًا")).font(Theme.display(11))
                             }
-                            .foregroundStyle(on ? ink : Theme.inkSoft)
+                            .foregroundStyle(on ? inkText : Theme.inkSoft)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(dayChipBackground(on))
@@ -441,7 +443,8 @@ struct KhatmahView: View {
                         .padding(.horizontal, 14).padding(.vertical, 10)
                         // الفاصل بين الصفوف الظاهرة فعلًا لا بعدد الأسماء — وكان يُرسم
                         // تحت آخر صفٍّ معلّقًا لا شيء بعده.
-                        if i != shown.last?.offset { SettingsDivider() }
+                        // يبدأ الفاصل حيث يبدأ الاسم: ١٤ حاشية + ٩ نقطة + ١٠ مسافة.
+                        if i != shown.last?.offset { SettingsDivider(inset: 33) }
                     }
                 }
             }
@@ -723,7 +726,8 @@ private struct KhatmahRing: View {
                         .fill(reached ? ink : tick.opacity(0.6))
                         .frame(width: reached ? 1.5 : 0.75, height: reached ? 6 : 5)
                         .offset(y: -(r - 7))
-                        .rotationEffect(.degrees(Double(i) / 30 * 360))
+                        // العلامة i حيث ينتهي القوس عند الجزء i+1 — فتُضاء حين يبلغها لا بعده.
+                        .rotationEffect(.degrees(Double(i + 1) / 30 * 360))
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 }
 

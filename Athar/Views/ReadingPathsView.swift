@@ -45,8 +45,9 @@ struct ReadingPathsView: View {
                             NavigationLink {
                                 SurahReaderView(surahId: path.position.surah, scrollTo: path.position, readingPathID: path.id)
                             } label: {
+                                // لون المصحف كصفّ «قراءاتي» في فهرس المصحف ورأس هذه الشاشة — لونٌ واحد للقراءات.
                                 InkRow(icon: "book.closed.fill",
-                                       tint: Theme.accent(for: AppTab.khatmah.accentKey),
+                                       tint: Theme.accent(for: AppTab.mushaf.accentKey),
                                        title: path.title,
                                        subtitle: loc("سورة %1$@ · صفحة %2$@",
                                                      Quran.surah(path.position.surah)?.name ?? "",
