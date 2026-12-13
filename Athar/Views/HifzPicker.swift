@@ -13,7 +13,7 @@ struct HifzPicker: View {
     @State private var to = 6
     @State private var query = ""
 
-    /// لون القسم البحري — يوحّد هوية الحفظ بين الجلسة وهذه الورقة.
+    /// لون القسم للخلفية الزخرفية وحدها؛ الاختيار والأرقام بالحبر كجلسة الحفظ.
     private var sea: Color { Theme.accent(for: "hifz") }
 
     private var surah: Surah? { surahId.flatMap { Quran.surah($0) } }
@@ -33,7 +33,7 @@ struct HifzPicker: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 16) {
-                            SettingsGroupTitle(text: loc("السورة"), tint: sea)
+                            SettingsGroupTitle(text: loc("السورة"))
                             // بلا فرعٍ للفراغ كانت البطاقة تُرسم خاليةً بحدٍّ شعري لا غير،
                             // فلا يدري الباحث أبَحثُه لم يطابق شيئًا أم أنّ الورقة تعطّلت.
                             if filtered.isEmpty {
@@ -53,7 +53,7 @@ struct HifzPicker: View {
                                                 .font(.system(size: 17))
                                                 // الحلقة غير المختارة بلون الفاصل كانت تكاد تختفي على البطاقة؛ رمادي
                                                 // أوضح يجعل الصفوف تُقرأ مجموعةً واحدة يُختار منها.
-                                                .foregroundStyle(surahId == s.id ? sea : Theme.inkFaint.opacity(0.55))
+                                                .foregroundStyle(surahId == s.id ? Theme.ink : Theme.inkFaint.opacity(0.55))
                                             // الرقم في عمود ثابت بأرقام متساوية العرض، فلا يقفز اسم السورة سبع
                                             // نقاط حين يكسب الرقم خانة (٩ ← ١٠). trailing في العربية جهة النقطة.
                                             HStack(spacing: 4) {
@@ -81,7 +81,7 @@ struct HifzPicker: View {
                             }
 
                             if let s = surah {
-                                SettingsGroupTitle(text: loc("النطاق"), tint: sea)
+                                SettingsGroupTitle(text: loc("النطاق"))
                                 SettingsCard {
                                     stepperRow(loc("من الآية"), value: $from, range: 1...s.ayahCount)
                                     SettingsDivider()
@@ -148,13 +148,13 @@ struct HifzPicker: View {
             Stepper(value: value, in: range) {
                 Text(value.wrappedValue.counterText)
                     .font(Theme.display(16, weight: .semibold))
-                    .foregroundStyle(sea)
+                    .foregroundStyle(Theme.ink)
                     .monospacedDigit()
             }
             .labelsHidden()
             Text(value.wrappedValue.counterText)
                 .font(Theme.display(16, weight: .semibold))
-                .foregroundStyle(sea)
+                .foregroundStyle(Theme.ink)
                 .monospacedDigit()
                 .frame(minWidth: 34)
         }

@@ -14,7 +14,7 @@ struct WirdView: View {
     }
     private var done: Bool { store.wirdDoneToday >= store.wirdTarget }
 
-    /// هوية الشاشة: فجريّ كهرماني.
+    /// لون الخلفية الزخرفية وحدها (تبقى كما هي)؛ الواجهة فوقها بالحبر.
     private var dawn: Color { Theme.accent(for: "dawn") }
 
     private var reminderBinding: Binding<Date> {
@@ -65,22 +65,18 @@ struct WirdView: View {
     }
 
     private var ring: some View {
-        // القوس فجريّ كهرماني أثناء الورد، ويتحوّل إلى لون الإنجاز عند الإتمام
-        // مع توهّج يشتدّ قرب الاكتمال، وعلامات خافتة بعدد آيات اليوم كوجه الساعة.
-        let ringColor = done ? Theme.accent : dawn
-        return ZStack {
+        // حلقةُ حبرٍ رفيعة كحلقة الختمة: مسارٌ شعري وقوسٌ بالحبر لما قُرئ.
+        ZStack {
             // تمام الورد: يتشرّب حبرُه في الورق ويبقى خطُّ جفافه حول الحلقة.
             if done {
-                InkSoak(tint: dawn, mark: 0, ring: 244)
+                InkSoak(tint: Theme.ink, mark: 0, ring: 244)
                     .frame(width: 250, height: 250)
             }
-            ProgressRing(progress: progress, color: ringColor, lineWidth: 13,
-                         gradient: true, ticks: store.wirdTarget, glow: true)
+            ProgressRing(progress: progress, color: Theme.ink, lineWidth: 2.5)
             VStack(spacing: 4) {
                 Text(store.wirdDoneToday.counterText)
                     .font(.system(size: 46, weight: .bold, design: .rounded))
-                    .foregroundStyle(LinearGradient(colors: [ringColor, ringColor.opacity(0.7)],
-                                                    startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
                 // «من ٥ آيات» لا «من ٥ آية»: تمييز العدد في Int.ayahCountText.
                 Text(verbatim: "من \(store.wirdTarget.ayahCountText)")
@@ -88,7 +84,7 @@ struct WirdView: View {
                 if done {
                     Text(loc("تمّ وردك اليوم"))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(dawn)
+                        .foregroundStyle(Theme.inkSoft)
                         .padding(.top, 2)
                 }
             }
@@ -106,7 +102,7 @@ struct WirdView: View {
             } label: {
                 Label(loc("قرأت آية"), systemImage: "plus")
                     .font(Theme.display(15, weight: .semibold))
-                    .gradientButton(Theme.gradient(for: "dawn"), glow: dawn)
+                    .gradientButton()
             }
             .pressable()
 
@@ -138,9 +134,9 @@ struct WirdView: View {
 
     private var settings: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("الإعداد"), tint: dawn)
+            SettingsGroupTitle(text: loc("الإعداد"))
             SettingsCard {
-                SettingsRow(icon: "target", tint: dawn, title: loc("ورد اليوم")) {
+                SettingsRow(icon: "target", title: loc("ورد اليوم")) {
                     HStack(spacing: 2) {
                         ForEach([5, 10, 20, 50], id: \.self) { n in
                             let on = store.wirdTarget == n
@@ -150,15 +146,14 @@ struct WirdView: View {
                             } label: {
                                 Text(n.counterText)
                                     .font(.system(size: 14, weight: on ? .bold : .medium, design: .rounded))
-                                    .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+                                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                                     .frame(width: 36, height: 32)
-                                    .background(
+                                    // المختار حدُّه بالحبر وغيره بحدٍّ شعري — كرقائق هدف المسبحة.
+                                    .overlay(
                                         RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                            .fill(on ? AnyShapeStyle(Theme.gradient(for: "dawn"))
-                                                     : AnyShapeStyle(Theme.surfaceAlt))
+                                            .strokeBorder(on ? Theme.ink : Theme.hairline,
+                                                          lineWidth: on ? 1.2 : 0.75)
                                     )
-                                    .shadow(color: on ? dawn.opacity(0.35) : .clear,
-                                            radius: on ? 6 : 0, y: on ? 3 : 0)
                                     // هدف لمس ٤٤ نقطة حول الرقاقة دون تكبيرها بصريًا.
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
@@ -171,7 +166,7 @@ struct WirdView: View {
                 }
 
                 SettingsDivider()
-                SettingsRow(icon: "bell.fill", tint: Theme.accent(for: "gold"), title: loc("تذكير الورد")) {
+                SettingsRow(icon: "bell", title: loc("تذكير الورد")) {
                     Toggle("", isOn: Binding(
                         get: { store.wirdEnabled },
                         set: { on in
@@ -192,7 +187,8 @@ struct WirdView: View {
 
                 if store.wirdEnabled {
                     SettingsDivider()
-                    SettingsRow(icon: "clock.fill", tint: Theme.accent(for: "dusk"), title: loc("وقت التذكير")) {
+                    SettingsRow(icon: "clock", title: loc("وقت التذكير")) {
+
                         DatePicker("", selection: reminderBinding, displayedComponents: .hourAndMinute)
                             .labelsHidden()
                     }

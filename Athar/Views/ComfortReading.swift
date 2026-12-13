@@ -175,6 +175,8 @@ struct ComfortAyahList: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(fill(ref)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(outline(ref), lineWidth: ref == selected ? 1.2 : 0.9))
             .overlay(alignment: .topTrailing) { marks(ref) }
             .contentShape(Rectangle())
             .onTapGesture { onTapAyah(ref) }
@@ -189,22 +191,28 @@ struct ComfortAyahList: View {
     private func marks(_ ref: AyahRef) -> some View {
         HStack(spacing: 6) {
             if noted.contains(ref) {
-                Image(systemName: "leaf.fill").font(.system(size: 12))
-                    .foregroundStyle(palette.accent.opacity(0.75))
+                Image(systemName: "leaf").font(.system(size: 12))
+                    .foregroundStyle(palette.secondary)
             }
             if bookmarks.contains(ref) {
                 Image(systemName: "bookmark.fill").font(.system(size: 13))
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.secondary)
             }
         }
         .padding(6)
         .accessibilityHidden(true)
     }
 
+    /// لونُ التظليل الذي اختاره القارئ وحده — المحدّدة والمتلوّة لا تُصبغ بل يُحدّ حولها.
     private func fill(_ ref: AyahRef) -> Color {
-        if ref == selected { return palette.accent.opacity(0.22) }
-        if ref == playing { return palette.accent.opacity(0.16) }
-        return highlights[ref.id].flatMap(HighlightColor.init(rawValue:))?.color(dark: isDark) ?? .clear
+        highlights[ref.id].flatMap(HighlightColor.init(rawValue:))?.color(dark: isDark) ?? .clear
+    }
+
+    /// حدُّ الآية: بالحبر للمحدّدة، وبحبرٍ ثانٍ للمتلوّة الآن — حالةٌ تُرى بلا تعبئة ملوّنة.
+    private func outline(_ ref: AyahRef) -> Color {
+        if ref == selected { return palette.ink }
+        if ref == playing { return palette.secondary.opacity(0.7) }
+        return .clear
     }
 }
 
@@ -312,7 +320,6 @@ struct ComfortBar: View {
                 .fill(palette.paper)
         )
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(palette.hairline, lineWidth: 1))
-        .atharElevation(.e2)
         .padding(.horizontal, Theme.gutter)
         .padding(.bottom, 8)
     }
@@ -331,9 +338,10 @@ struct ComfortBar: View {
         } label: {
             Image(systemName: scroller.isRunning ? "pause.fill" : "play.fill")
                 .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(Theme.onAccent)
+                .foregroundStyle(palette.paper)
                 .frame(width: 66, height: 66)
-                .background(Circle().fill(palette.accent))
+                // الزرّ الرئيس حبرٌ مصمت على ورق الصفحة — كالزرّ الأساسي في التطبيق.
+                .background(Circle().fill(palette.ink))
                 .frame(maxWidth: .infinity)
         }
         .pressable()
@@ -347,13 +355,14 @@ struct ComfortBar: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 19, weight: .regular))
                     .frame(width: 50, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(palette.accent.opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(palette.hairline, lineWidth: 1))
                 Text(title)
                     .font(Theme.display(12.5, weight: .semibold))
             }
-            .foregroundStyle(palette.accent)
+            .foregroundStyle(palette.ink)
+
             .frame(maxWidth: .infinity, minHeight: 64)
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.35)

@@ -27,19 +27,19 @@ struct ReadingModePicker: View {
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
             HStack(spacing: 10) {
+                // رمزٌ أحاديّ بالحبر الخفيف في عمودٍ ثابت (٢٤ نقطة) بلا مربّعٍ ملوّن.
                 Image(systemName: mode.icon)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(on ? Theme.onAccent : Theme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(on ? Theme.onAccent.opacity(0.18) : Theme.accent.opacity(0.12)))
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                    .frame(width: 24, height: 34)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mode.title)
                         .font(Theme.display(14, weight: .semibold))
-                        .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                        .foregroundStyle(Theme.ink)
                     Text(mode.hint)
                         .font(Theme.display(11, weight: .regular))
-                        .foregroundStyle(on ? Theme.onAccent.opacity(0.85) : Theme.inkFaint)
+                        .foregroundStyle(Theme.inkFaint)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -47,9 +47,13 @@ struct ReadingModePicker: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // المختارة حدُّها بالحبر وغيرها بحدٍّ شعري — كرقائق هدف المسبحة، لا تعبئة.
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(on ? Theme.accent : Theme.surfaceAlt))
+                .fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
         }
+
         .pressable()
         .accessibilityLabel(Text(verbatim: "\(mode.title)، \(mode.hint)"))
         .accessibilityAddTraits(on ? .isSelected : [])

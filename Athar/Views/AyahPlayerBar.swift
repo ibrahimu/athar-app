@@ -37,9 +37,11 @@ struct AyahPlayerBar: View {
                     Text(audio.repeatCount == 1 ? loc("مرة") : "×\(audio.repeatCount.counterText)")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                 }
-                .foregroundStyle(audio.repeatCount > 1 ? palette.paper : palette.accent)
+                // التكرار المفعّل حدُّه بالحبر، وغيره بحدٍّ شعري — بلا تعبئة ملوّنة.
+                .foregroundStyle(audio.repeatCount > 1 ? palette.ink : palette.secondary)
                 .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(Capsule().fill(audio.repeatCount > 1 ? palette.accent : palette.accent.opacity(0.12)))
+                .overlay(Capsule().strokeBorder(audio.repeatCount > 1 ? palette.ink : palette.hairline,
+                                                lineWidth: audio.repeatCount > 1 ? 1.1 : 0.75))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(loc("تكرار الآية %1$@ مرات", audio.repeatCount.counterText))
@@ -59,13 +61,13 @@ struct AyahPlayerBar: View {
             control("xmark", size: 12, label: loc("إنهاء التلاوة")) { audio.stop() }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+        // ورق الصفحة نفسها بحدٍّ شعري — بلا ظلٍّ يرفعه عنها.
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                 .fill(palette.paper)
-                .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
         )
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
-            .strokeBorder(palette.accent.opacity(0.25), lineWidth: 0.7))
+            .strokeBorder(palette.hairline, lineWidth: 0.75))
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }
@@ -74,7 +76,8 @@ struct AyahPlayerBar: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(palette.ink)
+
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
         }

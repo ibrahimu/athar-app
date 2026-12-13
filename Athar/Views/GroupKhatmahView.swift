@@ -10,6 +10,7 @@ struct GroupKhatmahView: View {
     @State private var days = 30
     @State private var confirmLeave = false
 
+    /// لون الخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر.
     private var tint: Color { Theme.gold }
 
     var body: some View {
@@ -55,20 +56,20 @@ struct GroupKhatmahView: View {
 
     /// انتظارُ الجلب أو تعذّرُه — لعضوٍ يحمل رمزًا.
     private var pendingCard: some View {
-        AtharCard(padding: 16, tint: tint) {
+        AtharCard(padding: 16) {
             VStack(spacing: 12) {
-                IconChip(icon: service.fetchFailed ? "exclamationmark.arrow.triangle.2.circlepath" : "person.3.fill",
-                         tint: tint, size: .lg)
+                IconChip(icon: service.fetchFailed ? "exclamationmark.arrow.triangle.2.circlepath" : "person.3",
+                         size: .lg)
                 Text(service.fetchFailed ? loc("تعذّر جلب ختمتك الجماعية") : loc("جارٍ جلب ختمتك الجماعية…"))
                     .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center)
                 if let code = service.joinedCode {
                     Text(loc("رمزك: %1$@", code))
-                        .font(Theme.display(13, weight: .semibold)).foregroundStyle(tint)
+                        .font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.ink)
                 }
                 Button { Task { await service.refresh() } } label: {
                     Text(loc("أعد المحاولة")).font(Theme.display(14, weight: .semibold))
-                        .frame(maxWidth: .infinity).softButton(tint)
+                        .frame(maxWidth: .infinity).softButton()
                 }
                 .pressable().disabled(service.busy)
                 Button { confirmLeave = true } label: {
@@ -82,9 +83,9 @@ struct GroupKhatmahView: View {
     }
 
     private var intro: some View {
-        AtharCard(padding: 16, tint: tint) {
+        AtharCard(padding: 16) {
             HStack(spacing: 12) {
-                IconChip(icon: "person.3.fill", tint: tint, size: .lg)
+                IconChip(icon: "person.3", size: .lg)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(loc("ختمة يتشاركها الأهل أو الأصدقاء: كلٌّ يقرأ في مصحفه ويرى تقدّم الآخرين."))
                         .font(Theme.display(14)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
@@ -100,7 +101,7 @@ struct GroupKhatmahView: View {
 
     private var createCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsGroupTitle(text: loc("أنشئ ختمة"), tint: tint)
+            SettingsGroupTitle(text: loc("أنشئ ختمة"))
             SettingsCard {
                 field(loc("اسم الختمة"), text: $title, placeholder: loc("ختمة العائلة"))
                 SettingsDivider(inset: 16)
@@ -113,14 +114,14 @@ struct GroupKhatmahView: View {
                     // تمييز العدد كما في شاشة الختمة: «٧ أيام» لا «٧ يومًا».
                     Text(loc("%1$@ %2$@", $0.counterText, (3...10).contains($0) ? loc("أيام") : loc("يومًا"))).tag($0)
                 } }
-                        .pickerStyle(.menu).tint(tint)
+                        .pickerStyle(.menu).tint(Theme.ink)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
             }
             Button {
                 Task { await service.create(title: title.isEmpty ? loc("ختمة") : title, name: name.isEmpty ? loc("عضو") : name, goalDays: days) }
             } label: {
-                Text(service.busy ? loc("جارٍ…") : loc("إنشاء ومشاركة الرمز")).font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity).gradientButton(Theme.goldButtonGradient, glow: Theme.gold)
+                Text(service.busy ? loc("جارٍ…") : loc("إنشاء ومشاركة الرمز")).font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity).gradientButton()
             }
             .pressable().disabled(service.busy)
         }
@@ -128,7 +129,7 @@ struct GroupKhatmahView: View {
 
     private var joinCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsGroupTitle(text: loc("أو انضم برمز"), tint: tint)
+            SettingsGroupTitle(text: loc("أو انضم برمز"))
             SettingsCard {
                 field(loc("الرمز"), text: $code, placeholder: loc("ستة أحرف"))
                 SettingsDivider(inset: 16)
@@ -137,26 +138,26 @@ struct GroupKhatmahView: View {
             Button {
                 Task { await service.join(code: code, name: name.isEmpty ? loc("عضو") : name) }
             } label: {
-                Text(loc("انضمام")).font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity).softButton(tint)
+                Text(loc("انضمام")).font(Theme.display(15, weight: .semibold)).frame(maxWidth: .infinity).softButton()
             }
             .pressable().disabled(service.busy || code.count < 4)
         }
     }
 
     private func groupCard(_ g: GroupKhatmah) -> some View {
-        AtharCard(padding: 16, elevation: .e2, tint: tint) {
+        AtharCard(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(g.title).font(Theme.display(18, weight: .bold)).foregroundStyle(Theme.ink)
                 HStack(spacing: 8) {
                     Text(loc("الرمز")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                    Text(g.code).font(.custom("NotoNaskhArabic-Bold", size: 22)).foregroundStyle(tint).tracking(4)
+                    Text(g.code).font(.custom("NotoNaskhArabic-Bold", size: 22)).foregroundStyle(Theme.ink).tracking(4)
                     Spacer()
                     ShareLink(item: loc("انضم إلى ختمة «%1$@» في تطبيق أثر بالرمز: %2$@", g.title, g.code)) {
                         Label(loc("مشاركة"), systemImage: "square.and.arrow.up").font(Theme.display(13, weight: .semibold))
                     }
                 }
                 let total = members.reduce(0) { $0 + $1.pages }
-                ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: tint, lineWidth: 8)
+                ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: Theme.ink, lineWidth: 2)
                     .frame(width: 70, height: 70)
                     .overlay(Text(verbatim: "\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink))
                 // صفحات كلّ عضوٍ تُعدّ من أوّل المصحف، فجمعُها يحسب الصفحةَ الواحدة
@@ -176,17 +177,17 @@ struct GroupKhatmahView: View {
 
     private var membersCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsGroupTitle(text: loc("الأعضاء"), tint: tint)
+            SettingsGroupTitle(text: loc("الأعضاء"))
             SettingsCard {
                 if members.isEmpty {
                     Text(loc("لا أعضاء بعد — شارك الرمز.")).font(Theme.display(13)).foregroundStyle(Theme.inkFaint).padding(16)
                 }
                 ForEach(Array(members.enumerated()), id: \.element.id) { i, m in
                     HStack(spacing: 12) {
-                        IconChip(icon: m.mine ? "person.fill.checkmark" : "person.fill", tint: m.mine ? tint : Theme.inkFaint, size: .sm)
+                        IconChip(icon: m.mine ? "person.fill.checkmark" : "person", size: .sm)
                         Text(m.name.isEmpty ? loc("عضو") : m.name).font(Theme.display(15, weight: m.mine ? .semibold : .regular)).foregroundStyle(Theme.ink)
                         Spacer()
-                        Text(loc("%1$@ صفحة", m.pages.counterText)).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(tint).monospacedDigit()
+                        Text(loc("%1$@ صفحة", m.pages.counterText)).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Theme.inkSoft).monospacedDigit()
                     }
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     if i < members.count - 1 { SettingsDivider() }

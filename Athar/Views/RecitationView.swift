@@ -156,16 +156,13 @@ struct RecitationView: View {
             // فتُسمّى بما هي: «آخر ما استمعت» — لا وعدَ متابعةٍ لا يقع.
             heroCard(su: su, caption: loc("آخر ما استمعت"), resume: true)
         } else {
-            AtharCard(padding: 20, elevation: .e2, tint: Theme.accent) {
+            AtharCard(padding: 20) {
                 VStack(spacing: 10) {
-                    ZStack {
-                        EightPointStar(innerRatio: 0.62)
-                            .fill(Theme.accent.opacity(0.10))
-                            .frame(width: 74, height: 74)
-                        Image(systemName: "waveform")
-                            .font(.system(size: 26))
-                            .foregroundStyle(Theme.accent)
-                    }
+                    Image(systemName: "waveform")
+                        .font(.system(size: 26, weight: .light))
+                        .foregroundStyle(Theme.inkSoft)
+                        .frame(height: 44)
+                        .accessibilityHidden(true)
                     Text(loc("اختر سورة لتبدأ"))
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
@@ -183,7 +180,7 @@ struct RecitationView: View {
         Button {
             if resume { audio.play(surah: su.id) } else { showPlayer = true }
         } label: {
-            AtharCard(padding: 16, elevation: .e2, tint: Theme.accent) {
+            AtharCard(padding: 16) {
                 VStack(spacing: 14) {
                     // زرّ التشغيل في البداية كما في كل صفٍّ وفي الشريط المصغّر تحته، والقرص في النهاية.
                     HStack(spacing: 14) {
@@ -194,7 +191,7 @@ struct RecitationView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(caption)
                                 .font(Theme.display(11, weight: .medium))
-                                .foregroundStyle(Theme.accent)
+                                .foregroundStyle(Theme.inkFaint)
                             Text(loc("سورة %1$@", su.name))
                                 .font(Theme.display(19, weight: .bold))
                                 .foregroundStyle(Theme.ink)
@@ -227,7 +224,7 @@ struct RecitationView: View {
         Button { showReciters = true } label: {
             AtharCard(padding: 13) {
                 HStack(spacing: 13) {
-                    IconChip(icon: "person.wave.2.fill", tint: Theme.accent, size: .md)
+                    IconChip(icon: "person.wave.2", size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(loc("القارئ"))
                             .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
@@ -251,7 +248,7 @@ struct RecitationView: View {
 
     private var toolsRow: some View {
         HStack(spacing: 10) {
-            toolChip(icon: "arrow.down.circle.fill",
+            toolChip(icon: "arrow.down.circle",
                      title: summary.count > 0 ? summary.count.counterText : loc("لا شيء"),
                      sub: summary.count > 0 ? summary.bytes.fileSizeText : loc("محمَّل"),
                      on: onlyDownloaded) {
@@ -262,7 +259,7 @@ struct RecitationView: View {
                      on: audio.repeatMode != .next) {
                 withAnimation(Motion.snappy) { audio.repeatMode = audio.repeatMode.next_ }
             }
-            toolChip(icon: "moon.zzz.fill",
+            toolChip(icon: "moon.zzz",
                      title: audio.sleep.isOn ? loc("مفعَّل") : loc("مطفأ"),
                      sub: loc("مؤقّت النوم"), on: audio.sleep.isOn) {
                 // الورقة مباشرةً: صفحة المشغّل فارغة حين لا تلاوة، والمؤقّت لا يحتاج سورة.
@@ -276,8 +273,8 @@ struct RecitationView: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                 Text(title)
                     .font(Theme.display(12, weight: .semibold))
                     .foregroundStyle(Theme.ink)
@@ -289,10 +286,11 @@ struct RecitationView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 11)
+            // المفعّلة حدُّها بالحبر وغيرها بحدٍّ شعري — كرقائق هدف المسبحة، لا تعبئة.
             .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .fill(on ? Theme.accent.opacity(0.10) : Theme.surfaceAlt))
+                .fill(Theme.surface))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .strokeBorder(on ? Theme.accent.opacity(0.25) : Theme.hairline.opacity(0.5), lineWidth: 0.6))
+                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
         }
         .pressable()
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -379,8 +377,8 @@ struct RecitationView: View {
                     .disabled(queueStopped)
             }
             .padding(.horizontal, 13).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .fill(Theme.accent.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                .strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
     }
 
@@ -420,8 +418,8 @@ struct RecitationView: View {
                         .foregroundStyle(picked.isEmpty ? Theme.inkFaint : Theme.onAccent)
                         .padding(.horizontal, 20).padding(.vertical, 11)
                         .background(Capsule().fill(picked.isEmpty
-                                                   ? AnyShapeStyle(Theme.surfaceAlt)
-                                                   : (deleting ? AnyShapeStyle(Theme.danger) : AnyShapeStyle(Theme.accentGradient))))
+                                                   ? Theme.surfaceAlt
+                                                   : (deleting ? Theme.danger : Theme.ink)))
                 }
                 .buttonStyle(.plain)
                 .disabled(picked.isEmpty)
@@ -438,7 +436,7 @@ struct RecitationView: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             // السطح المشترك نفسه الذي يطفو فوقه، لا نسخة يدوية بتعبئة مسطّحة وحدّ أثقل.
-            .background(CardSurface(radius: Theme.Radius.md, elevation: .e2))
+            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 8)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -505,7 +503,7 @@ struct RecitationView: View {
             if selecting {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 19))
-                    .foregroundStyle(has != deleting ? Theme.hairline : (on ? (deleting ? Theme.danger : Theme.accent) : Theme.inkFaint))
+                    .foregroundStyle(has != deleting ? Theme.hairline : (on ? (deleting ? Theme.danger : Theme.ink) : Theme.inkFaint))
                     .frame(width: 34, height: 34)
             } else {
                 PlayGlyph(playing: isCurrent && audio.isPlaying,
@@ -526,8 +524,8 @@ struct RecitationView: View {
             Spacer(minLength: 6)
             if !selecting { DownloadGlyph(surah: su.id) }
         }
+        // الحاضرة تُعرف بقرص التشغيل المحبَّر ووزن اسمها — بلا غسالةٍ ملوّنة خلف الصفّ.
         .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(isCurrent && !selecting ? Theme.accent.opacity(0.05) : .clear)
         .opacity(selecting && has != deleting ? 0.5 : 1)
         .contentShape(Rectangle())
         .onTapGesture {
@@ -632,14 +630,14 @@ struct PlayerView: View {
         .onReceive(ticker) { tick = $0 }
     }
 
-    /// القرص وحوله حلقة تقدّم رفيعة — تُري موضع التلاوة بلمحة.
+    /// القرص وحوله حلقة حبرٍ رفيعة — تُري موضع التلاوة بلمحة.
     private func discBlock(_ su: Surah) -> some View {
         ZStack {
             Circle()
-                .stroke(Theme.accent.opacity(0.10), lineWidth: 3)
+                .stroke(Theme.hairline, lineWidth: 1)
             Circle()
                 .trim(from: 0, to: audio.progress)   // بلا حدٍّ أدنى، فلا تظهر شرطة عند البداية
-                .stroke(Theme.accentGradient, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.4), value: audio.progress)
             SurahDisc(number: su.id, size: 128, playing: audio.isPlaying)
@@ -661,12 +659,12 @@ struct PlayerView: View {
                 .foregroundStyle(Theme.inkFaint)
             Button { showReciters = true } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "person.wave.2.fill").font(.system(size: 10, weight: .semibold))
+                    Image(systemName: "person.wave.2").font(.system(size: 10, weight: .regular))
                     Text(audio.reciter.name).font(Theme.display(13, weight: .medium))
                 }
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Capsule().fill(Theme.accent.opacity(0.10)))
+                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
             }
             .buttonStyle(.plain)
             .padding(.top, 2)
@@ -677,7 +675,7 @@ struct PlayerView: View {
 
     /// بطاقة واحدة تجمع شريط الموضع وأزرار النقل — أوضح من أزرارٍ عائمة.
     private var controlCard: some View {
-        AtharCard(padding: 16, elevation: .e2) {
+        AtharCard(padding: 16) {
             VStack(spacing: 16) {
                 ProgressStrip(progress: audio.progress,
                               elapsed: audio.elapsed, duration: audio.duration,
@@ -717,11 +715,12 @@ struct PlayerView: View {
                              _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(enabled ? (tinted ? Theme.accent : Theme.inkSoft) : Theme.hairline)
+                .font(.system(size: size, weight: tinted ? .medium : .semibold))
+                .foregroundStyle(enabled ? (tinted ? Theme.ink : Theme.inkSoft) : Theme.hairline)
                 .frame(width: diameter, height: diameter)
-                .background(Circle().fill(tinted ? Theme.accent.opacity(0.10) : Theme.surfaceAlt))
-                .overlay(Circle().strokeBorder(Theme.hairline.opacity(tinted ? 0 : 0.5), lineWidth: 0.6))
+                // دوائر ورقية بحدٍّ شعري — الترجيع والتقديم بالحبر، والسابق والتالي أخفّ.
+                .background(Circle().fill(Theme.surface))
+                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .pressable()
         .disabled(!enabled)
@@ -742,7 +741,7 @@ struct PlayerView: View {
                            label: audio.rate == 1 ? loc("عادي") : "×\(String(format: "%g", audio.rate))",
                            on: audio.rate != 1) { showSpeed = true }
                 cellDivider
-                optionCell(icon: "moon.zzz.fill",
+                optionCell(icon: "moon.zzz",
                            label: audio.sleep.isOn ? sleepShort : loc("مؤقّت النوم"),
                            on: audio.sleep.isOn) { showSleep = true }
                 cellDivider
@@ -761,7 +760,7 @@ struct PlayerView: View {
         if let s = audio.surah {
             switch audio.state(reciter: audio.reciterId, surah: s) {
             case .done:
-                optionCell(icon: "checkmark.circle.fill", label: loc("محمَّلة"), on: true) {
+                optionCell(icon: "checkmark.circle", label: loc("محمَّلة"), on: true) {
                     confirmDelete = true
                 }
             // «إيقاف التنزيل» في القائمة يترك ما بدأ فعلًا يكمل؛ هاتان الخليّتان كانتا
@@ -789,12 +788,12 @@ struct PlayerView: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                     .frame(height: 18)
                 Text(label)
-                    .font(Theme.display(11, weight: .medium))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkFaint)
+                    .font(Theme.display(11, weight: on ? .semibold : .medium))
+                    .foregroundStyle(on ? Theme.ink : Theme.inkFaint)
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity)
@@ -812,7 +811,7 @@ struct PlayerView: View {
                 if su.id < 114, let nx = Quran.surah(su.id + 1) {
                     Button { audio.play(surah: nx.id) } label: {
                         HStack(spacing: 12) {
-                            IconChip(icon: "text.line.first.and.arrowtriangle.forward", tint: Theme.accent, size: .sm)
+                            IconChip(icon: "text.line.first.and.arrowtriangle.forward", size: .sm)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(loc("التالية"))
                                     .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
@@ -836,7 +835,7 @@ struct PlayerView: View {
                     SurahReaderView(surahId: su.id).environment(\.insidePlayerSheet, true)
                 } label: {
                     HStack(spacing: 12) {
-                        IconChip(icon: "book.pages", tint: Theme.accent, size: .sm)
+                        IconChip(icon: "book.pages", size: .sm)
                         Text(loc("اقرأ السورة وأنت تسمعها"))
                             .font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
                         Spacer()
@@ -861,8 +860,8 @@ struct PlayerView: View {
 
     private var sleepBanner: some View {
         HStack(spacing: 9) {
-            Image(systemName: "moon.zzz.fill")
-                .font(.system(size: 12)).foregroundStyle(Theme.accent)
+            Image(systemName: "moon.zzz")
+                .font(.system(size: 12)).foregroundStyle(Theme.inkSoft)
             Text(audio.sleep == .endOfSurah
                  ? loc("ستتوقّف التلاوة عند نهاية السورة.")
                  : loc("ستتوقّف التلاوة بعد %1$@.", sleepRemainingText))
@@ -873,8 +872,8 @@ struct PlayerView: View {
                 .foregroundStyle(Theme.accent)
         }
         .padding(.horizontal, 13).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-            .fill(Theme.accent.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+            .strokeBorder(Theme.hairline, lineWidth: 0.75))
     }
 
     private var sleepRemainingText: String {
@@ -891,8 +890,8 @@ struct PlayerView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 13).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-            .fill(Theme.danger.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+            .strokeBorder(Theme.hairline, lineWidth: 0.75))
     }
 
     private func speedText(_ r: Float) -> String {
@@ -926,7 +925,7 @@ struct SleepTimerSheet: View {
                                     HStack(spacing: 12) {
                                         Image(systemName: audio.sleep == t ? "checkmark.circle.fill" : "circle")
                                             .font(.system(size: 17))
-                                            .foregroundStyle(audio.sleep == t ? Theme.accent : Theme.hairline)
+                                            .foregroundStyle(audio.sleep == t ? Theme.ink : Theme.inkFaint.opacity(0.55))
                                         Text(t.title)
                                             .font(Theme.display(15, weight: audio.sleep == t ? .semibold : .regular))
                                             .foregroundStyle(Theme.ink)
@@ -982,12 +981,14 @@ struct SpeedSheet: View {
                             } label: {
                                 Text(r == 1 ? loc("عادي") : "×\(String(format: "%g", r))")
                                     .font(Theme.display(15, weight: on ? .bold : .medium))
-                                    .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 14)
+                                    // المختارة حدُّها بالحبر — كرقائق هدف المسبحة.
                                     .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                        .fill(on ? AnyShapeStyle(Theme.accentGradient)
-                                                 : AnyShapeStyle(Theme.surfaceAlt)))
+                                        .fill(Theme.surface))
+                                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                        .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
                             }
                             .pressable()
                             .accessibilityAddTraits(on ? .isSelected : [])
@@ -1073,7 +1074,7 @@ struct ReciterPicker: View {
             HStack(spacing: 12) {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 17))
-                    .foregroundStyle(on ? Theme.accent : Theme.hairline)
+                    .foregroundStyle(on ? Theme.ink : Theme.inkFaint.opacity(0.55))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.name)
                         .font(Theme.display(15, weight: on ? .semibold : .regular))
@@ -1112,15 +1113,15 @@ struct ReciterPicker: View {
 
 // MARK: - قطع مشتركة
 
-/// قرص السورة — نجمة ثمانية بالرقم، تنبض برفق أثناء التلاوة.
+/// قرص السورة — نجمة ثمانية بخطّ الحبر حول الرقم، بلا تعبئة ولا تدرّج، تنبض برفق أثناء التلاوة.
 struct SurahDisc: View {
     let number: Int
     var size: CGFloat = 60
     var playing: Bool = false
     /// اللونان قيمتان مخزّنتان لا قراءةً ساكنة، وإلا بقي القرص بطابع الثيم السابق
-    /// حين تتساوى مدخلاته بعد التبديل.
-    var tint: Color = Theme.accent
-    var tint2: Color = Theme.accent2
+    /// حين تتساوى مدخلاته بعد التبديل. الأوّل حبر النجمة والرقم، والثاني خطّها الداخلي.
+    var tint: Color = Theme.ink
+    var tint2: Color = Theme.hairline
 
     /// النبض يتوقّف مع «تقليل الحركة» كسائر حركات التطبيق.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1128,19 +1129,16 @@ struct SurahDisc: View {
     var body: some View {
         ZStack {
             EightPointStar(innerRatio: 0.66)
-                .fill(tint.opacity(0.10))
-            EightPointStar(innerRatio: 0.66)
-                .stroke(LinearGradient(colors: [tint, tint2],
-                                       startPoint: .topTrailing, endPoint: .bottomLeading),
-                        lineWidth: size > 100 ? 2 : 1.2)
+                .stroke(tint, lineWidth: size > 100 ? 1.5 : 1)
             EightPointStar(innerRatio: 0.74)
-                .stroke(tint.opacity(0.30), lineWidth: 0.7)
+                .stroke(tint2, lineWidth: 0.75)
                 .padding(size * 0.11)
             Text(number.counterText)
                 .font(.system(size: size * 0.26, weight: .semibold, design: .rounded))
                 .foregroundStyle(tint)
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
         // الحركة مربوطة بـ playing نفسها: كانت مربوطة بعلمٍ يتبدّل مرّةً عند الظهور،
         // فلا ينبض القرص إلا إن كان يُتلى لحظة ظهوره، وإلا قفز إلى ١٫٠٢٥ وجمد.
         .scaleEffect(playing && !reduceMotion ? 1.025 : 1)
@@ -1151,7 +1149,8 @@ struct SurahDisc: View {
     }
 }
 
-/// زرّ تشغيل/إيقاف موحّد — يعرض دوّامة أثناء التحميل من الشبكة.
+/// زرّ تشغيل/إيقاف موحّد — يعرض دوّامة أثناء التحميل من الشبكة. المملوء حبرٌ مصمت
+/// (كالزرّ الأساسي)، وغيره ورقٌ بحدٍّ شعري ورمزٍ بالحبر — بلا تدرّج ولا صبغة.
 struct PlayGlyph: View {
     var playing: Bool
     var buffering: Bool = false
@@ -1164,16 +1163,16 @@ struct PlayGlyph: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .fill(filled ? AnyShapeStyle(Theme.accentGradient)
-                                 : AnyShapeStyle(Theme.accent.opacity(0.12)))
+                    .fill(filled ? Theme.ink : Theme.surface)
+                    .overlay(Circle().strokeBorder(filled ? Color.clear : Theme.hairline, lineWidth: 0.75))
                 if buffering {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(filled ? Theme.onAccent : Theme.accent)
+                        .tint(filled ? Theme.onAccent : Theme.inkSoft)
                 } else {
                     Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: iconSize ?? size * 0.38, weight: .bold))
-                        .foregroundStyle(filled ? Theme.onAccent : Theme.accent)
+                        .font(.system(size: iconSize ?? size * 0.38, weight: .semibold))
+                        .foregroundStyle(filled ? Theme.onAccent : Theme.ink)
                 }
             }
             .frame(width: size, height: size)
@@ -1197,8 +1196,9 @@ struct ProgressStrip: View {
     var seekable: Bool = true
     /// الألوان قيمًا مخزّنة لا قراءةً ساكنة في الجسم: SwiftUI يتخطّى الجسم إن تساوت
     /// مدخلاته، فبقي امتلاء الشريط المصغّر أخضر بعد الانتقال إلى الطابع النيلي.
-    var tint: Color = Theme.accent
-    var tint2: Color = Theme.accent2
+    /// خطُّ حبرٍ رفيع كـInkStroke: `tint` لما مضى، و`tint2` للورق الباقي.
+    var tint: Color = Theme.ink
+    var tint2: Color = Theme.hairline
     var surface: Color = Theme.surface
     var inkFaint: Color = Theme.inkFaint
     var onSeek: (Double) -> Void
@@ -1208,22 +1208,20 @@ struct ProgressStrip: View {
     var body: some View {
         VStack(spacing: tall ? 11 : 5) {
             GeometryReader { g in
-                let h: CGFloat = tall ? 7 : 4
-                let knob: CGFloat = 14
+                let h: CGFloat = tall ? 2 : 1.5
+                let knob: CGFloat = 12
                 ZStack(alignment: .leading) {
-                    Capsule().fill(tint.opacity(0.14))
+                    Rectangle().fill(tint2)
                         .frame(height: h)
-                    Capsule().fill(LinearGradient(colors: [tint, tint2],
-                                                  startPoint: .topTrailing, endPoint: .bottomLeading))
-                        .frame(width: max(h, g.size.width * clamped), height: h)
+                    Rectangle().fill(tint)
+                        .frame(width: g.size.width * clamped, height: h)
                     if tall && duration > 0 {
-                        // المقبض يسير داخل الشريط لا خارجه، فلا يبرز عند الطرفين.
+                        // المقبض يسير داخل الشريط لا خارجه، فلا يبرز عند الطرفين — حلقةُ حبرٍ بلا ظلّ.
                         Circle()
                             .fill(surface)
-                            .overlay(Circle().strokeBorder(tint, lineWidth: 3.2))
+                            .overlay(Circle().strokeBorder(tint, lineWidth: 1.5))
                             .frame(width: knob, height: knob)
                             .offset(x: (g.size.width - knob) * clamped)
-                            .shadow(color: tint.opacity(0.25), radius: 3, y: 1)
                     }
                 }
                 .frame(height: max(h, tall ? 14 : h), alignment: .center)
@@ -1233,7 +1231,7 @@ struct ProgressStrip: View {
                             .onEnded { v in onSeek(v.location.x / max(1, g.size.width)) }
                          : nil)
             }
-            .frame(height: tall ? 14 : 4)
+            .frame(height: tall ? 14 : 2)
 
             if tall || duration > 0 {
                 HStack {
@@ -1340,7 +1338,7 @@ struct MiniPlayer: View {
         }
         .padding(.horizontal, 13).padding(.vertical, 9)
         // السطح المشترك نفسه الذي يطفو فوقه، لا نسخة يدوية بتعبئة مسطّحة وحدّ أثقل.
-        .background(CardSurface(radius: Theme.Radius.md, elevation: .e2))
+        .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
         .padding(.horizontal, Theme.gutter)   // بمحاذاة القوائم التي يطفو فوقها لا أعرض منها
         .padding(.bottom, 8)
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -1352,8 +1350,9 @@ struct MiniPlayer: View {
 struct DownloadGlyph: View {
     let surah: Int
     /// الألوان قيمًا مخزّنة: مدخل الرمز الوحيد هو رقم السورة، فلا يعيد SwiftUI رسمه
-    /// بعد تبديل الثيم لو قرأ ألوانه ساكنةً في الجسم.
-    var tint: Color = Theme.accent
+    /// بعد تبديل الثيم لو قرأ ألوانه ساكنةً في الجسم. الحبر لحلقة التقدّم وعلامة المحمَّل.
+    var tint: Color = Theme.ink
+    var hairline: Color = Theme.hairline
     var danger: Color = Theme.danger
     var inkFaint: Color = Theme.inkFaint
     @StateObject private var audio = Recitation.shared
@@ -1379,9 +1378,10 @@ struct DownloadGlyph: View {
         case .downloading(let f):
             cancelButton {
                 ZStack {
-                    Circle().stroke(tint.opacity(0.15), lineWidth: 2.5)
+                    Circle().stroke(hairline, lineWidth: 1)
                     Circle().trim(from: 0, to: max(0.02, f))
-                        .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .stroke(tint, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: 20, height: 20)

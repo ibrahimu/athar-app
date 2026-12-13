@@ -9,6 +9,7 @@ struct LiveView: View {
     @EnvironmentObject private var store: AtharStore
     var isRootTab = false
 
+    /// لون الخلفية الزخرفية وحدها؛ البطاقات فوقها بالحبر.
     private var tint: Color { Theme.accent(for: "sea") }
 
     var body: some View {
@@ -42,7 +43,7 @@ struct LiveView: View {
 
     private var intro: some View {
         HStack(alignment: .top, spacing: 12) {
-            IconChip(icon: "dot.radiowaves.left.and.right", tint: tint, size: .md)
+            IconChip(icon: "dot.radiowaves.left.and.right", size: .md)
             Text(loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين، وإذاعة القرآن الكريم — بثّ حيّ يحتاج اتصالًا بالإنترنت."))
                 .font(Theme.display(13))
                 .foregroundStyle(Theme.inkSoft)
@@ -64,22 +65,8 @@ struct LiveView: View {
 
 // MARK: - شارة «مباشر»
 
-/// نقطة حمراء وكلمة — اللون يُمرَّر قيمةً ليُعاد رسمها مع تبديل الطابع.
-private struct LivePill: View {
-    var color: Color
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(loc("مباشر"))
-        }
-        // 11 هو الحدّ الأدنى للتسميات في نظام التصميم — مطابق لشارة الإذاعة.
-        .font(Theme.display(11, weight: .semibold))
-        .foregroundStyle(color)
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(Capsule().fill(color.opacity(0.12)))
-    }
-}
+/// شارة «مباشر» هي شارة الإذاعة نفسها — لا نسخةٌ ثانية تفترق عنها في الشكل.
+private typealias LivePill = RadioLivePill
 
 // MARK: - بطاقة فيديو
 
@@ -108,10 +95,10 @@ private struct LiveVideoCard: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        AtharCard(padding: 14, tint: tint) {
+        AtharCard(padding: 14) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    IconChip(icon: cardIcon, tint: tint, size: .md)
+                    IconChip(icon: cardIcon, size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(source.title)
                             .font(Theme.display(16, weight: .semibold))
@@ -165,18 +152,18 @@ private struct LiveVideoCard: View {
         }
     }
 
-    private var cardIcon: String { source.id == "makkah" ? "building.columns.fill" : "moon.stars.fill" }
+    private var cardIcon: String { source.id == "makkah" ? "building.columns" : "moon.stars" }
 
     /// ما يُرى في إطار المشغّل ريثما يُستخرج معرّف البثّ — لا مستطيلًا أسود صامتًا.
     private var resolvingPanel: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(tint.opacity(0.08))
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
             VStack(spacing: 10) {
                 Image(systemName: cardIcon)
-                    .font(.system(size: 26, weight: .medium))
-                    .foregroundStyle(tint.opacity(0.7))
+                    .font(.system(size: 26, weight: .light))
+                    .foregroundStyle(Theme.inkFaint)
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small).tint(tint)
+                    ProgressView().controlSize(.small).tint(Theme.inkSoft)
                     Text(loc("جارٍ فتح البث…"))
                 }
                 .font(Theme.display(12))
@@ -191,8 +178,8 @@ private struct LiveVideoCard: View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
             VStack(spacing: 10) {
-                Image(systemName: "play.slash.fill")
-                    .font(.system(size: 22, weight: .medium))
+                Image(systemName: "play.slash")
+                    .font(.system(size: 22, weight: .light))
                     .foregroundStyle(Theme.inkFaint)
                 Text(loc("البث غير متاح الآن"))
                     .font(Theme.display(14, weight: .semibold))
@@ -207,7 +194,7 @@ private struct LiveVideoCard: View {
                             Image(systemName: "arrow.up.forward").font(.system(size: 11, weight: .bold))
                         }
                         .font(Theme.display(13, weight: .semibold))
-                        .softButton(tint)
+                        .softButton()
                         .frame(maxWidth: 220)
                     }
                     .pressable()
@@ -383,10 +370,10 @@ private struct LiveRadioCard: View {
     private var playing: Bool { isThisSource && radio.isPlaying }
 
     var body: some View {
-        AtharCard(padding: 16, elevation: .e2, tint: tint) {
+        AtharCard(padding: 16) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    IconChip(icon: "radio.fill", tint: tint, size: .lg)
+                    IconChip(icon: "radio", size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(source.title)
                             .font(Theme.display(17, weight: .semibold))
@@ -403,7 +390,7 @@ private struct LiveRadioCard: View {
 
                 if isThisSource, radio.isBuffering {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small).tint(tint)
+                        ProgressView().controlSize(.small).tint(Theme.inkSoft)
                         Text(loc("جارٍ الاتصال…"))
                     }
                     .font(Theme.display(12))
@@ -452,13 +439,13 @@ private struct LiveRadioCard: View {
             Haptics.tap(enabled: store.hapticsEnabled)
             if playing { radio.pause() } else if isThisSource { radio.resume() } else { radio.play(source) }
         } label: {
+            // أثناء البثّ حبرٌ مصمت، وساكنًا ورقٌ بحدٍّ شعري — بلا تدرّج ولا توهّج.
             if playing {
-                label.gradientButton(LinearGradient(colors: [tint, tint.opacity(0.82)],
-                                                    startPoint: .topLeading, endPoint: .bottomTrailing),
-                                     glow: tint)
+                label.gradientButton()
             } else {
-                label.softButton(tint)
+                label.softButton()
             }
+
         }
         .pressable()
         .animation(Motion.snappy, value: playing)

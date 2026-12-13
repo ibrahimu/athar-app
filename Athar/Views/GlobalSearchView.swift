@@ -84,96 +84,115 @@ struct GlobalSearchView: View {
     // MARK: المجموعات
 
     private var surahsGroup: some View {
-        group(loc("السور"), tint: Theme.accent, bucket: results.surahs,
+        group(loc("السور"), bucket: results.surahs, inset: Self.iconInset,
               more: loc("المزيد من السور")) { surah in
-            NavigationLink { SurahReaderView(surahId: surah.id) } label: { SurahRow(surah: surah) }
-                .pressable()
+            // صفّ السورة المسطّح نفسه الذي في فهرس المصحف — لا بطاقةٌ بنجمةٍ ملوّنة.
+            NavigationLink { SurahReaderView(surahId: surah.id) } label: { SurahRow(surah: surah, plain: true) }
+                .buttonStyle(.plain)
         }
     }
 
     private var ayahsGroup: some View {
-        group(loc("الآيات"), tint: Theme.gold, bucket: results.ayahs,
+        group(loc("الآيات"), bucket: results.ayahs,
               more: loc("المزيد من الآيات")) { ref in
             NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
-                SearchHitRow(ref: ref, query: query)
+                resultCard(caption: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)",
+                           sacred: Quran.text(ref) ?? "",
+                           footnote: nil)
             }
-            .pressable()
+            .buttonStyle(.plain)
         }
     }
 
     private var adhkarGroup: some View {
-        group(loc("الأذكار"), tint: Theme.accent(for: "sea"), bucket: results.adhkar,
+        group(loc("الأذكار"), bucket: results.adhkar,
               more: loc("المزيد من الأذكار")) { hit in
             // يُفتح على الذكر الذي ضُغط لا على أوّل الباب — كما تهبط نتيجةُ الآية على آيتها.
                 NavigationLink { DhikrSessionView(category: hit.category, startAt: hit.dhikr.id) } label: {
                 resultCard(caption: hit.category.title,
-                           tint: Theme.accent(for: hit.category.accent),
                            sacred: hit.dhikr.text,
                            footnote: hit.dhikr.hasReference ? Attribution.wrapped(hit.dhikr.reference) : nil)
             }
-            .pressable()
+            .buttonStyle(.plain)
         }
     }
 
     private var hadithGroup: some View {
-        group(loc("الأحاديث"), tint: Theme.accent(for: "sea"), bucket: results.hadiths,
+        group(loc("الأحاديث"), bucket: results.hadiths,
               more: loc("المزيد من الأحاديث")) { hadith in
             NavigationLink { HadithDetailView(hadith: hadith) } label: {
                 resultCard(caption: hadith.bookTitle,
-                           tint: Theme.accent(for: "sea"),
                            sacred: hadith.text,
                            footnote: hadith.citation)
             }
-            .pressable()
+            .buttonStyle(.plain)
         }
     }
 
     private var namesGroup: some View {
-        group(loc("الأسماء الحسنى"), tint: Theme.accent(for: "dusk"), bucket: results.names,
+        group(loc("الأسماء الحسنى"), bucket: results.names,
               more: loc("المزيد من الأسماء")) { name in
             NavigationLink { NameDetailView(name: name) } label: { nameRow(name) }
-                .pressable()
+                .buttonStyle(.plain)
         }
     }
 
     private var ahkamGroup: some View {
-        group(loc("الأحكام"), tint: Theme.accent(for: "green"), bucket: results.ahkam,
+        group(loc("الأحكام"), bucket: results.ahkam,
               more: loc("المزيد من الأحكام")) { hit in
             NavigationLink {
                 AhkamItemView(section: hit.section, index: hit.index, tint: Theme.accent(for: hit.accent))
             } label: {
                 ahkamRow(hit)
             }
-            .pressable()
+            .buttonStyle(.plain)
         }
     }
 
     /// الأقسام كسائر المجموعات: تُكشف في مكانها. وكانت «المزيد» ترجع إلى الشبكة —
     /// فتضيع النتائج كلّها لمن أراد قسمًا واحدًا زائدًا.
     private var sectionsGroup: some View {
-        group(loc("الأقسام"), tint: Theme.accent(for: "dawn"), bucket: results.sections,
+        group(loc("الأقسام"), bucket: results.sections, inset: Self.iconInset,
               more: loc("المزيد من الأقسام")) { tab in
             NavigationLink { SectionDestination(tab: tab) } label: { tabRow(tab) }
-                .pressable()
+                .buttonStyle(.plain)
         }
     }
 
     // MARK: قالب المجموعة
 
+    /// بداية نصّ الصفّ الذي له عمودُ رمزٍ أو رقم (٢٤ نقطة) — كفواصل فهرس المصحف.
+    private static let iconInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
+
     /// رأسٌ ونتائجُه و«المزيد» — قالبٌ واحد لسبع مجموعات، فلا يختلف إيقاعها ولا مسافاتها.
+    /// النتائج مجموعةٌ واحدة مسطّحة: ورقٌ بحدٍّ شعري وفواصل شعرية بين الصفوف،
+    /// كمجموعات فهرس المصحف — لا كومةَ بطاقات.
     @ViewBuilder
     private func group<T: Identifiable, Row: View>(
         _ title: String,
-        tint: Color,
         bucket: SearchBucket<T>,
+        inset: CGFloat = Theme.Space.lg,
         more: String,
         @ViewBuilder row: @escaping (T) -> Row
     ) -> some View {
         if !bucket.isEmpty {
             let open = expanded.contains(title)
+            let items = bucket.shown(expanded: open)
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: title, tint: tint)
-                ForEach(bucket.shown(expanded: open)) { item in row(item) }
+                SectionHeader(title: title)
+                VStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                        if i > 0 {
+                            Rectangle()
+                                .fill(Theme.hairline)
+                                .frame(height: 0.7)
+                                .padding(.leading, inset)
+                        }
+                        row(item)
+                    }
+                }
+                .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 if bucket.hasMore {
                     // الكشف في مكانه: الاستعلام باقٍ والنتائج تحته، ولا يُدفع الباحث إلى فهرسٍ يبدأ من أوّله.
                     Button {
@@ -181,7 +200,7 @@ struct GlobalSearchView: View {
                             if open { expanded.remove(title) } else { expanded.insert(title) }
                         }
                     } label: {
-                        moreRow(open ? loc("عرض أقلّ") : more, tint: tint, open: open)
+                        moreRow(open ? loc("عرض أقلّ") : more, open: open)
                     }
                     .buttonStyle(.plain)
                 }
@@ -195,14 +214,15 @@ struct GlobalSearchView: View {
         }
     }
 
-    private func moreRow(_ title: String, tint: Color, open: Bool = false) -> some View {
+    /// «المزيد» كلمةُ رابطٍ صغيرة — موضعُ اللون المميّز الوحيد في المجموعة.
+    private func moreRow(_ title: String, open: Bool = false) -> some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(Theme.display(14, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(Theme.accent)
             Image(systemName: open ? "chevron.up" : "chevron.down")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint.opacity(0.7))
+                .foregroundStyle(Theme.inkFaint)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
@@ -211,13 +231,13 @@ struct GlobalSearchView: View {
 
     // MARK: الصفوف
 
-    /// صفّ نصٍّ شرعي: عزوه فوقه، والنصّ بخطّ النسخ لا بخطّ الواجهة، ثم تخريجه.
-    private func resultCard(caption: String, tint: Color, sacred: String, footnote: String?) -> some View {
-        AtharCard(padding: 14) {
+    /// صفّ نصٍّ شرعي: عزوه فوقه بحبرٍ باهت، والنصّ بخطّ النسخ لا بخطّ الواجهة، ثم تخريجه.
+    private func resultCard(caption: String, sacred: String, footnote: String?) -> some View {
+        rowFrame {
             VStack(alignment: .leading, spacing: 6) {
                 Text(caption)
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .font(Theme.display(12, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
                 Text(sacred)
                     .font(Theme.dhikrFont(size: 16))
                     .foregroundStyle(Theme.ink)
@@ -235,14 +255,22 @@ struct GlobalSearchView: View {
         }
     }
 
+    /// إطار صفٍّ داخل المجموعة: مسافات صفوف فهرس المصحف، وسطحٌ يُلمس كلّه.
+    private func rowFrame<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        content()
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
     private func nameRow(_ name: DivineName) -> some View {
-        let tint = Theme.accent(for: "dusk")
-        return AtharCard(padding: 14) {
+        rowFrame {
             HStack(spacing: 14) {
                 // الاسم نصٌّ شرعي فيُكتب بالنسخ، والمعنى شرحٌ فيبقى بخطّ الواجهة.
                 Text(name.name)
                     .font(Theme.naskhFont(size: 19, bold: true))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.ink)
                     .frame(minWidth: 74, alignment: .leading)
                 Text(name.meaning)
                     .font(Theme.display(12))
@@ -258,12 +286,11 @@ struct GlobalSearchView: View {
     }
 
     private func ahkamRow(_ hit: AhkamHit) -> some View {
-        let tint = Theme.accent(for: hit.accent)
-        return AtharCard(padding: 14) {
+        rowFrame {
             VStack(alignment: .leading, spacing: 5) {
                 Text(hit.topicTitle)
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .font(Theme.display(12, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
                 Text(hit.item.title)
                     .font(Theme.display(15, weight: .semibold))
                     .foregroundStyle(Theme.ink)
@@ -279,15 +306,13 @@ struct GlobalSearchView: View {
     }
 
     private func tabRow(_ tab: AppTab) -> some View {
-        let tint = Theme.accent(for: tab.accentKey)
-        return AtharCard(padding: 14) {
-            HStack(spacing: 13) {
+        rowFrame {
+            HStack(spacing: Theme.Space.md) {
                 // الصلاة والحج رمزاهما مرسومان (سجّادة وكعبة) فلا يسعهما IconChip —
-                // تُرسم رقاقتهما بمقاسها نفسه كما في بلاطة القسم.
-                TabGlyph(tab: tab, size: 17)
-                    .foregroundStyle(tint)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(tint.opacity(0.13)))
+                // يُرسمان بالحبر الخفيف في عمود الرمز نفسه (٢٤ نقطة) بلا دائرة ملوّنة.
+                TabGlyph(tab: tab, size: 16)
+                    .foregroundStyle(Theme.inkSoft)
+                    .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tab.title)
@@ -310,10 +335,11 @@ struct GlobalSearchView: View {
     // MARK: حالتا الفراغ
 
     private var hint: some View {
-        AtharCard(padding: 18, elevation: .e2, tint: Theme.accent(for: "sea")) {
+        AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 13) {
-                    IconChip(icon: "magnifyingglass", tint: Theme.accent(for: "sea"), size: .lg)
+                    IconChip(icon: "magnifyingglass", size: .lg)
+
                     Text(loc("بحث واحد في كل شيء"))
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
