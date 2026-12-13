@@ -223,9 +223,10 @@ struct KhatmahView: View {
 
     private var ringSection: some View {
         ZStack {
-            // هالة الاحتفاء الذهبية عند ختم القرآن — ذروة الإنجاز فقط
+            // ختم القرآن: يتشرّب الحبر الذهبي من الحلقة في الورق ويبقى خطُّ جفافه حولها
+            // — ذروة الإنجاز فقط.
             if isComplete {
-                CelebrationHalo(tint: Theme.gold)
+                InkSoak(tint: Theme.gold, mark: 0, ring: 236)
                     .frame(width: 240, height: 240)
             }
             ZStack {

@@ -311,7 +311,7 @@ struct DhikrSessionView: View {
             Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
             VStack(spacing: 18) {
                 ZStack {
-                    CelebrationHalo(tint: color)
+                    InkSoak(tint: color, mark: 0, ring: 104)
                     Image(systemName: "checkmark.seal.fill")
                         .font(.system(size: 62))
                         .foregroundStyle(Theme.gradient(for: category.accent))

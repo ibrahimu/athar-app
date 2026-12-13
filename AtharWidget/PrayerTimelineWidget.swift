@@ -193,31 +193,18 @@ private struct PrayerLineTrack: View {
 
     private var m: AtharStyle.Moment { entry.moment }
 
+    /// خطّ اليوم بالتوزيع المتساوي (DayLine في Shared/Ink.swift): الصلوات على مراكز
+    /// أعمدتها، وكل لحظةٍ في قطعتها بنسبة ما مضى منها، بمنطقة الموقع لا منطقة الجهاز.
+    private var line: DayLine? {
+        var times = Dictionary(uniqueKeysWithValues: entry.prayers.map { ($0.prayer, $0.date) })
+        if let sunrise = entry.sunrise { times[.sunrise] = sunrise }
+        return DayLine(times: times, zone: entry.zone, spacing: .even)
+    }
+
     /// موضع عمود الصلاة i (مركزه) من عرض الخطّ.
     private func column(_ i: Double) -> Double { (i + 0.5) / 5 }
 
-    /// موضع لحظةٍ على الخطّ من صفرٍ إلى واحد: قبل الفجر في الهامش الأوّل بنسبة ما مضى من
-    /// الليل، وبعد العشاء في الهامش الأخير، وما بينهما في قطعته بنسبته منها.
-    private func position(of date: Date) -> Double {
-        let p = entry.prayers.map(\.date)
-        guard p.count == 5 else { return 0 }
-        // منتصف الليل بمنطقة الموقع التي حُسبت بها المواقيت، لا بمنطقة الجهاز.
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = entry.zone
-        if date < p[0] {
-            let start = cal.startOfDay(for: p[0])
-            let span = p[0].timeIntervalSince(start)
-            let t = span > 0 ? date.timeIntervalSince(start) / span : 0
-            return column(0) * min(1, max(0, t))
-        }
-        for i in 0..<4 where date < p[i + 1] {
-            let t = date.timeIntervalSince(p[i]) / max(1, p[i + 1].timeIntervalSince(p[i]))
-            return column(Double(i) + t)
-        }
-        let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: p[4])) ?? p[4].addingTimeInterval(4 * 3600)
-        let t = date.timeIntervalSince(p[4]) / max(1, end.timeIntervalSince(p[4]))
-        return column(4) + (1 - column(4)) * min(1, max(0, t))
-    }
+    private func position(of date: Date) -> Double { line?.fraction(of: date) ?? 0 }
 
     var body: some View {
         GeometryReader { g in

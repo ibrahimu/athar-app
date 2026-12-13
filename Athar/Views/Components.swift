@@ -758,53 +758,6 @@ struct CompletionBloom: View {
     }
 }
 
-/// علامة احتفاء لذُرى الإنجاز الحقيقية فقط (ختم المراجعة، إتمام الورد، ختم القرآن،
-/// بلوغ هدف التسبيح): قرصٌ باهت بحلقتين رفيعتين وحلقة أشعّة نجمية تظهر بنبضة واحدة.
-/// مسطّحة بلا توهّج، لا قصاصات ولا حلقات لانهائية، وتتلطّف مع «تقليل الحركة».
-struct CelebrationHalo: View {
-    var tint: Color = Theme.gold
-    @State private var shown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        // المقاسات تُشتقّ من الإطار الذي يقترحه المضيف لا من أرقام ثابتة: الحلقة
-        // الخارجية تملأ أصغر بُعدَيه، والبقية بنِسَب التصميم الأصلي (١٨٠ / ٢٣٦ / ٧٠)،
-        // فلا تخرج الحلقات من إطارٍ صغير لتقطع النصّ المجاور.
-        GeometryReader { geo in
-            let outer = min(geo.size.width, geo.size.height)
-            let s = outer / 236
-            ZStack {
-                Circle()
-                    .fill(tint.opacity(0.08))
-                    .frame(width: 180 * s, height: 180 * s)
-                Circle()
-                    .stroke(tint.opacity(0.30), lineWidth: 1)
-                    .frame(width: 180 * s, height: 180 * s)
-                Circle()
-                    .stroke(tint.opacity(0.18), lineWidth: 0.75)
-                    .frame(width: max(0, outer - 0.75), height: max(0, outer - 0.75))
-
-                ForEach(0..<12, id: \.self) { i in
-                    Capsule()
-                        .fill(tint.opacity(0.5))
-                        .frame(width: max(1.5, 2.5 * s), height: max(6, 12 * s))
-                        .offset(y: -70 * s)
-                        .rotationEffect(.degrees(Double(i) * 30))
-                }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .scaleEffect(shown ? 1 : 0.85)
-        .opacity(shown ? 1 : 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onAppear {
-            if reduceMotion { shown = true }
-            else { withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) { shown = true } }
-        }
-    }
-}
-
 // MARK: - أنماط أزرار مسطّحة (للاستعمال الجديد)
 
 /// النمط الأساسي المسطّح: تعبئة مصمتة بلون الطابع، نصّ onAccent، بلا ظلّ.

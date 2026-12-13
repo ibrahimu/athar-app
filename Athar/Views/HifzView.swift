@@ -435,7 +435,7 @@ struct HifzView: View {
     private var finished: some View {
         VStack(spacing: 16) {
             ZStack {
-                CelebrationHalo(tint: Theme.gold)
+                InkSoak(tint: Theme.gold, mark: 0, ring: 96)
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 56))
                     .foregroundStyle(Theme.gradient(for: "hifz"))

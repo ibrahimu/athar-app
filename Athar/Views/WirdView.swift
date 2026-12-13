@@ -69,7 +69,11 @@ struct WirdView: View {
         // مع توهّج يشتدّ قرب الاكتمال، وعلامات خافتة بعدد آيات اليوم كوجه الساعة.
         let ringColor = done ? Theme.accent : dawn
         return ZStack {
-            if done { CelebrationHalo(tint: dawn) }
+            // تمام الورد: يتشرّب حبرُه في الورق ويبقى خطُّ جفافه حول الحلقة.
+            if done {
+                InkSoak(tint: dawn, mark: 0, ring: 244)
+                    .frame(width: 250, height: 250)
+            }
             ProgressRing(progress: progress, color: ringColor, lineWidth: 13,
                          gradient: true, ticks: store.wirdTarget, glow: true)
             VStack(spacing: 4) {
