@@ -50,9 +50,9 @@ struct StatsView: View {
             withAnimation(Motion.snappy) { action() }
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
-            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink)
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.mark)
                 .frame(width: 34, height: 34)
-                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
+                .background(Circle().fill(Theme.chipFill(Theme.mark)))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -67,21 +67,24 @@ struct StatsView: View {
     }
 
     private var grid: some View {
+        // الشبكة الكسولة تخبّئ بلاطاتها؛ المفتاح يعيد صبغها مع الطابع و«موحّد/متعدّد».
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            tile("text.book.closed", stats.dhikr, loc("ذكرًا وتسبيحة"))
-            tile("book.closed", stats.pages, loc("صفحة من المصحف"))
-            tile("checkmark.circle", stats.prayersOnTime, loc("صلاة في وقتها"))
-            tile("sun.max", stats.kahfFridays, loc("جمعة قرأت فيها الكهف"))
-            tile("flame", stats.bestDayDhikr, loc("أكثر أيامك ذكرًا"))
-            tile("calendar", stats.activeDays, loc("يوم نشط"))
+            tile("text.book.closed.fill", "sea", stats.dhikr, loc("ذكرًا وتسبيحة"))
+            tile("book.closed.fill", AppTab.mushaf.accentKey, stats.pages, loc("صفحة من المصحف"))
+            tile("checkmark.circle.fill", "night", stats.prayersOnTime, loc("صلاة في وقتها"))
+            tile("sun.max.fill", "gold", stats.kahfFridays, loc("جمعة قرأت فيها الكهف"))
+            tile("flame.fill", "dawn", stats.bestDayDhikr, loc("أكثر أيامك ذكرًا"))
+            tile("calendar", "noon", stats.activeDays, loc("يوم نشط"))
         }
+        .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
     }
 
-    /// بلاطةٌ بالحبر: رمزٌ ليّن، والرقم بالحبر الداكن، والوصف باهت — لا لون لكلّ باب.
-    private func tile(_ icon: String, _ value: Int, _ label: String) -> some View {
+    /// بلاطةٌ من عائلة البلاطات: رقاقةُ رمزٍ بلون بابه (أو بلون الطابع في الوضع الموحّد)،
+    /// والرقم بالحبر الداكن، والوصف باهت.
+    private func tile(_ icon: String, _ accent: String, _ value: Int, _ label: String) -> some View {
         AtharCard(padding: 14, elevation: .e0) {
-            VStack(alignment: .leading, spacing: 6) {
-                IconChip(icon: icon, size: .sm)
+            VStack(alignment: .leading, spacing: 8) {
+                IconChip(icon: icon, tint: Theme.accent(for: accent), size: .md)
                 Text(value.counterText)
                     .font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
                     .monospacedDigit().contentTransition(.numericText())

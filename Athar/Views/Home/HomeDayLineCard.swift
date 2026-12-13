@@ -60,9 +60,12 @@ struct HomeDayLineCard: View {
     private var header: some View {
         let n = tally
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
-            Text(loc("خط اليوم"))
-                .font(Theme.display(13, weight: .bold))
-                .foregroundStyle(Theme.ink)
+            HStack(spacing: 7) {
+                InkHeaderDot(size: 6)
+                Text(loc("خط اليوم"))
+                    .font(Theme.display(13, weight: .bold))
+                    .foregroundStyle(Theme.ink)
+            }
             Spacer(minLength: Theme.Space.sm)
             Text(n == 5 ? loc("اكتمل أثر يومك")
                  : n == 0 ? loc("المس نقطة الصلاة إذا صلّيتها")
@@ -87,10 +90,10 @@ struct HomeDayLineCard: View {
         // الخطّ والشمس خلف النقاط: النقطة تقطع الخطّ بورقها، والشمس تمرّ تحتها.
         .background(alignment: .top) {
             ZStack {
-                InkStroke(progress: f, weight: 1.5, ink: Theme.ink, paper: Theme.hairline)
+                InkStroke(progress: f, weight: 1.5, ink: Theme.mark, paper: Theme.hairline)
                 GeometryReader { g in
                     let s: CGFloat = 12
-                    InkSunMark(size: s, ink: Theme.ink, paper: Theme.surface)
+                    InkSunMark(size: s, ink: Theme.mark, paper: Theme.surface)
                         .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
                         .frame(width: g.size.width, height: g.size.height, alignment: .leading)
                         .animation(reduceMotion ? nil : Motion.smooth, value: f)
@@ -118,11 +121,11 @@ struct HomeDayLineCard: View {
         return Button { toggle(m) } label: {
             VStack(spacing: Theme.Space.sm) {
                 // ما دخل وقتُه ولم يُعلَّم حلقتُه أدكن قليلًا من القادم: تنتظر يدًا.
-                InkDot(state: st, size: Self.dotSize, ink: Theme.ink, paper: Theme.surface,
+                InkDot(state: st, size: Self.dotSize, ink: Theme.mark, paper: Theme.surface,
                        faint: arrived ? Theme.inkSoft : Theme.inkFaint)
                     .overlay {
                         if justInked.contains(m.prayer), st == .inked {
-                            InkSoak(tint: Theme.ink, mark: 0, ring: 0, spread: 44)
+                            InkSoak(tint: Theme.mark, mark: 0, ring: 0, spread: 44)
                         }
                     }
                     .frame(height: Self.dotRow)
@@ -251,7 +254,7 @@ struct HomeDayLineCard: View {
         .accessibilityHint(loc("يفتح سجل الصلاة"))
     }
 
-    /// يومٌ مصغّر: خطٌّ شعريّ وخمسُ نقاطٍ صغيرة — المصلّاة حبرٌ مصمت، والباقية حلقةٌ باهتة.
+    /// يومٌ مصغّر: خطٌّ شعريّ وخمسُ نقاطٍ صغيرة — المصلّاة مصمتةٌ بلون العلامة، والباقية حلقةٌ باهتة.
     private func miniDay(_ day: Date, isToday: Bool) -> some View {
         let dayNumber = placeCalendar.component(.day, from: day)
         return VStack(spacing: 5) {
@@ -261,7 +264,7 @@ struct HomeDayLineCard: View {
                     ForEach(Self.five, id: \.self) { p in
                         let done = prayed(p, on: day)
                         Circle()
-                            .fill(done ? Theme.ink : Theme.surface)
+                            .fill(done ? Theme.mark : Theme.surface)
                             .overlay(Circle().strokeBorder(done ? Color.clear : Theme.inkFaint.opacity(0.6),
                                                            lineWidth: 0.5))
                             .frame(width: 4, height: 4)

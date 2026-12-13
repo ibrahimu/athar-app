@@ -152,7 +152,7 @@ struct GlobalSearchView: View {
     /// الأقسام كسائر المجموعات: تُكشف في مكانها. وكانت «المزيد» ترجع إلى الشبكة —
     /// فتضيع النتائج كلّها لمن أراد قسمًا واحدًا زائدًا.
     private var sectionsGroup: some View {
-        group(loc("الأقسام"), bucket: results.sections, inset: Self.iconInset,
+        group(loc("الأقسام"), bucket: results.sections, inset: Self.chipInset,
               more: loc("المزيد من الأقسام")) { tab in
             NavigationLink { SectionDestination(tab: tab) } label: { tabRow(tab) }
                 .buttonStyle(.plain)
@@ -163,6 +163,8 @@ struct GlobalSearchView: View {
 
     /// بداية نصّ الصفّ الذي له عمودُ رمزٍ أو رقم (٢٤ نقطة) — كفواصل فهرس المصحف.
     private static let iconInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
+    /// بداية نصّ صفّ القسم: هامش الصفّ + رقاقة القسم (٣٨) + الفُرجة.
+    private static let chipInset: CGFloat = Theme.Space.lg + IconChip.Size.md.rawValue + 12
 
     /// رأسٌ ونتائجُه و«المزيد» — قالبٌ واحد لسبع مجموعات، فلا يختلف إيقاعها ولا مسافاتها.
     /// النتائج مجموعةٌ واحدة مسطّحة: ورقٌ بحدٍّ شعري وفواصل شعرية بين الصفوف،
@@ -179,20 +181,13 @@ struct GlobalSearchView: View {
             let open = expanded.contains(title)
             let items = bucket.shown(expanded: open)
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: title)
-                VStack(spacing: 0) {
+                InkGroupTitle(title)
+                InkGroup {
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                        if i > 0 {
-                            Rectangle()
-                                .fill(Theme.hairline)
-                                .frame(height: 0.7)
-                                .padding(.leading, inset)
-                        }
+                        if i > 0 { InkDivider(inset: inset) }
                         row(item)
                     }
                 }
-                .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 if bucket.hasMore {
                     // الكشف في مكانه: الاستعلام باقٍ والنتائج تحته، ولا يُدفع الباحث إلى فهرسٍ يبدأ من أوّله.
                     Button {
@@ -219,7 +214,7 @@ struct GlobalSearchView: View {
         HStack(spacing: 6) {
             Text(title)
                 .font(Theme.display(14, weight: .semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.mark)
             Image(systemName: open ? "chevron.up" : "chevron.down")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.inkFaint)
@@ -281,8 +276,10 @@ struct GlobalSearchView: View {
                 Image(systemName: "chevron.forward")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
+                    .accessibilityHidden(true)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func ahkamRow(_ hit: AhkamHit) -> some View {
@@ -307,13 +304,9 @@ struct GlobalSearchView: View {
 
     private func tabRow(_ tab: AppTab) -> some View {
         rowFrame {
-            HStack(spacing: Theme.Space.md) {
-                // الصلاة والحج رمزاهما مرسومان (سجّادة وكعبة) فلا يسعهما IconChip —
-                // يُرسمان بالحبر الخفيف في عمود الرمز نفسه (٢٤ نقطة) بلا دائرة ملوّنة.
-                TabGlyph(tab: tab, size: 16)
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+            HStack(spacing: 12) {
+                // رقاقة القسم نفسها التي في شاشة «الأقسام» — الصلاة سجّادة والحج كعبة.
+                TabChip(tab: tab, tint: Theme.accent(for: tab.accentKey), size: .md)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tab.title)
                         .font(Theme.display(15, weight: .semibold))
@@ -335,10 +328,10 @@ struct GlobalSearchView: View {
     // MARK: حالتا الفراغ
 
     private var hint: some View {
-        AtharCard(padding: 18) {
+        AtharCard(padding: 18, elevation: .e0) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 13) {
-                    IconChip(icon: "magnifyingglass", size: .lg)
+                HStack(spacing: 12) {
+                    IconChip(icon: "magnifyingglass", tint: Theme.accent(for: "sea"), size: .lg)
 
                     Text(loc("بحث واحد في كل شيء"))
                         .font(Theme.display(17, weight: .semibold))
@@ -362,7 +355,7 @@ struct GlobalSearchView: View {
     /// سطرٌ هادئ بين الحرف الأخير ووصول النتائج — بغيره تبدو الشاشة خاليةً وهي تبحث.
     private var searchingRow: some View {
         HStack(spacing: 10) {
-            ProgressView().controlSize(.small)
+            ProgressView().controlSize(.small).tint(Theme.mark)
             Text(loc("جارٍ البحث…"))
                 .font(Theme.display(13))
                 .foregroundStyle(Theme.inkFaint)

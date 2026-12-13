@@ -163,23 +163,19 @@ struct HomeView: View {
             let page = Quran.page(of: ref)
             let label = marked ? loc("myStop") : loc("continueReading")
             let meta = loc("ص %1$@ · الجزء %2$@", page.counterText, Quran.juz(of: ref).counterText)
-            // صفُّ «تابع القراءة» في فهرس المصحف نفسه: سطحٌ مسطّح بحدٍّ شعري، والعلامة
-            // اليدوية تُعرف من اسمها ورمز الدبّوس بالحبر — لا من لون البطاقة.
+            // صفٌّ نظيف من عائلة الصفوف: رقاقة المصحف بلونه، والسورة بالحبر، وموضعها باهت،
+            // وتحتها خطُّ ما بلغه من المصحف بلون العلامة. والعلامة اليدوية تُعرف من اسمها ودبّوسها.
             NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
-                AtharCard(padding: Theme.Space.lg, elevation: .e0) {
-                    HStack(alignment: .center, spacing: Theme.Space.md) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 5) {
-                                if marked {
-                                    Image(systemName: "pin")
-                                        .font(.system(size: 11, weight: .regular))
-                                }
-                                Text(label)
-                                    .font(Theme.display(12, weight: .semibold))
-                            }
-                            .foregroundStyle(Theme.inkSoft)
+                AtharCard(padding: 14, elevation: .e0) {
+                    HStack(alignment: .center, spacing: 12) {
+                        IconChip(icon: marked ? "pin.fill" : "book.closed.fill",
+                                 tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .lg)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(label)
+                                .font(Theme.display(12, weight: .semibold))
+                                .foregroundStyle(Theme.inkSoft)
                             Text(loc("سورة %1$@", surah.name))
-                                .font(Theme.display(22, weight: .bold))
+                                .font(Theme.display(18, weight: .bold))
                                 .foregroundStyle(Theme.ink)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -187,8 +183,9 @@ struct HomeView: View {
                                 .font(Theme.display(12))
                                 .foregroundStyle(Theme.inkFaint)
                                 .monospacedDigit()
-                            InkStroke(progress: Double(page) / Double(Quran.pageCount), weight: 1.5)
-                                .padding(.top, 6)
+                            InkStroke(progress: Double(page) / Double(Quran.pageCount), weight: 1.5,
+                                      ink: Theme.iconTint(Theme.accent(for: AppTab.mushaf.accentKey)))
+                                .padding(.top, 5)
                         }
                         Spacer(minLength: Theme.Space.sm)
                         Image(systemName: "chevron.forward")
@@ -215,7 +212,7 @@ struct HomeView: View {
         return NavigationLink { HijriCalendarView() } label: {
             AtharCard(padding: 14, elevation: .e0) {
                 HStack(spacing: 12) {
-                    IconChip(icon: o.icon, size: .lg)
+                    IconChip(icon: o.icon, tint: Theme.accent(for: o.accent), size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(o.title).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
                         // `verbatim`: الاستيفاء في نصٍّ حرفيّ يصير مفتاح ترجمة تعزل SwiftUI قيمَه،
@@ -243,14 +240,11 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: loc("جمعة مباركة"))
             NavigationLink { FridayView() } label: {
-                // حصيلة السنن خطُّ حبرٍ رفيع تحت العنوان لا حلقةٌ ملوّنة: نسقُ صفوف المصحف.
-                AtharCard(padding: Theme.Space.lg, elevation: .e0) {
-                    HStack(spacing: Theme.Space.md) {
-                        Image(systemName: p.isComplete ? "checkmark" : "sun.max")
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundStyle(Theme.inkSoft)
-                            .frame(width: 24)
-                            .accessibilityHidden(true)
+                // رقاقة الجمعة بلونها، وحصيلة السنن خطٌّ رفيع بلون العلامة تحت العنوان.
+                AtharCard(padding: 14, elevation: .e0) {
+                    HStack(spacing: 12) {
+                        IconChip(icon: p.isComplete ? "checkmark" : "sun.max.fill",
+                                 tint: Theme.accent(for: AppTab.friday.accentKey), size: .lg)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(loc("%1$@ من %2$@ من سنن اليوم", p.done.counterText, p.total.counterText))
                                 .font(Theme.display(15, weight: .semibold))
@@ -260,6 +254,7 @@ struct HomeView: View {
                                 .foregroundStyle(Theme.inkFaint)
                             InkStroke(progress: p.fraction, weight: 1.5)
                                 .frame(maxWidth: 180)
+                                .accessibilityHidden(true)
                                 .padding(.top, 6)
                         }
                         Spacer(minLength: 6)
@@ -313,7 +308,7 @@ struct HomeView: View {
                     }
                     if let target {
                         HStack(spacing: 6) {
-                            Image(systemName: "timer").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.inkSoft)
+                            Image(systemName: "timer").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.mark)
                             Text(loc("%1$@ بعد", target.label)).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             Text(timerInterval: now...target.date, countsDown: true)
                                 .font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.ink)
@@ -330,7 +325,7 @@ struct HomeView: View {
                     }
                     NavigationLink { KhatmahView() } label: {
                         HStack(spacing: 10) {
-                            IconChip(icon: "books.vertical", size: .sm)
+                            IconChip(icon: "books.vertical.fill", tint: Theme.accent(for: AppTab.khatmah.accentKey), size: .sm)
                             Text(store.khatmahActive ? loc("ختمتك مستمرة — تابع القراءة") : loc("ابدأ ختمة رمضان: جزء كل يوم"))
                                 .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
@@ -380,7 +375,7 @@ struct HomeView: View {
                     HStack(spacing: 6) {
                         Image(systemName: timeSymbol)
                             .font(.system(size: 11, weight: .regular))
-                            .foregroundStyle(Theme.inkSoft)
+                            .foregroundStyle(Theme.iconTint(dayTint))
                         Text(hijriDate)
                             .font(Theme.display(12, weight: .medium))
                             .foregroundStyle(Theme.inkSoft)
@@ -557,10 +552,10 @@ struct HomeView: View {
                 HStack(spacing: 12) {
                     statTile(value: store.displayStreak.counterText,
                              label: loc("statStreak"),
-                             icon: "flame")
+                             icon: "flame.fill", tint: Theme.accent(for: "dawn"))
                     statTile(value: store.totalDhikrCount.counterText,
                              label: loc("statTotal"),
-                             icon: "infinity")
+                             icon: "infinity", tint: Theme.accent(for: "calm"))
                 }
             }
             .pressable()
@@ -577,17 +572,19 @@ struct HomeView: View {
         }
     }
 
-    private func statTile(value: String, label: String, icon: String) -> some View {
-        // بالحبر: الرقمُ هو الخبر فيُكتب بالحبر الداكن، والوصفُ ورمزُه باهتان فوقه.
+    private func statTile(value: String, label: String, icon: String, tint: Color) -> some View {
+        // الرقمُ هو الخبر فيُكتب بالحبر الداكن، ورقاقةُ رمزه ملوّنة والوصف باهت بجوارها.
         AtharCard(padding: 14, elevation: .e0) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: icon)
-                        .font(.system(size: 13, weight: .regular))
-                    Text(label).font(Theme.display(12, weight: .medium))
-                    Spacer()
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    IconChip(icon: icon, tint: tint, size: .sm)
+                    Text(label)
+                        .font(Theme.display(12, weight: .medium))
+                        .foregroundStyle(Theme.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
                 }
-                .foregroundStyle(Theme.inkSoft)
 
                 Text(value)
                     .font(Theme.display(30, weight: .bold))
@@ -623,7 +620,7 @@ struct HomeView: View {
                     HStack(alignment: .center, spacing: 14) {
                         // الرقاقة في الطرف البادئ كسائر بطاقات التطبيق (بطاقة الصلاة، البلاطات،
                         // صدقة اليوم)، فلا تقفز الأيقونة من حافة إلى أخرى أثناء التمرير.
-                        IconChip(icon: category.icon, size: .lg)
+                        IconChip(icon: category.icon, tint: Theme.accent(for: category.accent), size: .lg)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(category.title)
@@ -736,7 +733,7 @@ struct HomeView: View {
         if let v = updates.available, !updates.dismissed {
             AtharCard(padding: 14, elevation: .e0) {
                 HStack(spacing: 12) {
-                    IconChip(icon: "arrow.down.circle", size: .md)
+                    IconChip(icon: "arrow.down.circle.fill", size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(loc("يوجد تحديث جديد لأثر"))
                             .font(Theme.display(15, weight: .semibold))
@@ -755,7 +752,7 @@ struct HomeView: View {
                         .font(Theme.display(13, weight: .semibold))
                         .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(Capsule().fill(Theme.ink))
+                        .background(Capsule().fill(Theme.mark))
                         .buttonStyle(.plain)
                         Button(loc("لاحقًا")) { withAnimation(Motion.smooth) { updates.dismiss() } }
                             .font(Theme.display(12))
@@ -843,7 +840,7 @@ private struct HomeRadioCard: View {
 
     private var front: some View {
         HStack(spacing: 12) {
-            IconChip(icon: "radio", size: .lg)
+            IconChip(icon: "radio.fill", tint: tint, size: .lg)
             VStack(alignment: .leading, spacing: 4) {
                 Text(loc("إذاعة القرآن"))
                     .font(Theme.display(17, weight: .bold))
@@ -868,18 +865,18 @@ private struct HomeRadioCard: View {
             if playing { radio.pause() } else if isThisSource { radio.resume() } else { radio.play(source) }
         } label: {
             ZStack {
-                // زرّ الحبر: حلقةٌ شعرية على الورق، وقرصٌ مُصمتٌ بالحبر وهو يُبثّ.
+                // زرّ العلامة: حلقةٌ بلون العلامة على الورق، وقرصٌ مُصمتٌ بلونها وهو يُبثّ.
                 if playing {
-                    Circle().fill(Theme.ink)
+                    Circle().fill(Theme.mark)
                 } else {
-                    Circle().strokeBorder(Theme.hairline, lineWidth: 1)
+                    Circle().strokeBorder(Theme.mark, lineWidth: 1.25)
                 }
                 if isThisSource, radio.isBuffering {
-                    ProgressView().controlSize(.small).tint(playing ? Theme.onAccent : Theme.ink)
+                    ProgressView().controlSize(.small).tint(playing ? Theme.onAccent : Theme.mark)
                 } else {
                     Image(systemName: playing ? "pause.fill" : "play.fill")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(playing ? Theme.onAccent : Theme.ink)
+                        .foregroundStyle(playing ? Theme.onAccent : Theme.mark)
                         .contentTransition(.symbolEffect(.replace))
                 }
             }
@@ -903,11 +900,11 @@ struct CategoryTile: View {
         return AtharCard(padding: 14, elevation: .e0) {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
                 HStack {
-                    IconChip(icon: category.icon, size: .md)
+                    IconChip(icon: category.icon, tint: tint, size: .lg)
                     Spacer()
                     if completed {
-                        // تمّ: نقطةُ حبرٍ مُصمتة كسائر حالات الإتمام.
-                        InkDot(state: .inked, size: 9)
+                        // تمّ: نقطةٌ مُصمتة بلون العلامة كسائر حالات الإتمام.
+                        InkDot(state: .inked, size: 9, ink: Theme.iconTint(tint))
                             .accessibilityLabel(loc("أتممتها اليوم"))
                     }
                 }
@@ -922,6 +919,7 @@ struct CategoryTile: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 
     /// تمييز العدد في العربية: جمع مجرور من ٣ إلى ١٠، ومفرد منصوب منوّن فيما فوقها.
@@ -945,9 +943,9 @@ private struct PrayerInkLine: View {
         let f = min(1, max(0, progress))
         let s: CGFloat = 12
         ZStack {
-            InkStroke(progress: f, weight: 1.5, ink: Theme.ink, paper: Theme.hairline)
+            InkStroke(progress: f, weight: 1.5, ink: Theme.mark, paper: Theme.hairline)
             GeometryReader { g in
-                InkSunMark(size: s, ink: Theme.ink, paper: Theme.surface)
+                InkSunMark(size: s, ink: Theme.mark, paper: Theme.surface)
                     .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
                     .frame(width: g.size.width, height: g.size.height, alignment: .leading)
                     .animation(reduceMotion ? nil : Motion.smooth, value: f)
