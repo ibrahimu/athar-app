@@ -146,9 +146,12 @@ final class FridayTests: XCTestCase {
         for moment in ["dawn", "before", "saah"] {
             XCTAssertEqual(plan.filter { $0.identifier.hasSuffix(moment) }.count, 2, moment)
         }
+        // التاريخ من مكوّنات المنبّه نفسه لا من «الآن» الحقيقي — فلا يفشل الاختبار إذا مضت الجمعة.
         for request in plan {
-            let fire = (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
-            XCTAssertNotNil(fire)
+            let parts = (request.trigger as? UNCalendarNotificationTrigger)?.dateComponents
+            XCTAssertNotNil(parts?.year)
+            XCTAssertNotNil(parts?.day)
+            XCTAssertNotNil(parts?.hour)
         }
     }
 
