@@ -126,6 +126,8 @@ struct SurahReaderView: View {
     /// ارتفاع الشريط السفلي كما رُسم الآن، تلاوةً أو لا (شريط الموضع، و«القراءة
     /// المريحة» متوقّفةً فوقه): به تقف «حافة المصحف» فوقه فلا يُخفي أسفلَها.
     @State private var measuredBottomBar: CGFloat = 0
+    /// الصفحة تحت الإبهام أثناء سحب «حافة المصحف» — يعرضها سطر الموضع مكان نصّه.
+    @State private var scrubPreview: Int? = nil
     /// حجز المشغّل: صفرٌ حين لا تلاوة، فلا تتغيّر الصفحة.
     private var bottomReserve: CGFloat {
         guard audio.surah != nil || ayahAudio.isActive else { return 0 }
@@ -291,7 +293,14 @@ struct SurahReaderView: View {
                 // مع تلاوة الآية بالآية لأنّ الصوتَ هناك هو الذي يقود الموضع.
                 if isComfort, !ayahAudio.isActive { ComfortBar(scroller: comfort, palette: palette) }
                 // وشريطُ الموضع يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
-                if showsPosition { positionBar }
+                if showsPosition {
+                    positionBar
+                } else if let p = scrubPreview {
+                    // سطر الموضع مطويّ: المعاينة كبسولةٌ صغيرة في مكانه، لا فوق الصفحة.
+                    ReaderPositionLine(page: readerPage, palette: palette, hapticsEnabled: store.hapticsEnabled,
+                                       height: Self.positionBarHeight, preview: p, floating: true, onTap: {})
+                        .allowsHitTesting(false)
+                }
             }
             // يُقاس الشريط كما رُسم فعلًا ويصعد ارتفاعه ليُحجز أسفل الصفحة — بالنمط
             // نفسه الذي تقيس به الصفحةُ ارتفاعَها للملاءمة (PageHeightKey).
@@ -694,6 +703,7 @@ struct SurahReaderView: View {
             palette: palette,
             hapticsEnabled: store.hapticsEnabled,
             height: Self.positionBarHeight,
+            preview: scrubPreview,
             onTap: { showGoToPage = true }
         )
     }
@@ -711,7 +721,8 @@ struct SurahReaderView: View {
                     // أوضاع القائمة تُمرَّر عموديًّا: ضغطٌ قصير قبل التقليب.
                     requiresHold: store.readingMode == .ayah || store.readingMode == .comfort,
                     onTap: { showGoToPage = true },
-                    onJump: { jumpPage = $0 }
+                    onJump: { jumpPage = $0 },
+                    onPreview: { scrubPreview = $0 }
                 )
                 Spacer(minLength: 0)
             }
