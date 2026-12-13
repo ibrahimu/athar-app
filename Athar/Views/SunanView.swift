@@ -22,6 +22,9 @@ struct SunanView: View {
                     othersSection.appearStagger(3)
                     footer.appearStagger(4)
                 }
+                // المفتاح على المكدّس لا على ScrollView: يعيد الرسم مع الطابع واختيار
+                // «موحّد/متعدّد» دون أن يُرجع التمرير إلى أوّله.
+                .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 8)
                 .padding(.bottom, 34)
@@ -29,8 +32,6 @@ struct SunanView: View {
             }
             .scrollIndicators(.hidden)
             .modifier(PaperTopEdge())
-            // المفتاح يعيد الرسم مع الطابع واختيار «موحّد/متعدّد» لألوان الأيقونات.
-            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
         }
         .navigationTitle(loc("السنن الرواتب"))
         .navigationBarTitleDisplayMode(.inline)
@@ -98,7 +99,7 @@ struct SunanView: View {
 
             VStack(spacing: 4) {
                 // أيقونة الفريضة في رقاقتها الملوّنة: لون الصلاة في الوضع المتعدّد، ولون الطابع في الموحّد.
-                IconChip(icon: p.icon, tint: Theme.accent(for: p.rawValue), size: .sm)
+                IconChip(icon: p.icon, tint: Theme.accent(for: p.accentKey), size: .sm)
                 Text(p.title).font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(times?[p].map(clock) ?? "—")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
