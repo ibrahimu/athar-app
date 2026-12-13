@@ -47,7 +47,7 @@ struct WhatsNewView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     VStack(spacing: 8) {
-                        IconChip(icon: "sparkles", tint: Theme.gold, size: .lg)
+                        IconChip(icon: "sparkles", size: .lg)
                         Text(loc("جديد أثر %1$@", Self.version))
                             .font(Theme.display(24, weight: .bold))
                             .foregroundStyle(Theme.ink)
@@ -58,22 +58,19 @@ struct WhatsNewView: View {
                     }
                     .padding(.top, 22)
 
-                    SettingsCard {
+                    InkGroup {
                         ForEach(Array(Self.items.enumerated()), id: \.element.id) { i, item in
                             Button {
                                 onClose()
                                 if let tab = item.tab { onOpen?(tab) }
                             } label: {
-                                SettingsRow(icon: item.icon, tint: Theme.accent(for: item.accent),
-                                            title: item.title, subtitle: item.detail) {
-                                    Image(systemName: "chevron.forward")
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(Theme.inkFaint)
-                                }
+                                InkRow(icon: item.icon, tint: Theme.accent(for: item.accent),
+                                       title: item.title, subtitle: item.detail,
+                                       accessory: item.tab == nil ? .none : .chevron)
                             }
                             .buttonStyle(.plain)
                             .appearStagger(i)
-                            if i < Self.items.count - 1 { SettingsDivider() }
+                            if i < Self.items.count - 1 { InkDivider() }
                         }
                     }
 

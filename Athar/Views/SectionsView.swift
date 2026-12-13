@@ -5,8 +5,9 @@ import SwiftUI
 /// شاشة تجمع أقسام التطبيق كلها في أربع عائلات — القرآن، الصلاة والعبادة، الذكر والعلم، الأدوات —
 /// فما لا يسعه الشريط السفلي (خمسة فقط) يبقى في متناول اليد هنا، والحاضر في الشريط يُميَّز بعلامة.
 ///
-/// فهرسٌ هادئ كفهرس المصحف: كل عائلةٍ صفوفٌ على سطحٍ مسطّح بفواصل شعرية، الأيقونة حبرٌ
-/// رفيع، والحاضر في الشريط نقطة حبرٍ وكلمة خافتة — لا بلاطات ملوّنة ولا دوائر مصبوغة.
+/// «الحبر الملوّن»: بلاطاتٌ على الورق بحدٍّ شعري (عمودان، وثلاثة على الشاشة العريضة)، في كلّ
+/// بلاطة رقاقةُ أيقونةٍ مصبوغة بلون القسم أو بلون الطابع (اختيار «موحّد/متعدّد»)، ورؤوس العائلات
+/// نقطةٌ ملوّنة وعنوانٌ بالحبر — حياةُ الألوان في العلامات، لا في أسطح البطاقات.
 struct SectionsView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @EnvironmentObject private var store: AtharStore
@@ -16,21 +17,24 @@ struct SectionsView: View {
 
     private var wide: Bool { sizeClass == .regular }
 
-    /// بداية نصّ الصفّ: هامش السطح + الأيقونة + الفُرجة — منها تبدأ الفواصل.
-    private static let textInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
+    /// يتبدّل مع الطابع والتوحيد والشريط — لإعادة بناء الشبكات الكسولة التي تخبّئ بلاطاتها.
+    private var gridKey: String {
+        "\(store.effectiveTheme.rawValue)-\(store.unifyIcons)-\(store.visibleTabs.map(\.rawValue).joined())"
+    }
 
     var body: some View {
         ZStack {
             AtharBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 22) {
                     // البحث في الصدر: من يعرف ما يطلب لا يُكلَّف تصفّح إحدى وعشرين بلاطة
                     // ليصل إليه — حرفان يبلغانه الآية والحديث والذكر والحكم من مكان واحد.
-                    inkGroup {
+                    InkGroup {
                         NavigationLink { GlobalSearchView() } label: {
-                            linkRow(icon: "magnifyingglass",
-                                    title: loc("البحث في كل شيء"),
-                                    subtitle: loc("آية أو حديث أو ذكر أو حكم أو اسم — من مكان واحد"))
+                            InkRow(icon: "magnifyingglass",
+                                   tint: Theme.accent(for: "sea"),
+                                   title: loc("البحث في كل شيء"),
+                                   subtitle: loc("آية أو حديث أو ذكر أو حكم أو اسم — من مكان واحد"))
                         }
                         .buttonStyle(.plain)
                     }
@@ -42,21 +46,23 @@ struct SectionsView: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 9) {
-                        groupTitle(loc("التخصيص"))
-                        inkGroup {
+                    VStack(alignment: .leading, spacing: 10) {
+                        InkGroupTitle(loc("التخصيص"))
+                        InkGroup {
                             // تُفتح على محرّر الشريط نفسه، لا على أوّل «المظهر» وهو في ثامن مجموعاته.
                             NavigationLink { AppearanceView(focus: .tabBar) } label: {
-                                linkRow(icon: "square.grid.2x2",
-                                        title: loc("ترتيب الشريط السفلي"),
-                                        subtitle: loc("اختر الأقسام الخمسة التي تظهر أسفل الشاشة. أي قسم هنا يمكن إضافته إلى الشريط"))
+                                InkRow(icon: "square.grid.2x2",
+                                       tint: Theme.accent(for: "dusk"),
+                                       title: loc("ترتيب الشريط السفلي"),
+                                       subtitle: loc("اختر الأقسام الخمسة التي تظهر أسفل الشاشة. أي قسم هنا يمكن إضافته إلى الشريط"))
                             }
                             .buttonStyle(.plain)
-                            SettingsDivider(inset: Self.textInset)
+                            InkDivider()
                             NavigationLink { AppearanceView(focus: .homeCards) } label: {
-                                linkRow(icon: "rectangle.stack",
-                                        title: loc("بطاقات شاشة اليوم"),
-                                        subtitle: loc("رتّب ما يظهر في «اليوم» أو أخفِ ما لا تحتاجه"))
+                                InkRow(icon: "rectangle.stack",
+                                       tint: Theme.accent(for: "dawn"),
+                                       title: loc("بطاقات شاشة اليوم"),
+                                       subtitle: loc("رتّب ما يظهر في «اليوم» أو أخفِ ما لا تحتاجه"))
                             }
                             .buttonStyle(.plain)
                         }
@@ -75,185 +81,111 @@ struct SectionsView: View {
         .toolbar(.hidden, for: .tabBar)
     }
 
+    /// عائلةٌ: رأسها نقطةٌ ملوّنة وعنوان، وتحته بلاطاتها — عمودان على الهاتف وثلاثة على العريضة.
+    private func group(title: String, tabs: [AppTab]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            InkGroupTitle(title)
+            // محاذاة علوية: البلاطات متساوية الارتفاع بحجز سطرَي الوصف.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
+                                     count: wide ? 3 : 2),
+                      spacing: 12) {
+                ForEach(tabs) { tab in sectionLink(tab) }
+            }
+            .id(gridKey)
+        }
+    }
+
     /// الأقسام الغائبة عن الشريط تُدفع هنا؛ أما الحاضرة فيه فيُبدَّل إليها ويُغلق هذا المكدّس،
     /// وإلا صار للمصحف والصلاة نسختان بحالتين منفصلتين.
-    private func group(title: String, tabs: [AppTab]) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            groupTitle(title)
-            inkGroup {
-                // عمودان داخل السطح نفسه على الشاشة العريضة، كفهرس السور.
-                if wide && tabs.count > 1 {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 0, alignment: .top),
-                                        GridItem(.flexible(), spacing: 0, alignment: .top)],
-                              spacing: 0) {
-                        ForEach(Array(tabs.enumerated()), id: \.element) { i, tab in
-                            sectionLink(tab, divider: i >= 2)
-                        }
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(tabs.enumerated()), id: \.element) { i, tab in
-                            sectionLink(tab, divider: i > 0)
-                        }
-                    }
-                }
-            }
-            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)-\(store.visibleTabs.map(\.rawValue).joined())")
-        }
-    }
-
-    private func sectionLink(_ tab: AppTab, divider: Bool) -> some View {
+    @ViewBuilder
+    private func sectionLink(_ tab: AppTab) -> some View {
         let inBar = store.visibleTabs.contains(tab)
-        let row = SectionRow(tab: tab, inBar: inBar)
-        return VStack(spacing: 0) {
-            if divider { SettingsDivider(inset: Self.textInset) }
-            if inBar, let open = onOpenTab {
-                Button { open(tab); dismiss() } label: { row }
-                    .buttonStyle(.plain)
-            } else {
-                NavigationLink { SectionDestination(tab: tab) } label: { row }
-                    .buttonStyle(.plain)
-            }
+        let tile = SectionTile(tab: tab, tint: Theme.accent(for: tab.accentKey), inBar: inBar)
+        if inBar, let open = onOpenTab {
+            Button { open(tab); dismiss() } label: { tile }
+                .pressable()
+        } else {
+            NavigationLink { SectionDestination(tab: tab) } label: { tile }
+                .pressable()
         }
-    }
-
-    // MARK: لبنات الفهرس
-
-    /// سطحٌ مسطّح واحد بحدٍّ شعري، بلا صبغة ولا ظلّ — تُرصّ فيه الصفوف.
-    private func inkGroup<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(spacing: 0) { content() }
-            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
-    }
-
-    private func groupTitle(_ text: String) -> some View {
-        Text(text)
-            .font(Theme.display(13, weight: .semibold))
-            .foregroundStyle(Theme.inkSoft)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func linkRow(icon: String, title: String, subtitle: String) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            IconChip(icon: icon, size: .sm)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(subtitle)
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Theme.Space.sm)
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
-        .frame(minHeight: 56)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", title, subtitle))
     }
 }
 
-// MARK: - صفّ قسم
+// MARK: - رقاقة القسم
 
-/// صفّ قسمٍ في فهرس الأقسام: رمزه بالحبر الليّن، واسمه ووصفه، والحاضر في الشريط
-/// نقطة حبرٍ صغيرة وكلمة خافتة.
-private struct SectionRow: View {
+/// رقاقة أيقونة القسم: كـ`IconChip` تمامًا (دائرةٌ مصمتة خفيفة بلون القسم والرمز بلونه)،
+/// غير أنها ترسم رمز التبويب نفسه — فالصلاة سجّادة والحج كعبة كما في الشريط السفلي.
+struct TabChip: View {
     let tab: AppTab
-    var inBar: Bool
+    var tint: Color = Theme.mark
+    var size: IconChip.Size = .lg
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            // الصلاة والحج رمزاهما مرسومان (سجّادة وكعبة)، فيُرسمان بإطار IconChip الصغير نفسه.
-            TabGlyph(tab: tab, size: 16)
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 24, height: 24)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(tab.title)
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(tab.blurb)
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Theme.Space.sm)
-            if inBar {
-                HStack(spacing: 5) {
-                    InkDot(state: .inked, size: 6)
-                    Text(loc("في الشريط"))
-                        .font(Theme.display(11, weight: .medium))
-                        .foregroundStyle(Theme.inkFaint)
-                }
-            }
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
-        .frame(minHeight: 56, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", tab.title, tab.blurb))
-        .accessibilityValue(inBar ? loc("في الشريط") : "")
+        let c = Theme.iconTint(tint)
+        TabGlyph(tab: tab, size: size.rawValue * 0.42)
+            .foregroundStyle(c)
+            .frame(width: size.rawValue, height: size.rawValue)
+            .background(Circle().fill(Theme.chipFill(c)))
+            .accessibilityHidden(true)
+    }
+}
+
+/// شارة «في الشريط»: كلمةٌ صغيرة بلون العلامة على صبغةٍ خفيفة منه — بلا حدّ ولا ظلّ.
+struct InBarBadge: View {
+    var body: some View {
+        Text(loc("في الشريط"))
+            .font(Theme.display(10, weight: .semibold))
+            .foregroundStyle(Theme.mark)
+            .lineLimit(1)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Theme.chipFill(Theme.mark)))
+            .accessibilityHidden(true)
     }
 }
 
 // MARK: - بطاقة قسم
 
-/// بلاطة قسمٍ مستقلّة (تستعملها «اليوم») بلغة الحبر: رمزٌ بالحبر الليّن بلا دائرةٍ مصبوغة.
+/// بلاطة قسم (في «الأقسام» و«أقسام أخرى» في «اليوم»): ورقٌ بحدٍّ شعري، ورقاقةُ أيقونةٍ
+/// مصبوغة بلون القسم، والاسم بالحبر ووصفه باهت، وشارة «في الشريط» الصغيرة إن كان فيه.
 struct SectionTile: View {
     let tab: AppTab
-    /// باقٍ للتوافق مع من يمرّره؛ البلاطة حبرٌ لا يُصبغ.
+    /// لون القسم — يُمرَّر قيمةً من الأب ليُعاد الرسم فور تبديل الطابع أو «موحّد/متعدّد».
     var tint: Color
-    /// حاضر في الشريط السفلي — يُميَّز بنقطة صغيرة وكلمة، فيعرف المستخدم أين يجده.
+    /// حاضر في الشريط السفلي — يُميَّز بشارة صغيرة، فيعرف المستخدم أين يجده.
     var inBar: Bool = false
 
     var body: some View {
-        AtharCard(padding: 14) {
+        AtharCard(padding: 14, elevation: .e0) {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                HStack(alignment: .top) {
-                    TabGlyph(tab: tab, size: 18)
-                        .foregroundStyle(Theme.inkSoft)
-                        .frame(width: 26, height: 26)
-                        .accessibilityHidden(true)
+                HStack(alignment: .top, spacing: 4) {
+                    TabChip(tab: tab, tint: tint, size: .lg)
                     Spacer(minLength: 4)
-                    if inBar {
-                        HStack(spacing: 4) {
-                            InkDot(state: .inked, size: 5)
-                            Text(loc("في الشريط"))
-                        }
-                        .font(Theme.display(10, weight: .semibold))
-                        .foregroundStyle(Theme.inkFaint)
-                    }
+                    if inBar { InBarBadge() }
                 }
-                Text(tab.title)
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(tab.blurb)
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    // يُحجز سطران دائمًا، فتشترك بلاطات الصفّ في ارتفاع واحد وإن كان وصف
-                    // إحداها سطرًا واحدًا وجارتها سطرين.
-                    .lineLimit(2, reservesSpace: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(tab.title)
+                        .font(Theme.display(15, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(tab.blurb)
+                        .font(Theme.display(11))
+                        .foregroundStyle(Theme.inkFaint)
+                        // يُحجز سطران دائمًا، فتشترك بلاطات الصفّ في ارتفاع واحد وإن كان وصف
+                        // إحداها سطرًا واحدًا وجارتها سطرين.
+                        .lineLimit(2, reservesSpace: true)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(loc("%1$@، %2$@", tab.title, tab.blurb))
+        .accessibilityValue(inBar ? loc("في الشريط") : "")
     }
 }
 

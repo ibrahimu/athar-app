@@ -185,8 +185,8 @@ struct CardSurface: View {
 
 // MARK: - Progress ring
 
-/// حلقة التقدّم بلغة الحبر: مسارٌ شعري باهت، وما بلغه الحبر قوسٌ مصمت بالحبر.
-/// `color` باقٍ في التوقيع للتوافق؛ القوس حبرٌ دائمًا كخطّ InkStroke.
+/// حلقة التقدّم بلغة الحبر: مسارٌ شعري باهت محايد، وما بلغه الحبر قوسٌ مصمت بلون
+/// العلامة. `color`: الحبر ولون الطابع يصيران لون العلامة؛ ولون القسم يبقى (الوضع المتعدّد).
 struct ProgressRing: View {
     var progress: Double
     var color: Color
@@ -221,7 +221,7 @@ struct ProgressRing: View {
 
             Circle()
                 .trim(from: 0, to: p)
-                .stroke(Theme.ink, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(Theme.iconTint(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(Motion.smooth, value: progress)
         }
@@ -235,14 +235,16 @@ struct ProgressRing: View {
 
 struct SectionHeader: View {
     let title: String
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
     var action: (() -> Void)?
     var actionTitle: String = loc("الكل")
 
     var body: some View {
-        // عنوانٌ بالحبر وحده كرأس «السور» في المصحف — لا شارة لون.
-        // `tint` يلوّن كلمة «الكل» وحدها: التأكيد الصغير هو موضع اللون المميّز.
+        // نقطةٌ صغيرة ملوّنة ثم العنوان بالحبر — كرؤوس شاشة «الأقسام». النقطة وكلمة
+        // «الكل» بلون العلامة (أو لون القسم في الوضع المتعدّد).
+        let mark = Theme.iconTint(tint)
         HStack(spacing: 9) {
+            InkHeaderDot(tint: mark, size: 7)
             Text(title)
                 .font(Theme.display(19, weight: .bold))
                 .foregroundStyle(Theme.ink)
@@ -252,7 +254,7 @@ struct SectionHeader: View {
             if let action {
                 Button(actionTitle, action: action)
                     .font(Theme.display(14, weight: .medium))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(mark)
                     // «الكل» سطرٌ نحيل لا يبلغ ثلثي هدف اللمس؛ تُوسَّع منطقته دون تكبير نصّه.
                     .tapTarget()
             }
@@ -326,20 +328,13 @@ enum Haptics {
 // شاشة الإعدادات كانت Form افتراضيًا وسط تصميم مخصص. هذه اللبنات تجعلها
 // من نفس نسيج بقية التطبيق: بطاقات هادئة، فواصل شعرية، ومساحة تتنفّس.
 
-/// عنوان مجموعة: صغير بالحبر الليّن، كعناوين مجموعات فهرس المصحف — بلا نقطة لون.
-/// `tint` باقٍ للتوافق ولا يُرسم.
+/// عنوان مجموعة: نقطةٌ صغيرة بلون العلامة ثم العنوان بالحبر — كرؤوس شاشة «الأقسام».
+/// هو `InkGroupTitle` نفسه باسمه القديم.
 struct SettingsGroupTitle: View {
     let text: String
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
     var body: some View {
-        Text(text)
-            .font(Theme.display(13, weight: .semibold))
-            .foregroundStyle(Theme.inkSoft)
-            // عنوان المجموعة عنوانٌ حقيقة: يقفز إليه VoiceOver بدل تصفّح الصفوف صفًّا صفًّا.
-            .accessibilityAddTraits(.isHeader)
-            .padding(.horizontal, 4)
-            .padding(.bottom, 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        InkGroupTitle(text, tint: tint)
     }
 }
 
@@ -363,9 +358,9 @@ struct SettingsCard<Content: View>: View {
 
 /// فاصل شعري مُزاح ليحاذي بداية النص لا حافة البطاقة.
 struct SettingsDivider: View {
-    /// بداية الخط من الحافة البادئة — ٥٣ لصفوف IconChip (هامش ١٦ + أيقونة ٢٤ + فُرجة ١٣)؛
+    /// بداية الخط من الحافة البادئة — ٦١ لصفوف SettingsRow (هامش ١٦ + رقاقة ٣٢ + فُرجة ١٣)؛
     /// والقوائم ذات المؤشّر الدائري الصغير (٤٦) تمرّر مقاسها حتى يبدأ الخط حيث يبدأ نصّها.
-    var inset: CGFloat = 53
+    var inset: CGFloat = 61
     var body: some View {
         Rectangle()
             .fill(Theme.hairline)
@@ -376,20 +371,24 @@ struct SettingsDivider: View {
 
 // MARK: - رقاقة الأيقونة الموحّدة
 
-/// أيقونة الصفّ بلغة الحبر: رمزٌ أحاديّ بالحبر الليّن في إطارٍ صغير، بلا دائرة ملوّنة —
-/// كأيقونات فهرس المصحف. ثلاثة أحجام لا أكثر: صغيرة للصفوف، متوسّطة للبلاطات،
-/// كبيرة لصفوف الروابط البارزة. `tint` باقٍ في التوقيع للتوافق ولا يُرسم.
+/// أيقونة الصفّ بلغة «الحبر الملوّن»: دائرةٌ مصمتة خفيفة من اللون (١٣٪ فاتحًا، ٢٢٪ داكنًا)
+/// والرمز باللون نفسه — مسطّحة بلا ظلّ ولا حدّ. اللون باختيار المستخدم في «المظهر»:
+/// الموحّد — لون العلامة (`Theme.mark`) لكلّ الأيقونات؛ المتعدّد — لون القسم المُمرَّر.
+/// ثلاثة أحجام لا أكثر: صغيرة للصفوف، متوسّطة لصفوف القوائم، كبيرة للبلاطات والروابط البارزة.
 struct IconChip: View {
-    enum Size: CGFloat { case sm = 24, md = 26, lg = 28 }
+    enum Size: CGFloat { case sm = 32, md = 38, lg = 44 }
     let icon: String
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
     var size: Size = .md
 
     var body: some View {
+        let c = Theme.iconTint(tint)
         Image(systemName: icon)
-            .font(.system(size: size.rawValue * 0.68, weight: .regular))
-            .foregroundStyle(Theme.inkSoft)
+            .font(.system(size: size.rawValue * 0.44, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(c)
             .frame(width: size.rawValue, height: size.rawValue)
+            .background(Circle().fill(Theme.chipFill(c)))
             // الرقاقة زينة الصفّ لا معناه: من دون هذا يقرأ VoiceOver اسم الرمز
             // («text.book.closed.fill») قبل العنوان، وهو لغوٌ لا يفيد السامع.
             .accessibilityHidden(true)
@@ -399,7 +398,7 @@ struct IconChip: View {
 /// صف رابط بارز داخل بطاقة: رقاقة كبيرة، عنوان ووصف، وسهم — بدل أربع نسخ يدوية.
 struct AtharLinkRow: View {
     let icon: String
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
     let title: String
     var subtitle: String? = nil
     var padding: CGFloat = 16
@@ -428,10 +427,10 @@ struct AtharLinkRow: View {
     }
 }
 
-/// صف إعداد: أيقونة بالحبر الليّن، عنوان، ووصف اختياري، ثم عنصر التحكم.
+/// صف إعداد: رقاقة أيقونة ملوّنة، عنوان بالحبر، ووصف اختياري، ثم عنصر التحكم.
 struct SettingsRow<Trailing: View>: View {
     let icon: String
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
     let title: String
     var subtitle: String? = nil
     @ViewBuilder var trailing: Trailing
@@ -462,7 +461,7 @@ struct SettingsRow<Trailing: View>: View {
 }
 
 extension SettingsRow where Trailing == EmptyView {
-    init(icon: String, tint: Color = Theme.accent, title: String, subtitle: String? = nil) {
+    init(icon: String, tint: Color = Theme.mark, title: String, subtitle: String? = nil) {
         self.init(icon: icon, tint: tint, title: title, subtitle: subtitle) { EmptyView() }
     }
 }
@@ -491,7 +490,7 @@ protocol SettingsChoice: Hashable, Identifiable {
 
 struct SettingsPickerRow<T: SettingsChoice>: View {
     let icon: String
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
     let title: String
     let options: [T]
     @Binding var selection: T
@@ -539,7 +538,7 @@ struct SettingsChoiceList<T: SettingsChoice>: View {
                                     // وهي مخفيّة عن قارئ الشاشة لأن الصفّ نفسه يحمل سمة «مختار».
                                     Image(systemName: selection == option ? "checkmark.circle.fill" : "circle")
                                         .font(.system(size: 18))
-                                        .foregroundStyle(selection == option ? Theme.ink : Theme.inkFaint)
+                                        .foregroundStyle(selection == option ? Theme.mark : Theme.inkFaint)
                                         .padding(.top, 1)
                                         .accessibilityHidden(true)
 
@@ -562,7 +561,7 @@ struct SettingsChoiceList<T: SettingsChoice>: View {
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(selection == option ? .isSelected : [])
 
-                            if i < options.count - 1 { SettingsDivider() }
+                            if i < options.count - 1 { SettingsDivider(inset: 44) }
                         }
                     }
                 }
@@ -630,7 +629,7 @@ struct SurahMedallion: View {
 struct AyahMedallion: View {
     let number: Int
     var size: CGFloat = 26
-    var tint: Color = Theme.gold
+    var tint: Color = Theme.ornament
 
     private var arabicDigits: String {
         let ar = Array("٠١٢٣٤٥٦٧٨٩")
@@ -671,25 +670,21 @@ struct AyahMedallion: View {
 /// التطبيق وAppLanguage في الملفات المشتركة مع الويدجت.
 extension AppLanguage: SettingsChoice {}
 
-// MARK: - أزرار موحّدة (لغة الحبر)
+// MARK: - أزرار موحّدة (الحبر الملوّن)
 //
 // زرّان لا ثالث لهما في التطبيق كلّه:
-// - الأساسي: حبرٌ مصمت ونصّه بلون الورق (onAccent).
-// - الثانوي: ورقٌ بحدٍّ شعري ونصّه بالحبر.
-// لا تدرّج ولا ظلّ ولا صبغة قسم. اللون الوحيد المحفوظ هو لون الخطر للحذف والتصفير،
-// لأنه معنىً لا زينة.
+// - الأساسي: لون العلامة (`Theme.mark`) مصمتًا ونصّه onAccent.
+// - الثانوي: ورقٌ بحدٍّ شعري ونصّه بلون العلامة.
+// لا تدرّج ولا ظلّ. ولون الخطر محفوظٌ للحذف والتصفير، لأنه معنىً لا زينة.
+// ولا ألوان أقسامٍ في الأزرار: لون العلامة مضمونُ التباين مع onAccent في كلّ طابع.
 
-/// لون الزرّ من `tint` المُمرَّر: الحبر دائمًا، إلا لون الخطر فيبقى (تحذيرٌ لا زخرفة).
+/// لون الزرّ من `tint` المُمرَّر: لون العلامة دائمًا، إلا لون الخطر فيبقى (تحذيرٌ لا زخرفة).
 func atharButtonInk(_ tint: Color) -> Color {
-    let probe = UITraitCollection(userInterfaceStyle: .light)
-    if UIColor(tint).resolvedColor(with: probe) == UIColor(Theme.danger).resolvedColor(with: probe) {
-        return Theme.danger
-    }
-    return Theme.ink
+    Theme.same(tint, Theme.danger) ? Theme.danger : Theme.mark
 }
 
-/// الزر الأساسي (CTA): حبرٌ مصمت (رموز Theme كلّها حبرٌ الآن)، نص onAccent، بلا ظلّ ولا توهّج.
-/// `gradient` و`glowTint` باقيان للتوافق؛ الأول تعبئةٌ مصمتة، والثاني لا يُرسم.
+/// الزر الأساسي (CTA): لون العلامة مصمتًا، نص onAccent، بلا ظلّ ولا توهّج.
+/// `gradient` و`glowTint` باقيان للتوافق؛ الأول تعبئةٌ مصمتة (Theme.accentGradient = لون العلامة)، والثاني لا يُرسم.
 struct AtharPrimaryButton: View {
     let title: String
     var icon: String? = nil
@@ -726,7 +721,7 @@ extension View {
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(gradient))
     }
 
-    /// زر ثانوي: ورقٌ بحدٍّ شعري ونصّه بالحبر — بلا صبغة قسم.
+    /// زر ثانوي: ورقٌ بحدٍّ شعري ونصّه بلون العلامة — بلا صبغة قسم.
     /// `tint` لا يُرسم إلا أن يكون لون الخطر (انظر atharButtonInk).
     func softButton(_ tint: Color = Theme.accent, radius: CGFloat = Theme.Radius.md) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -743,18 +738,18 @@ extension View {
 
 /// علامة إتمامٍ صغير لمرّة واحدة — هي «تشرّب الحبر» (InkSoak) نفسه: حبرٌ ينتشر في الورق
 /// ثم يغيب، بلا أثرٍ باقٍ (يحمل المضيف علامته). ومع «تقليل الحركة» لا انتشار.
-/// `tint` باقٍ في التوقيع للتوافق؛ الإتمام بالحبر.
+/// اللون لون العلامة، أو لون القسم في الوضع المتعدّد.
 struct CompletionBloom: View {
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.mark
 
     var body: some View {
-        InkSoak(tint: Theme.ink, mark: 0, ring: 0)
+        InkSoak(tint: Theme.iconTint(tint), mark: 0, ring: 0)
     }
 }
 
 // MARK: - أنماط أزرار مسطّحة (للاستعمال الجديد)
 
-/// النمط الأساسي: حبرٌ مصمت ونصّ onAccent، بلا ظلّ. `tint` لا يُرسم إلا لون الخطر.
+/// النمط الأساسي: لون العلامة مصمتًا ونصّ onAccent، بلا ظلّ. `tint` لا يُرسم إلا لون الخطر.
 /// يخفت قليلًا عند الضغط ويصغر صغرًا طفيفًا (إلا مع «تقليل الحركة»).
 struct AtharPrimaryButtonStyle: ButtonStyle {
     var tint: Color = Theme.accent
@@ -777,7 +772,7 @@ struct AtharPrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// النمط الثانوي: ورقٌ بحدّ شعري ونصّه بالحبر. `tint` لا يُرسم إلا لون الخطر.
+/// النمط الثانوي: ورقٌ بحدّ شعري ونصّه بلون العلامة. `tint` لا يُرسم إلا لون الخطر.
 struct AtharSecondaryButtonStyle: ButtonStyle {
     var tint: Color = Theme.accent
     var radius: CGFloat = Theme.Radius.md
