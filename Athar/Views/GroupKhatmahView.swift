@@ -10,8 +10,9 @@ struct GroupKhatmahView: View {
     @State private var days = 30
     @State private var confirmLeave = false
 
-    /// لون الخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر.
-    private var tint: Color { Theme.gold }
+    /// لون قسم الختمة (ذهبيّ في الوضع المتعدّد، ولون الطابع في الموحّد): للخلفية
+    /// الزخرفية ولرقائق الأيقونات وحلقة المجموع.
+    private var tint: Color { Theme.accent(for: AppTab.khatmah.accentKey) }
 
     var body: some View {
         ScrollView {
@@ -58,8 +59,8 @@ struct GroupKhatmahView: View {
     private var pendingCard: some View {
         AtharCard(padding: 16) {
             VStack(spacing: 12) {
-                IconChip(icon: service.fetchFailed ? "exclamationmark.arrow.triangle.2.circlepath" : "person.3",
-                         size: .lg)
+                IconChip(icon: service.fetchFailed ? "exclamationmark.arrow.triangle.2.circlepath" : "person.3.fill",
+                         tint: tint, size: .lg)
                 Text(service.fetchFailed ? loc("تعذّر جلب ختمتك الجماعية") : loc("جارٍ جلب ختمتك الجماعية…"))
                     .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center)
@@ -85,7 +86,7 @@ struct GroupKhatmahView: View {
     private var intro: some View {
         AtharCard(padding: 16) {
             HStack(spacing: 12) {
-                IconChip(icon: "person.3", size: .lg)
+                IconChip(icon: "person.3.fill", tint: tint, size: .lg)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(loc("ختمة يتشاركها الأهل أو الأصدقاء: كلٌّ يقرأ في مصحفه ويرى تقدّم الآخرين."))
                         .font(Theme.display(14)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
@@ -101,7 +102,7 @@ struct GroupKhatmahView: View {
 
     private var createCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsGroupTitle(text: loc("أنشئ ختمة"))
+            SettingsGroupTitle(text: loc("أنشئ ختمة"), tint: tint)
             SettingsCard {
                 field(loc("اسم الختمة"), text: $title, placeholder: loc("ختمة العائلة"))
                 SettingsDivider(inset: 16)
@@ -114,7 +115,7 @@ struct GroupKhatmahView: View {
                     // تمييز العدد كما في شاشة الختمة: «٧ أيام» لا «٧ يومًا».
                     Text(loc("%1$@ %2$@", $0.counterText, (3...10).contains($0) ? loc("أيام") : loc("يومًا"))).tag($0)
                 } }
-                        .pickerStyle(.menu).tint(Theme.ink)
+                        .pickerStyle(.menu).tint(Theme.iconTint(tint))
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
             }
@@ -129,7 +130,7 @@ struct GroupKhatmahView: View {
 
     private var joinCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsGroupTitle(text: loc("أو انضم برمز"))
+            SettingsGroupTitle(text: loc("أو انضم برمز"), tint: tint)
             SettingsCard {
                 field(loc("الرمز"), text: $code, placeholder: loc("ستة أحرف"))
                 SettingsDivider(inset: 16)
@@ -150,16 +151,16 @@ struct GroupKhatmahView: View {
                 Text(g.title).font(Theme.display(18, weight: .bold)).foregroundStyle(Theme.ink)
                 HStack(spacing: 8) {
                     Text(loc("الرمز")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                    Text(g.code).font(.custom("NotoNaskhArabic-Bold", size: 22)).foregroundStyle(Theme.ink).tracking(4)
+                    Text(g.code).font(.custom("NotoNaskhArabic-Bold", size: 22)).foregroundStyle(Theme.iconTint(tint)).tracking(4)
                     Spacer()
                     ShareLink(item: loc("انضم إلى ختمة «%1$@» في تطبيق أثر بالرمز: %2$@", g.title, g.code)) {
                         Label(loc("مشاركة"), systemImage: "square.and.arrow.up").font(Theme.display(13, weight: .semibold))
                     }
                 }
                 let total = members.reduce(0) { $0 + $1.pages }
-                ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: Theme.ink, lineWidth: 2)
+                ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: tint, lineWidth: 3)
                     .frame(width: 70, height: 70)
-                    .overlay(Text(verbatim: "\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink))
+                    .overlay(Text(verbatim: "\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.iconTint(tint)))
                 // صفحات كلّ عضوٍ تُعدّ من أوّل المصحف، فجمعُها يحسب الصفحةَ الواحدة
                 // مرارًا — فلا يصحّ نسبتُه إلى ٦٠٤. يُقال ما هو: مجموعُ ما قرأوه.
                 // (والحلقة تبقى مؤشّرًا مقيَّدًا لا كسرًا دقيقًا.)
@@ -177,20 +178,23 @@ struct GroupKhatmahView: View {
 
     private var membersCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsGroupTitle(text: loc("الأعضاء"))
-            SettingsCard {
+            SettingsGroupTitle(text: loc("الأعضاء"), tint: tint)
+            InkGroup {
                 if members.isEmpty {
                     Text(loc("لا أعضاء بعد — شارك الرمز.")).font(Theme.display(13)).foregroundStyle(Theme.inkFaint).padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                // صفّ العضو على InkRow: رقاقته بلون الختمة، وخطٌّ رفيع بما بلغه من المصحف، وعدد صفحاته.
                 ForEach(Array(members.enumerated()), id: \.element.id) { i, m in
-                    HStack(spacing: 12) {
-                        IconChip(icon: m.mine ? "person.fill.checkmark" : "person", size: .sm)
-                        Text(m.name.isEmpty ? loc("عضو") : m.name).font(Theme.display(15, weight: m.mine ? .semibold : .regular)).foregroundStyle(Theme.ink)
-                        Spacer()
-                        Text(loc("%1$@ صفحة", m.pages.counterText)).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Theme.inkSoft).monospacedDigit()
+                    InkRow(icon: m.mine ? "person.fill.checkmark" : "person.fill", tint: tint,
+                           title: m.name.isEmpty ? loc("عضو") : m.name,
+                           progress: min(1, Double(m.pages) / Double(Quran.pageCount))) {
+                        Text(loc("%1$@ صفحة", m.pages.counterText))
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundStyle(m.mine ? Theme.iconTint(tint) : Theme.inkSoft)
+                            .monospacedDigit()
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    if i < members.count - 1 { SettingsDivider() }
+                    if i < members.count - 1 { InkDivider() }
                 }
             }
         }

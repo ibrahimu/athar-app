@@ -57,13 +57,13 @@ struct MushafView: View {
                     LazyVStack(spacing: 16) {
                         if query.isEmpty {
                             // فهرسٌ هادئ كصفحة كتاب: «أين وقفتُ» أوّلًا، ثم العلامات، ثم
-                            // الأبواب صفوفًا على سطحٍ واحد بفواصل شعرية، ثم السور. لا بلاطات
-                            // ملوّنة ولا رقاقات: الأيقونة حبرٌ رفيع، والتقدّم خطُّ حبر.
+                            // الأبواب صفوفًا على سطحٍ واحد بفواصل شعرية، ثم السور. كلّ صفٍّ
+                            // برقاقة أيقونته الملوّنة (لون القسم أو لون الطابع)، والتقدّم خطٌّ بلونها.
                             readingGroup
                             if !store.bookmarks.isEmpty { bookmarksCard }
                             practiceGroup
                             moreGroup
-                            groupTitle(loc("suras"))
+                            InkGroupTitle(loc("suras"))
                                 .padding(.top, 6)
                         }
 
@@ -71,7 +71,7 @@ struct MushafView: View {
                         if let n = pageJump { pageJumpCard(n) }
                         if let j = juzJump { juzJumpCard(j) }
                         if let s = surahJump, let su = Quran.surah(s) {
-                            inkGroup {
+                            InkGroup {
                                 NavigationLink { SurahReaderView(surahId: s) } label: {
                                     SurahRow(surah: su, plain: true)
                                 }
@@ -85,7 +85,7 @@ struct MushafView: View {
                         // وعلى الشاشة العريضة عمودان داخل السطح نفسه: صفٌّ عرضُه سبعُمئة نقطة
                         // يحمل اسمًا وسطرًا وبقيّتُه بياض، والفهرسُ يطول حتى يُملّ التمرير.
                         if !filtered.isEmpty {
-                            inkGroup {
+                            InkGroup {
                                 if wide {
                                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 0, alignment: .top),
                                                         GridItem(.flexible(), spacing: 0, alignment: .top)],
@@ -105,7 +105,7 @@ struct MushafView: View {
                         }
 
                         if !hits.isEmpty {
-                            SettingsGroupTitle(text: loc("آيات مطابقة"))
+                            InkGroupTitle(loc("آيات مطابقة"))
                             ForEach(hits) { ref in
                                 NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
                                     SearchHitRow(ref: ref, query: query)
@@ -191,12 +191,13 @@ struct MushafView: View {
     /// ليتبيّن الطالب قبل أن يذهب أهو الموضع الذي أراد.
     private func jumpCard(icon: String, title: String, ref: AyahRef) -> some View {
         NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
-            inkRow(icon: icon, title: title,
-                   subtitle: loc("سورة %1$@ · الجزء %2$@ · صفحة %3$@",
-                                 Quran.surah(ref.surah)?.name ?? "",
-                                 Quran.juz(of: ref).counterText,
-                                 Quran.page(of: ref).counterText))
-                .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+            InkGroup {
+                indexRow(icon: icon, tint: Theme.accent(for: AppTab.mushaf.accentKey), title: title,
+                         subtitle: loc("سورة %1$@ · الجزء %2$@ · صفحة %3$@",
+                                       Quran.surah(ref.surah)?.name ?? "",
+                                       Quran.juz(of: ref).counterText,
+                                       Quran.page(of: ref).counterText))
+            }
         }
         .buttonStyle(.plain)
     }
@@ -235,7 +236,7 @@ struct MushafView: View {
                         .font(Theme.display(12, weight: .medium))
                     Image(systemName: "arrow.up.forward").font(.system(size: 9, weight: .semibold))
                 }
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.mark)
             }
             Text(loc("مُدقَّق على مصحف المدينة · يُنقل كما هو دون تغيير"))
                 .font(Theme.display(11))
@@ -255,19 +256,19 @@ struct MushafView: View {
         let last = store.lastRead.flatMap { r in Quran.surah(r.surah).map { (r, $0) } }
         let stop = store.stopMark.flatMap { r in Quran.surah(r.surah).map { (r, $0) } }
         if last != nil || stop != nil {
-            inkGroup {
+            InkGroup {
                 if let (ref, su) = last {
                     NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
                         continueRow(ref, su)
                     }
                     .buttonStyle(.plain)
-                    if stop != nil { inkDivider }
+                    if stop != nil { InkDivider() }
                 }
                 if let (mark, su) = stop {
                     NavigationLink { SurahReaderView(surahId: mark.surah, scrollTo: mark) } label: {
-                        inkRow(icon: "pin", title: loc("myStop"),
-                               subtitle: loc("سورة %1$@ · آية %2$@ · ص %3$@", su.name,
-                                             mark.ayah.counterText, Quran.page(of: mark).counterText))
+                        indexRow(icon: "pin.fill", tint: Theme.accent(for: "maghrib"), title: loc("myStop"),
+                                 subtitle: loc("سورة %1$@ · آية %2$@ · ص %3$@", su.name,
+                                               mark.ayah.counterText, Quran.page(of: mark).counterText))
                     }
                     .buttonStyle(.plain)
                 }
@@ -278,7 +279,8 @@ struct MushafView: View {
     private func continueRow(_ ref: AyahRef, _ su: Surah) -> some View {
         let page = Quran.page(of: ref)
         let meta = loc("ص %1$@ · الجزء %2$@", page.counterText, Quran.juz(of: ref).counterText)
-        return HStack(alignment: .center, spacing: Theme.Space.md) {
+        return HStack(alignment: .center, spacing: 12) {
+            IconChip(icon: "book.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .md)
             VStack(alignment: .leading, spacing: 6) {
                 Text(loc("continueReading"))
                     .font(Theme.display(12, weight: .semibold))
@@ -292,13 +294,14 @@ struct MushafView: View {
                     .font(Theme.display(12))
                     .foregroundStyle(Theme.inkFaint)
                     .monospacedDigit()
-                InkStroke(progress: Double(page) / Double(Quran.pageCount), weight: 1.5)
+                InkStroke(progress: Double(page) / Double(Quran.pageCount), weight: 1.5,
+                          ink: Theme.iconTint(Theme.accent(for: AppTab.mushaf.accentKey)))
                     .padding(.top, 8)
             }
             Spacer(minLength: Theme.Space.sm)
             chevron
         }
-        .padding(.horizontal, Theme.Space.lg)
+        .padding(.horizontal, 16)
         .padding(.vertical, Theme.Space.lg)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -308,39 +311,48 @@ struct MushafView: View {
     // MARK: الأبواب
 
     /// الحفظ والختمة والورد والتدبّر والقراءات: ما يعود إليه القارئ كلّ يوم.
+    /// ألوان الرقائق ألوان أقسامها في شاشة «الأقسام» (AppTab.accentKey) — فتبقى
+    /// الختمة ذهبيّةً والحفظ بحريًّا في الوضع المتعدّد، وكلّها لون الطابع في الموحّد.
     private var practiceGroup: some View {
-        inkGroup {
+        InkGroup {
             NavigationLink { HifzView() } label: {
-                inkRow(icon: "brain.head.profile", title: loc("memorize"), subtitle: hifzSubtitle,
-                       badge: !store.dueForReview.isEmpty)
+                indexRow(icon: "brain.head.profile", tint: Theme.accent(for: AppTab.hifz.accentKey),
+                         title: loc("memorize"), subtitle: hifzSubtitle,
+                         badge: !store.dueForReview.isEmpty)
             }
             .buttonStyle(.plain)
-            inkDivider
+            InkDivider()
             NavigationLink { KhatmahView() } label: {
-                inkRow(icon: "book.closed", title: loc("khatmah"),
-                       subtitle: store.khatmahActive
-                           ? "\(Int((khatmahProgress * 100).rounded()).counterText)٪ — اليوم \(store.khatmahDayIndex.counterText)"
-                           : loc("startKhatmahSub"),
-                       badge: store.khatmahActive && store.khatmahDelta < 0,
-                       progress: store.khatmahActive ? khatmahProgress : nil)
+                indexRow(icon: "book.closed.fill", tint: Theme.accent(for: AppTab.khatmah.accentKey),
+                         title: loc("khatmah"),
+                         subtitle: store.khatmahActive
+                             ? "\(Int((khatmahProgress * 100).rounded()).counterText)٪ — اليوم \(store.khatmahDayIndex.counterText)"
+                             : loc("startKhatmahSub"),
+                         badge: store.khatmahActive && store.khatmahDelta < 0,
+                         progress: store.khatmahActive ? khatmahProgress : nil)
             }
             .buttonStyle(.plain)
-            inkDivider
+            InkDivider()
             NavigationLink { WirdView() } label: {
-                inkRow(icon: "sun.horizon", title: loc("الورد"), subtitle: wirdSubtitle,
-                       badge: store.wirdEnabled && store.wirdDoneToday < store.wirdTarget)
+                indexRow(icon: "sun.horizon.fill", tint: Theme.accent(for: AppTab.wird.accentKey),
+                         title: loc("الورد"), subtitle: wirdSubtitle,
+                         badge: store.wirdEnabled && store.wirdDoneToday < store.wirdTarget,
+                         progress: store.wirdDoneToday > 0
+                             ? min(1, Double(store.wirdDoneToday) / Double(max(1, store.wirdTarget))) : nil)
             }
             .buttonStyle(.plain)
-            inkDivider
+            InkDivider()
             NavigationLink { NotesView() } label: {
-                inkRow(icon: "square.and.pencil", title: loc("تدبّراتي"), subtitle: notesSubtitle)
+                indexRow(icon: "square.and.pencil", tint: Theme.accent(for: "dusk"),
+                         title: loc("تدبّراتي"), subtitle: notesSubtitle)
             }
             .buttonStyle(.plain)
-            inkDivider
+            InkDivider()
             // الشاخصة لا الإشارة المرجعية: تلك رمز «العلامات»، فلا يختلط البابان.
             NavigationLink { ReadingPathsView() } label: {
-                inkRow(icon: "signpost.right", title: loc("قراءاتي"),
-                       subtitle: loc("مواضع مستقلة لختماتك ومراجعتك"))
+                indexRow(icon: "signpost.right.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey),
+                         title: loc("قراءاتي"),
+                         subtitle: loc("مواضع مستقلة لختماتك ومراجعتك"))
             }
             .buttonStyle(.plain)
         }
@@ -348,22 +360,25 @@ struct MushafView: View {
 
     /// الاستماع والقيام والدعاء.
     private var moreGroup: some View {
-        inkGroup {
+        InkGroup {
             NavigationLink { RecitationView() } label: {
                 // «التلاوة» اسمُ القسم في الأقسام وعنوانِ شاشته؛ والوصفُ في السطر تحته.
-                inkRow(icon: "waveform", title: loc("التلاوة"), subtitle: recitationSubtitle)
+                indexRow(icon: "waveform", tint: Theme.accent(for: AppTab.recitation.accentKey),
+                         title: loc("التلاوة"), subtitle: recitationSubtitle)
             }
             .buttonStyle(.plain)
-            inkDivider
+            InkDivider()
             NavigationLink { QiyamReaderView() } label: {
-                inkRow(icon: "book.pages", title: loc("مصحف القيام"), subtitle: loc("200 لوحة قراءة"))
+                indexRow(icon: "book.pages.fill", tint: Theme.accent(for: "night"),
+                         title: loc("مصحف القيام"), subtitle: loc("200 لوحة قراءة"))
             }
             .buttonStyle(.plain)
-            inkDivider
+            InkDivider()
             // بابٌ ظاهر لا يُشترط لبلوغه ختمة: كثيرٌ ممّن يختم لا يمرّ بتحدّي الختمة أصلًا.
             NavigationLink { KhatmahDuaView() } label: {
-                inkRow(icon: "hands.sparkles", title: loc("دعاء الختمة"),
-                       subtitle: loc("مواضع الدعاء في القرآن — تدعو بها إذا ختمت"))
+                indexRow(icon: "hands.sparkles.fill", tint: Theme.accent(for: "gold"),
+                         title: loc("دعاء الختمة"),
+                         subtitle: loc("مواضع الدعاء في القرآن — تدعو بها إذا ختمت"))
             }
             .buttonStyle(.plain)
         }
@@ -375,31 +390,16 @@ struct MushafView: View {
 
     // MARK: لبنات الفهرس
 
-    /// سطحٌ مسطّح واحد بحدٍّ شعري، بلا صبغة ولا ظلّ — تُرصّ فيه الصفوف.
-    private func inkGroup<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(spacing: 0) { content() }
-            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
-    }
-
     /// صفّ سورةٍ في مجموعة السور، وفوقه فاصلٌ شعري إلا في أوّل صفّ.
     private func surahLink(_ surah: Surah, divider: Bool) -> some View {
         VStack(spacing: 0) {
-            if divider { inkDivider }
+            if divider { InkDivider() }
             NavigationLink { SurahReaderView(surahId: surah.id) } label: {
                 SurahRow(surah: surah, plain: true)
             }
             // صفٌّ داخل سطحٍ مقسوم: لا ينكمش وحده بين جيرانه.
             .buttonStyle(.plain)
         }
-    }
-
-    /// فاصلٌ شعري يبدأ حيث يبدأ نصّ الصفّ.
-    private var inkDivider: some View {
-        Rectangle()
-            .fill(Theme.hairline)
-            .frame(height: 0.7)
-            .padding(.leading, Theme.Space.lg + 24 + Theme.Space.md)
     }
 
     private var chevron: some View {
@@ -409,54 +409,19 @@ struct MushafView: View {
             .accessibilityHidden(true)
     }
 
-    private func groupTitle(_ text: String) -> some View {
-        Text(text)
-            .font(Theme.display(13, weight: .semibold))
-            .foregroundStyle(Theme.inkSoft)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    /// صفّ الفهرس: أيقونةٌ بحبرٍ رفيع، والعنوان ووصفه، ونقطة حبرٍ صغيرة إن كان الباب
-    /// ينتظر صاحبه (مراجعةٌ مستحقّة، ختمةٌ متأخّرة، وردٌ لم يتمّ)، وخطُّ تقدّمٍ حيث له معنى.
-    private func inkRow(icon: String, title: String, subtitle: String,
-                        badge: Bool = false, progress: Double? = nil) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(subtitle)
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let progress {
-                    InkStroke(progress: progress, weight: 1.5)
-                        .frame(maxWidth: 180)
-                        .padding(.top, 6)
-                }
+    /// صفّ الفهرس على InkRow المشترك: رقاقة الأيقونة الملوّنة، والعنوان ووصفه، ونقطةٌ
+    /// بلون القسم إن كان الباب ينتظر صاحبه (مراجعةٌ مستحقّة، ختمةٌ متأخّرة، وردٌ لم يتمّ)،
+    /// وخطُّ تقدّمٍ بلونه حيث له معنى.
+    private func indexRow(icon: String, tint: Color, title: String, subtitle: String,
+                          badge: Bool = false, progress: Double? = nil) -> some View {
+        InkRow(icon: icon, tint: tint, title: title, subtitle: subtitle, progress: progress) {
+            HStack(spacing: 8) {
+                if badge { InkHeaderDot(tint: tint, size: 7) }
+                chevron
             }
-            Spacer(minLength: Theme.Space.sm)
-            if badge {
-                Circle().fill(Theme.ink)
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-            }
-            chevron
         }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
-        .frame(minHeight: 56)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", title, subtitle))
-        .accessibilityValue(badge ? loc("بانتظارك") : "")
+        .frame(minHeight: 60)
+        .modifier(IndexRowWaiting(badge: badge, progress: progress))
     }
 
     /// عنوان بلاطة الحفظ: المستحقّ اليوم أولًا، وإلا المحفوظ. يُفرَد ويُثنّى هنا لأن
@@ -507,44 +472,24 @@ struct MushafView: View {
         let shown = Array(all.prefix(3))
         let more = all.count > shown.count
         return VStack(spacing: 8) {
-            groupTitle(loc("علاماتي"))
-            inkGroup {
+            InkGroupTitle(loc("علاماتي"), tint: Theme.accent(for: "gold"))
+            InkGroup {
                 // العلامات محفوظة بترتيب المصحف، فالثلاثُ الأولى هي أوائله دائمًا — وما
                 // بعدها يُبلَغ من صفّ «كل العلامات» بعددها، فلا تضيع علامةٌ في جزء عمّ.
                 ForEach(Array(shown.enumerated()), id: \.element) { i, ref in
                     NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
-                        BookmarkRow(ref: ref, plain: true)
-                            .padding(.horizontal, Theme.Space.lg)
-                            .padding(.vertical, 11)
-                            .frame(minHeight: 56)
-                            .contentShape(Rectangle())
+                        BookmarkRow(ref: ref)
                     }
                     // صفٌّ داخل بطاقة مقسومة: لا ينكمش وحده بين جيرانه.
                     .buttonStyle(.plain)
-                    if i < shown.count - 1 || more { inkDivider }
+                    if i < shown.count - 1 || more { InkDivider() }
                 }
                 if more {
                     NavigationLink { BookmarksListView() } label: {
-                        HStack(spacing: Theme.Space.md) {
-                            Image(systemName: "list.bullet")
-                                .font(.system(size: 16, weight: .regular))
-                                .foregroundStyle(Theme.inkSoft)
-                                .frame(width: 24)
-                                .accessibilityHidden(true)
-                            Text(loc("كل العلامات"))
-                                .font(Theme.display(15, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                            Spacer()
-                            Text(all.count.counterText)
-                                .font(Theme.display(13, weight: .medium))
-                                .foregroundStyle(Theme.inkFaint)
-                                .monospacedDigit()
-                            chevron
-                        }
-                        .padding(.horizontal, Theme.Space.lg)
-                        .padding(.vertical, 11)
-                        .frame(minHeight: 56)
-                        .contentShape(Rectangle())
+                        InkRow(icon: "list.bullet", tint: Theme.accent(for: "gold"),
+                               title: loc("كل العلامات"),
+                               accessory: .value(all.count.counterText))
+                            .frame(minHeight: 56)
                     }
                     .buttonStyle(.plain)
                 }
@@ -553,19 +498,33 @@ struct MushafView: View {
     }
 }
 
+/// يعلن انتظار الباب لـVoiceOver مع نسبة تقدّمه إن كانت — بدل النقطة الملوّنة التي لا تُسمع.
+private struct IndexRowWaiting: ViewModifier {
+    let badge: Bool
+    let progress: Double?
+    func body(content: Content) -> some View {
+        if badge {
+            let pct = progress.map { loc("%1$@٪", Int((min(1, max(0, $0)) * 100).rounded()).counterText) }
+            content.accessibilityValue([pct, loc("بانتظارك")].compactMap { $0 }.joined(separator: "، "))
+        } else {
+            content
+        }
+    }
+}
+
 // MARK: - صف السورة
 
 struct SurahRow: View {
     let surah: Surah
-    // يُقرأ لون الطابع هنا (لا داخل النجمة) ليتبدّل الصف مع الثيم فورًا.
-    var accent: Color = Theme.accent
+    // يُقرأ لون العلامة هنا (لا داخل النجمة) ليتبدّل الصف مع الثيم فورًا.
+    var accent: Color = Theme.mark
 
     /// «مكية · 7 آيات» بالترتيب نفسه الذي يظهر في صفّ التلاوة: يُمرَّر String لا
     /// LocalizedStringKey (فذاك يفكّك الأجزاء المُدخَلة ويقلب ترتيبها)، وعلامة RLM
     /// تثبّت اتجاه القراءة مهما كان مسار Text.
     private var meta: String { "\u{200F}\(surah.revelation) · \(surah.ayahCount.ayahCountText)" }
 
-    /// صفٌّ مسطّح داخل مجموعةٍ واحدة (فهرس المصحف): رقمٌ صغير بالحبر بلا نجمة، والاسم،
+    /// صفٌّ مسطّح داخل مجموعةٍ واحدة (فهرس المصحف): رقمٌ في رقاقةٍ ملوّنة، والاسم،
     /// ووصفٌ خافت — والفواصلُ الشعرية والسطحُ يرسمهما المُضيف. الافتراضيّ البطاقة كما كانت
     /// (نتائج البحث الشامل).
     var plain = false
@@ -575,18 +534,21 @@ struct SurahRow: View {
     }
 
     private var plainBody: some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
+        HStack(alignment: .center, spacing: 12) {
+            // رقم السورة في رقاقةٍ ملوّنة بحجم رقاقات الأبواب فوقها (٣٨) — فتصطفّ النصوص
+            // والفواصل على عمودٍ واحد، ويبقى للفهرس لونه كما كانت نجومه.
             Text(surah.id.counterText)
-                .font(Theme.display(13, weight: .medium))
-                .foregroundStyle(Theme.ink)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.iconTint(accent))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: 24)
+                .minimumScaleFactor(0.7)
+                .frame(width: IconChip.Size.md.rawValue, height: IconChip.Size.md.rawValue)
+                .background(Circle().fill(Theme.chipFill(Theme.iconTint(accent))))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(loc("سورة %1$@", surah.name))
-                    .font(Theme.display(15, weight: .semibold))
+                    .font(Theme.display(16, weight: .medium))
                     .foregroundStyle(Theme.ink)
                 Text(meta)
                     .font(Theme.display(12))
@@ -598,9 +560,9 @@ struct SurahRow: View {
                 .foregroundStyle(Theme.inkFaint)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, Theme.Space.lg)
+        .padding(.horizontal, 16)
         .padding(.vertical, 11)
-        .frame(minHeight: 56)
+        .frame(minHeight: 60)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("%1$@، %2$@", loc("سورة %1$@", surah.name), meta))
@@ -623,7 +585,8 @@ struct SurahRow: View {
                 Spacer()
                 Image(systemName: "chevron.forward")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.gold.opacity(0.5))
+                    .foregroundStyle(Theme.inkFaint)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -632,8 +595,8 @@ struct SurahRow: View {
 struct SearchHitRow: View {
     let ref: AyahRef
     let query: String
-    // كـSurahRow: يُمرَّر لون الطابع قيمةً ليُعاد رسم الصف فور تبديل الثيم.
-    var accent: Color = Theme.accent
+    // كـSurahRow: يُمرَّر لون العلامة قيمةً ليُعاد رسم الصف فور تبديل الثيم.
+    var accent: Color = Theme.mark
 
     var body: some View {
         AtharCard(padding: 14) {

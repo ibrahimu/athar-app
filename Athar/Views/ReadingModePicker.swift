@@ -27,12 +27,9 @@ struct ReadingModePicker: View {
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
             HStack(spacing: 10) {
-                // رمزٌ أحاديّ بالحبر الخفيف في عمودٍ ثابت (٢٤ نقطة) بلا مربّعٍ ملوّن.
-                Image(systemName: mode.icon)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
-                    .frame(width: 24, height: 34)
-                    .accessibilityHidden(true)
+                // رقاقة الأيقونة المشتركة في عمودٍ ثابت: صبغةٌ خفيفة ورمزٌ بلون العلامة،
+                // فتصطفّ الرموز عمودًا والنصوص عمودًا كما في صفوف الفهرس.
+                IconChip(icon: mode.icon, tint: Theme.mark, size: .sm)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mode.title)
                         .font(Theme.display(14, weight: .semibold))
@@ -47,11 +44,11 @@ struct ReadingModePicker: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            // المختارة حدُّها بالحبر وغيرها بحدٍّ شعري — كرقائق هدف المسبحة، لا تعبئة.
+            // المختارة حدُّها بلون العلامة وغيرها بحدٍّ شعري — على الورق نفسه، لا تعبئة.
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Theme.surface))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
+                .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.25 : 0.75))
         }
 
         .pressable()

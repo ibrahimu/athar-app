@@ -10,8 +10,9 @@ struct KhatmahDuaView: View {
     @EnvironmentObject private var store: AtharStore
     @State private var copied: String?
 
-    /// لون الخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر.
-    private var tint: Color { Theme.gold }
+    /// لون الختمة (ذهبيّ في الوضع المتعدّد، ولون الطابع في الموحّد): للخلفية ولرقاقة
+    /// المقدّمة ونقاط الأبواب.
+    private var tint: Color { Theme.accent(for: AppTab.khatmah.accentKey) }
 
     var body: some View {
         ScrollView {
@@ -43,7 +44,7 @@ struct KhatmahDuaView: View {
         AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    IconChip(icon: "hands.sparkles")
+                    IconChip(icon: "hands.sparkles.fill", tint: tint, size: .lg)
                     Text(loc("تقبّل الله ختمتك"))
                         .font(Theme.display(18, weight: .bold))
                         .foregroundStyle(Theme.ink)
@@ -67,9 +68,12 @@ struct KhatmahDuaView: View {
         let text = dua.text
         return AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(loc(dua.theme))
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(Theme.inkSoft)
+                HStack(spacing: 7) {
+                    InkHeaderDot(tint: tint, size: 6)
+                    Text(loc(dua.theme))
+                        .font(Theme.display(12, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                }
 
                 // آياتٌ بمراجعها: تتبع «خط الآيات» لا خطّ الواجهة. والنسخ والمشاركة بنصّ `text`.
                 AyahText(refs: dua.refs, size: 20, alignment: .leading, naskhSpacing: 10)
@@ -90,7 +94,7 @@ struct KhatmahDuaView: View {
                               systemImage: copied == dua.id ? "checkmark" : "doc.on.doc")
                             .font(Theme.display(12, weight: .semibold))
                             .labelStyle(.titleAndIcon)
-                            .foregroundStyle(Theme.inkSoft)
+                            .foregroundStyle(Theme.iconTint(tint))
 
                     }
                     .pressable()

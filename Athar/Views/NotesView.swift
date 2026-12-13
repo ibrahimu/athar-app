@@ -15,7 +15,8 @@ private struct NoteEntry: Identifiable, Equatable {
 struct NotesView: View {
     @EnvironmentObject private var store: AtharStore
 
-    /// لون الخلفية الزخرفية وحدها؛ الصفوف فوقها بالحبر كمجموعة المصحف.
+    /// لون التدبّرات (بنفسجيّ الغسق في الوضع المتعدّد، ولون الطابع في الموحّد): للخلفية
+    /// الزخرفية ولرقائق الصفوف — كبابها في فهرس المصحف.
     private var tint: Color { Theme.accent(for: "dusk") }
 
     private var entries: [NoteEntry] {
@@ -38,9 +39,9 @@ struct NotesView: View {
                 )
             } else {
                 // قائمة النظام لا كومةً في ScrollView: السحب للحذف من عندها، وهيئتها
-                // هيئة مجموعة المصحف — ورقٌ واحد مقسومٌ بفواصل شعرية.
+                // هيئة مجموعة المصحف InkGroup — ورقٌ واحد بحدٍّ شعري مقسومٌ بفواصل من النصّ.
                 List {
-                    ForEach(rows) { entry in
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, entry in
                         // الرابط خفيٌّ تحت الصفّ: سهمُ القائمة يقع خارجه، والصفّ يحمل سهمه بنفسه.
                         ZStack {
                             NavigationLink { SurahReaderView(surahId: entry.ref.surah, scrollTo: entry.ref) } label: { EmptyView() }
@@ -50,9 +51,7 @@ struct NotesView: View {
                         // الرابط الخفيّ لا يراه قارئ الشاشة: الصفّ عنصرٌ واحد يُقرأ زرًّا يفتح موضعه.
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .listRowBackground(Theme.surface)
-                        .listRowSeparatorTint(Theme.hairline)
-                        .listRowInsets(EdgeInsets(top: 10, leading: Theme.Space.lg, bottom: 10, trailing: Theme.Space.lg))
+                        .quranListRow(first: i == 0, last: i == rows.count - 1)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 store.setNote(nil, for: entry.ref)
@@ -63,9 +62,11 @@ struct NotesView: View {
                         }
                     }
                 }
-                .listStyle(.insetGrouped)
+                .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .contentMargins(.top, 10, for: .scrollContent)
                 .scrollIndicators(.hidden)
+                .readableWidth(620)
             }
         }
         .animation(Motion.smooth, value: rows)
@@ -81,26 +82,18 @@ struct NotesView: View {
         }
     }
 
+    /// صفّ التدبّر على InkRow المشترك: رقاقة القلم بلون التدبّرات، وأوّل سطرٍ ممّا كُتب،
+    /// وموضعه من المصحف خافتًا، وسهمٌ باهت.
     private func row(_ entry: NoteEntry) -> some View {
-        HStack(spacing: Theme.Space.md) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(NotesView.firstLine(entry.text))
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(loc("سورة %1$@ · آية %2$@ · ص %3$@",
-                         Quran.surah(entry.ref.surah)?.name ?? "",
-                         entry.ref.ayah.counterText,
-                         Quran.page(of: entry.ref).counterText))
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-            }
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
-        }
+        InkRow(icon: "square.and.pencil", tint: tint,
+               title: NotesView.firstLine(entry.text),
+               subtitle: loc("سورة %1$@ · آية %2$@ · ص %3$@",
+                             Quran.surah(entry.ref.surah)?.name ?? "",
+                             entry.ref.ayah.counterText,
+                             Quran.page(of: entry.ref).counterText),
+               accessory: .chevron)
+            .lineLimit(1)
+            .frame(minHeight: 60)
     }
 
     /// أوّل سطرٍ من التدبّر — ما بعده يُقرأ في موضعه من المصحف.
@@ -290,17 +283,21 @@ private struct NoteRecoveryView: View {
                             .listRowInsets(EdgeInsets(top: 8, leading: Theme.gutter, bottom: 4, trailing: Theme.gutter))
                     }
                     Section {
-                        ForEach(revisions) { revision in
+                        ForEach(Array(revisions.enumerated()), id: \.element.id) { i, revision in
                             row(revision)
-                                .listRowBackground(Theme.surface)
-                                .listRowSeparatorTint(Theme.hairline)
-                                .listRowInsets(EdgeInsets(top: 10, leading: Theme.Space.lg, bottom: 10, trailing: Theme.Space.lg))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .listRowBackground(QuranListRowSurface(first: i == 0, last: i == revisions.count - 1,
+                                                                       dividerInset: 16))
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 0, leading: Theme.gutter, bottom: 0, trailing: Theme.gutter))
                         }
                     }
                 }
-                .listStyle(.insetGrouped)
+                .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
+                .readableWidth(620)
             }
         }
         .navigationTitle(loc("استعادة التدبّرات"))
@@ -310,9 +307,12 @@ private struct NoteRecoveryView: View {
 
     private func row(_ revision: NoteRevision) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-                Text(NotesView.title(forReference: revision.reference))
-                    .font(Theme.display(12, weight: .medium))
-                    .foregroundStyle(Theme.inkFaint)
+                HStack(spacing: 7) {
+                    InkHeaderDot(tint: tint, size: 6)
+                    Text(NotesView.title(forReference: revision.reference))
+                        .font(Theme.display(12, weight: .medium))
+                        .foregroundStyle(Theme.inkSoft)
+                }
 
                 Text(revision.text ?? "")
                     .font(Theme.display(15))
@@ -333,7 +333,7 @@ private struct NoteRecoveryView: View {
                         Haptics.done(enabled: store.hapticsEnabled)
                     }
                     .font(Theme.display(14, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.iconTint(tint))
                     .buttonStyle(.plain)
                     .tapTarget(36)
                 }

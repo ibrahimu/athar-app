@@ -13,8 +13,9 @@ struct HifzPicker: View {
     @State private var to = 6
     @State private var query = ""
 
-    /// لون القسم للخلفية الزخرفية وحدها؛ الاختيار والأرقام بالحبر كجلسة الحفظ.
-    private var sea: Color { Theme.accent(for: "hifz") }
+    /// لون القسم للخلفية الزخرفية ولعلامة الاختيار — كجلسة الحفظ.
+    private var sea: Color { Theme.accent(for: AppTab.hifz.accentKey) }
+    private var ink: Color { Theme.iconTint(sea) }
 
     private var surah: Surah? { surahId.flatMap { Quran.surah($0) } }
     private var count: Int { max(0, to - from + 1) }
@@ -33,7 +34,7 @@ struct HifzPicker: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 16) {
-                            SettingsGroupTitle(text: loc("السورة"))
+                            SettingsGroupTitle(text: loc("السورة"), tint: sea)
                             // بلا فرعٍ للفراغ كانت البطاقة تُرسم خاليةً بحدٍّ شعري لا غير،
                             // فلا يدري الباحث أبَحثُه لم يطابق شيئًا أم أنّ الورقة تعطّلت.
                             if filtered.isEmpty {
@@ -53,12 +54,13 @@ struct HifzPicker: View {
                                                 .font(.system(size: 17))
                                                 // الحلقة غير المختارة بلون الفاصل كانت تكاد تختفي على البطاقة؛ رمادي
                                                 // أوضح يجعل الصفوف تُقرأ مجموعةً واحدة يُختار منها.
-                                                .foregroundStyle(surahId == s.id ? Theme.ink : Theme.inkFaint.opacity(0.55))
+                                                .foregroundStyle(surahId == s.id ? ink : Theme.inkFaint.opacity(0.55))
                                             // الرقم في عمود ثابت بأرقام متساوية العرض، فلا يقفز اسم السورة سبع
                                             // نقاط حين يكسب الرقم خانة (٩ ← ١٠). trailing في العربية جهة النقطة.
                                             HStack(spacing: 4) {
                                                 Text(verbatim: "\(s.id.counterText).")
                                                     .monospacedDigit()
+                                                    .foregroundStyle(surahId == s.id ? ink : Theme.inkSoft)
                                                     .frame(width: 32, alignment: .trailing)
                                                 Text(verbatim: "سورة \(s.name)")
                                             }
@@ -81,7 +83,7 @@ struct HifzPicker: View {
                             }
 
                             if let s = surah {
-                                SettingsGroupTitle(text: loc("النطاق"))
+                                SettingsGroupTitle(text: loc("النطاق"), tint: sea)
                                 SettingsCard {
                                     stepperRow(loc("من الآية"), value: $from, range: 1...s.ayahCount)
                                     SettingsDivider()
@@ -90,7 +92,7 @@ struct HifzPicker: View {
 
                                 Text(count > 0 ? addLine(count) : loc("النطاق غير صحيح"))
                                     .font(Theme.display(12))
-                                    .foregroundStyle(count > 0 ? Theme.inkFaint : Theme.danger)
+                                    .foregroundStyle(count > 0 ? Theme.inkSoft : Theme.danger)
                             }
                         }
                         .padding(.horizontal, 18)
@@ -154,7 +156,7 @@ struct HifzPicker: View {
             .labelsHidden()
             Text(value.wrappedValue.counterText)
                 .font(Theme.display(16, weight: .semibold))
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(ink)
                 .monospacedDigit()
                 .frame(minWidth: 34)
         }
