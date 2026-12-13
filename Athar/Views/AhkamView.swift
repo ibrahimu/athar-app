@@ -184,6 +184,8 @@ struct AhkamTopicView: View {
                         sectionCard(section).appearStagger(i + 1)
                     }
                 }
+                // المفتاح على المكدّس لا على ScrollView، فلا يعود التمرير إلى أوّله مع الطابع.
+                .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 8)
                 .padding(.bottom, 30)
@@ -191,7 +193,6 @@ struct AhkamTopicView: View {
             }
             .scrollIndicators(.hidden)
             .modifier(PaperTopEdge())
-            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
         }
         .navigationTitle(topic.title)
         .navigationBarTitleDisplayMode(.inline)

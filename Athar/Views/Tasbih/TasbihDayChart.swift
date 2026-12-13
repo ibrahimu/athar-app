@@ -366,11 +366,11 @@ private struct HourRuler: View {
                     let x = (CGFloat(h) + 0.5) * step
                     return rtl ? size.width - x : x
                 }
-                let y = size.height - 0.5
+                let y = size.height - 0.375
                 var base = Path()
                 base.move(to: CGPoint(x: 0, y: y))
                 base.addLine(to: CGPoint(x: size.width, y: y))
-                ctx.stroke(base, with: .color(hair), lineWidth: 0.5)
+                ctx.stroke(base, with: .color(hair), lineWidth: 0.75)
                 for (h, c) in hours.enumerated() where c > 0 {
                     let share = CGFloat(c) / CGFloat(peak)
                     var t = Path()

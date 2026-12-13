@@ -55,6 +55,9 @@ struct HadithView: View {
                         credit
                     }
                 }
+                // المفتاح على المكدّس لا على ScrollView: يعيد الرسم مع الطابع واختيار
+                // «موحّد/متعدّد» دون أن يُرجع التمرير إلى أوّله إذا تبدّل الطابع تلقائيًّا.
+                .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 6)
                 .padding(.bottom, 30)
@@ -63,8 +66,6 @@ struct HadithView: View {
             .scrollIndicators(.hidden)
             .modifier(PaperTopEdge())
             .scrollDismissesKeyboard(.interactively)
-            // المفتاح يعيد بناء المكدّس الكسول مع الطابع واختيار «موحّد/متعدّد».
-            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
         }
         .searchable(text: $query, prompt: loc("ابحث في الأحاديث"))
         // البحث يمرّ على نحو ألفي حديث ويطبّع نصّ كلٍّ منها، فيُؤجَّل قليلًا بعد آخر
@@ -128,7 +129,7 @@ struct HadithView: View {
         let n = store.hadithFavorites.count
         return InkGroup {
             NavigationLink { HadithFavoritesView() } label: {
-                InkRow(icon: "heart.fill", tint: Theme.accent(for: "maghrib"), title: loc("المحفوظة"),
+                InkRow(icon: "heart.fill", title: loc("المحفوظة"),
                        subtitle: n == 0 ? loc("اضغط على القلب في أي حديث ليُحفظ هنا") : hadithCountText(n))
             }
             .buttonStyle(.plain)
@@ -165,12 +166,27 @@ struct HadithView: View {
                 HadithBookView(book: book)
             }
         } label: {
+            // العدد في ذيل الصفّ بسطره وأرقامه المتساوية، لا ملحقًا بسطر المؤلّف.
             InkRow(icon: book.id == "nawawi40" ? "text.book.closed.fill" : "books.vertical.fill",
-                   tint: Theme.accent(for: book.id == "nawawi40" ? "asr" : "sea"),
+                   tint: Theme.accent(for: AppTab.hadith.accentKey),
                    title: book.title,
-                   subtitle: book.author.westernDigits + "\n" + (book.chapters.count == 1
-                       ? hadithCountText(book.count)
-                       : loc("%1$@ بابًا · %2$@", book.chapters.count.counterText, hadithCountText(book.count))))
+                   subtitle: book.author.westernDigits) {
+                HStack(spacing: 6) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(hadithCountText(book.count))
+                            .font(Theme.display(14, weight: .medium))
+                            .foregroundStyle(Theme.inkSoft)
+                        if book.chapters.count > 1 {
+                            Text(loc("%1$@ بابًا", book.chapters.count.counterText))
+                                .font(Theme.display(11))
+                                .foregroundStyle(Theme.inkFaint)
+                        }
+                    }
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    InkRowAccessoryView(accessory: .chevron)
+                }
+            }
         }
         .buttonStyle(.plain)
     }
@@ -215,6 +231,7 @@ struct HadithView: View {
             withAnimation(Motion.snappy) { sahihaynOnly.toggle() }
             Haptics.tap(enabled: store.hapticsEnabled)
         }
+        .pressable()
     }
 
     private var credit: some View {

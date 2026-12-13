@@ -27,6 +27,8 @@ struct DhikrSessionView: View {
     @AccessibilityFocusState private var focusDone: Bool
     /// يزيد عند تمام عدّ الذكر الحاضر فيتشرّب الحبر مرّةً عند رأس الدائرة.
     @State private var soakToken = 0
+    /// انتقالٌ مؤجَّل ينتظر تشرّب الحبر: تُهمل النقرات خلاله فلا تقطع التشرّب ولا تقفز ذكرًا.
+    @State private var pendingAdvance = false
     /// الذكر الذي تمّ عدّه للتوّ — وحده يتحرّك حبره، وما تمّ قبلُ يُرسم أثرُه ساكنًا.
     @State private var soakedId: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -121,7 +123,7 @@ struct DhikrSessionView: View {
         }
         .onAppear(perform: seed)
         // السحب يغيّر الصفحة دون عدّ، فنحفظ الموضع أيضًا ليعود المستخدم حيث ترك.
-        .onChange(of: index) { _, _ in saveSession(); stopSound(); soakedId = nil }   // لا يُكمل قراءة الذكر السابق على عدّ اللاحق
+        .onChange(of: index) { _, _ in saveSession(); stopSound(); soakedId = nil; pendingAdvance = false }   // لا يُكمل قراءة الذكر السابق على عدّ اللاحق
         .overlay { if showCompletion { completionOverlay } }
         .animation(Motion.smooth, value: showCompletion)
         .sheet(item: $designing) { phrase in
@@ -219,10 +221,12 @@ struct DhikrSessionView: View {
                             }
 
                             if dhikr.hasReference {
-                                // العزو سطرٌ خافت تحت شعرةٍ قصيرة، لا رقاقةٌ ملوّنة تنافس النصّ.
+                                // العزو سطرٌ خافت تحت خطٍّ قصير، لا رقاقةٌ ملوّنة تنافس النصّ.
                                 VStack(spacing: 10) {
-                                    Rectangle().fill(Theme.hairline)
-                                        .frame(width: 44, height: 0.75)
+                                    // الخطّ القصير بلون الطابع، كما فوق الاسم في «الأسماء» و«السنن».
+                                    Rectangle().fill(Theme.mark)
+                                        .frame(width: 24, height: 1.5)
+                                        .accessibilityHidden(true)
                                     Text(Attribution.wrapped(dhikr.reference).westernDigits)
                                         .font(Theme.display(12, weight: .medium))
                                         .foregroundStyle(Theme.inkFaint)
@@ -441,6 +445,7 @@ struct DhikrSessionView: View {
     }
 
     private func step() {
+        guard !pendingAdvance else { return }
         guard left > 0 else {
             advance()
             return
@@ -467,8 +472,11 @@ struct DhikrSessionView: View {
                 // ويُنتظر تشرّب الحبر كلّه (انتشارٌ ثم جفاف) قبل الانتقال، فلا يُقطع في
                 // منتصفه؛ ومع «تقليل الحركة» يظهر الأثر فورًا فيكفي ثلث الثانية.
                 let from = index
+                pendingAdvance = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : Self.soakDuration)) {
-                    if index == from { advance() }
+                    guard index == from else { return }
+                    pendingAdvance = false
+                    advance()
                 }
             }
         } else {

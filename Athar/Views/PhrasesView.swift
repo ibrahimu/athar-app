@@ -176,12 +176,11 @@ private struct PhraseCardView: View {
         AtharCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 6) {
-                        // الصنف: رمزه بلون الصنف (لون الطابع في الوضع الموحّد) واسمه بالحبر الخافت.
-                        Image(systemName: phrase.category.icon)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Theme.iconTint(Theme.accent(for: phrase.category.accentKey)))
-                            .accessibilityHidden(true)
+                    HStack(spacing: 8) {
+                        // الصنف: رقاقة أيقونته بلون الصنف (لون الطابع في الوضع الموحّد) كما في
+                        // صفحة التصفّح، واسمه بالحبر الخافت.
+                        IconChip(icon: phrase.category.icon,
+                                 tint: Theme.accent(for: phrase.category.accentKey), size: .sm)
                         Text(phrase.category.title)
                             .font(Theme.display(11, weight: .semibold)).foregroundStyle(Theme.inkFaint)
                         Spacer()
