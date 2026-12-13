@@ -19,7 +19,7 @@ struct AtharBackground: View {
 
 // MARK: - نقش الورق (تبليط هندسي محفور، ناعم)
 
-/// نقش الورق — يتبع اختيار المستخدم (نجوم/سادة/موج/تعريشة). كله باهت جدًا
+/// نقش الورق — يتبع اختيار المستخدم (سادة/نجوم/موج/تعريشة/نقاط/حراشف/زليج/أهلّة). كله باهت جدًا
 /// بخطوط حادّة نظيفة، «يُحسّ لا يُقرأ»، ويُرسم مرّة عبر Canvas بلا تبكسل.
 struct PaperMotif: View {
     var tint: Color = Theme.ink
@@ -110,6 +110,18 @@ struct PaperMotif: View {
                         }
                         y += r; row += 1
                     }
+                }
+            case .zellige:
+                Canvas { ctx, size in
+                    // زليج — خواتم ثمانية مخطوطة تصلها شبكة قُطرية
+                    ctx.stroke(BackgroundPattern.zelligePath(in: size),
+                               with: .color(tint.opacity(op * 0.85)), lineWidth: 0.9)
+                }
+            case .crescents:
+                Canvas { ctx, size in
+                    // أهلّة صغيرة مملوءة في شبكة متراوحة
+                    ctx.fill(BackgroundPattern.crescentsPath(in: size),
+                             with: .color(tint.opacity(op * 1.05)))
                 }
             }
         }

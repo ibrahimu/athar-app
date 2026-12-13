@@ -88,7 +88,7 @@ private struct LiveVideoCard: View {
         AtharCard(padding: 14) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    IconChip(icon: cardIcon, tint: tint, size: .md)
+                    mosqueChip(size: IconChip.Size.md.rawValue, glyph: 0.56)
                     Text(source.title)
                         .font(Theme.display(16, weight: .semibold))
                         .foregroundStyle(Theme.ink)
@@ -136,14 +136,33 @@ private struct LiveVideoCard: View {
         }
     }
 
-    private var cardIcon: String { source.id == "makkah" ? "building.columns" : "moon.stars" }
+    /// المسجد الحرام كعبة، والمسجد النبوي قبّته الخضراء — من رموز التطبيق نفسه
+    /// لا من رموز النظام (كان «building.columns» مبنًى إغريقيًّا لا مسجدًا).
+    private var isMakkah: Bool { source.id == "makkah" }
+
+    /// رقاقة المصدر بدائرة IconChip ولونها وقياسها، والرمز شكلٌ مرسوم.
+    private func mosqueChip(size: CGFloat, glyph: CGFloat) -> some View {
+        let c = Theme.iconTint(tint)
+        return Group {
+            if isMakkah {
+                KaabaShape().fill(style: FillStyle(eoFill: true))
+            } else {
+                NabawiDomeShape().fill(style: FillStyle(eoFill: true))
+            }
+        }
+        .foregroundStyle(c)
+        .frame(width: size * glyph, height: size * glyph)
+        .frame(width: size, height: size)
+        .background(Circle().fill(Theme.chipFill(c)))
+        .accessibilityHidden(true)
+    }
 
     /// ما يُرى في إطار المشغّل ريثما يُستخرج معرّف البثّ — لا مستطيلًا أسود صامتًا.
     private var resolvingPanel: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
             VStack(spacing: 10) {
-                QuranHeroChip(icon: cardIcon, tint: tint, size: 52)
+                mosqueChip(size: 52, glyph: 0.5)
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).tint(Theme.inkSoft)
                     Text(loc("جارٍ فتح البث…"))

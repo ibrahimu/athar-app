@@ -538,7 +538,8 @@ struct AppearanceView: View {
     private var backgroundPicker: some View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("خلفية التطبيق"), tint: Theme.accent(for: "sea"))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 12)], spacing: 12) {
+            // صفّان × أربعة: ثمانية نقوش في شبكة ثابتة
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
                 ForEach(BackgroundPattern.allCases) { pattern in
                     Button {
                         withAnimation(Motion.gentle) { store.backgroundPattern = pattern }

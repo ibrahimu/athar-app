@@ -39,7 +39,7 @@ struct TVSettingsView: View {
         static let swatchRadius: CGFloat = 24
         /// مربّعُ النقش: أطولُ ما يسعه الشرطُ، لأن `TVPattern.unit` تُصغِّر النقشَ
         /// بصغر لوحه — ولوحٌ بمئتين وخمسين يُري النجمةَ بثلثي حجمها لا بثلثه.
-        static let tile: CGFloat = 250
+        static let tile: CGFloat = 190   // ثمانية نقوش في صفٍّ واحد على عرض الشاشة
         static let tileRadius: CGFloat = TVMetric.tileRadius
         /// حدُّ التركيز: خمسُ نقاطٍ تُرى من ثلاثة أمتار، لا ثلاثٌ تُحزَر.
         static let ring: CGFloat = 5

@@ -64,6 +64,13 @@ struct HomeDayLineCard: View {
                 Text(loc("خط اليوم"))
                     .font(Theme.display(13, weight: .bold))
                     .foregroundStyle(Theme.ink)
+                    .layoutPriority(1)
+                // طريقة الحسبة بكلمات قليلة جنب العنوان: النقطة تُحبَّر «في وقتها».
+                Text(loc("· المس الصلاة إذا صلّيتها في وقتها"))
+                    .font(Theme.display(11))
+                    .foregroundStyle(Theme.inkFaint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: Theme.Space.sm)
             Text(n == 5 ? loc("اكتمل أثر يومك")

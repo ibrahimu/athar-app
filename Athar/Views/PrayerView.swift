@@ -97,6 +97,25 @@ struct PrayerView: View {
             .navigationTitle(loc("الصلاة"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // وضع السفر بضغطةٍ من شاشة الصلاة نفسها — كان مدفونًا في الإعدادات.
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        withAnimation(Motion.gentle) { store.travelMode.toggle() }
+                        Haptics.tap(enabled: store.hapticsEnabled)
+                        Task { await Reminders.rescheduleAll(store: store) }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "airplane")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text(store.travelMode ? loc("مسافر") : loc("سفر"))
+                                .font(Theme.display(13, weight: .medium))
+                        }
+                        .foregroundStyle(store.travelMode ? Theme.mark : Theme.inkSoft)
+                    }
+                    .tint(Theme.mark)
+                    .accessibilityLabel(loc("وضع السفر"))
+                    .accessibilityValue(store.travelMode ? loc("مفعّل") : loc("متوقف"))
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showCityPicker = true } label: {
                         HStack(spacing: 5) {
@@ -437,20 +456,15 @@ struct PrayerView: View {
                     .buttonStyle(.plain)
                 }
 
-                // الجمع اختيارٌ ثلاثيّ صريح: بلا جمع (قصرٌ فقط)، أو تقديم، أو تأخير.
-                Picker("", selection: Binding(
-                    get: { store.travelJoin },
-                    set: { value in
-                        store.travelJoin = value
-                        Haptics.tap(enabled: store.hapticsEnabled)
-                        // النداء يتبع الاختيار في لحظته — لا عند الفتح التالي.
-                        Task { await Reminders.rescheduleAll(store: store) }
-                    })) {
-                    ForEach(TravelJoin.allCases) { Text($0.title).tag($0) }
+                // كيف تصلّي: ثلاثة أسطر، كلٌّ باسمه وما يعنيه — لا مقطعٌ ثلاثيّ مبهم.
+                VStack(spacing: 0) {
+                    ForEach(Array(TravelJoin.allCases.enumerated()), id: \.element) { i, join in
+                        if i > 0 { Rectangle().fill(Theme.hairline).frame(height: 0.5) }
+                        travelJoinRow(join)
+                    }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .accessibilityLabel(loc("الجمع في السفر"))
+                .padding(.horizontal, 12)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.chipFill(Theme.mark)))
 
                 // الآية بمرجعها — نصّها من المصحف وعزوها من اسم سورته ورقمها.
                 if Quran.text(Travel.proof) != nil, let surah = Quran.surah(Travel.proof.surah) {
@@ -475,6 +489,36 @@ struct PrayerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    private func travelJoinRow(_ join: TravelJoin) -> some View {
+        let on = store.travelJoin == join
+        return Button {
+            guard !on else { return }
+            withAnimation(Motion.gentle) { store.travelJoin = join }
+            Haptics.tap(enabled: store.hapticsEnabled)
+            // النداء يتبع الاختيار في لحظته — لا عند الفتح التالي.
+            Task { await Reminders.rescheduleAll(store: store) }
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(join.title)
+                        .font(Theme.display(14, weight: on ? .semibold : .medium))
+                        .foregroundStyle(on ? Theme.mark : Theme.ink)
+                    Text(join.detail)
+                        .font(Theme.display(11))
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18))
+                    .foregroundStyle(on ? Theme.mark : Theme.inkFaint)
+            }
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
     /// «منذ اليوم من الرياض» / «منذ 3 أيام من الرياض» — ومن نسيه شهرًا يراه مكتوبًا.
@@ -569,19 +613,23 @@ struct PrayerView: View {
 
     @State private var showSecondPicker = false
 
-    /// مواقيت مدينة أخرى للمسافر أو لأهلٍ في بلد آخر — بتوقيت تلك المدينة.
+    /// مواقيت مدينة أخرى للمسافر أو لأهلٍ في بلد آخر — بتوقيت تلك المدينة، كاملةً كمواقيت
+    /// مدينتك: الصلاة القادمة هناك وكم بقي عليها، ثم الجدول كلّه بالشروق، والساعة هناك وفرقها.
     private var secondCityCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let city = store.secondaryCity, let t = store.secondaryPrayerTimes(for: now) {
                 SectionHeader(title: loc("مدينة أخرى"),
                               action: { showSecondPicker = true }, actionTitle: loc("تغيير"))
+                let zone = TimeZone(identifier: city.tz) ?? .current
+                let upcoming = t.nextPrayer(after: now)
+                    ?? store.secondaryPrayerTimes(for: now.addingTimeInterval(86_400))?.nextPrayer(after: now)
                 AtharCard(padding: 14, elevation: .e0) {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 12) {
                             IconChip(icon: "globe.asia.australia", tint: Theme.accent(for: "sea"), size: .md)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(city.name).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                                Text(verbatim: "\(city.country) · \(secondClock(now, tz: city.tz))")
+                                Text(verbatim: "\(secondClock(now, tz: city.tz)) · \(zoneGap(zone))")
                                     .font(Theme.display(11)).foregroundStyle(Theme.inkFaint).monospacedDigit()
                             }
                             Spacer()
@@ -592,15 +640,30 @@ struct PrayerView: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel(loc("إزالة المدينة الثانية"))
                         }
-                        HStack(spacing: 0) {
-                            ForEach(Prayer.allCases.filter(\.isPrayer)) { p in
-                                VStack(spacing: 3) {
-                                    Text(p.title).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
+                        if let up = upcoming {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(up.prayer.title)
+                                    .font(Theme.display(20, weight: .bold)).foregroundStyle(Theme.ink)
+                                Spacer()
+                                Text(loc("بعد %1$@", untilText(up.date)))
+                                    .font(Theme.display(13, weight: .medium)).foregroundStyle(Theme.mark)
+                                    .monospacedDigit()
+                            }
+                        }
+                        VStack(spacing: 0) {
+                            ForEach(Prayer.allCases) { p in
+                                let isNext = upcoming?.prayer == p && Calendar.current.isDate(upcoming!.date, inSameDayAs: t[p] ?? .distantPast)
+                                HStack {
+                                    Text(p.title)
+                                        .font(Theme.display(14, weight: isNext ? .semibold : .regular))
+                                        .foregroundStyle(isNext ? Theme.mark : (p.isPrayer ? Theme.ink : Theme.inkSoft))
+                                    Spacer()
                                     Text(t[p].map { secondClock($0, tz: city.tz) } ?? "—")
-                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(Theme.ink).monospacedDigit()
+                                        .font(.system(size: 14, weight: isNext ? .bold : .medium, design: .rounded))
+                                        .foregroundStyle(isNext ? Theme.mark : Theme.ink).monospacedDigit()
                                 }
-                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                if p != Prayer.allCases.last { Rectangle().fill(Theme.hairline).frame(height: 0.5) }
                             }
                         }
                     }
@@ -619,6 +682,21 @@ struct PrayerView: View {
             LocationPickerView(location: location, secondary: true, onPick: { store.secondaryCity = $0 })
                 .atharSheetChrome()
         }
+    }
+
+    /// «تسبقك بساعتين» / «تتأخر عنك 3 ساعات» / «بتوقيتك».
+    private func zoneGap(_ zone: TimeZone) -> String {
+        let diff = zone.secondsFromGMT(for: now) - TimeZone.current.secondsFromGMT(for: now)
+        if diff == 0 { return loc("بتوقيتك") }
+        let h = abs(diff) / 3600, m = (abs(diff) % 3600) / 60
+        let amount = m == 0 ? loc("%1$@ س", String(h)) : loc("%1$@:%2$@ س", String(h), String(format: "%02d", m))
+        return diff > 0 ? loc("تسبقك %1$@", amount) : loc("تتأخر عنك %1$@", amount)
+    }
+
+    /// «2:05» ساعات ودقائق حتى الموعد، أو «12 د» تحت الساعة.
+    private func untilText(_ date: Date) -> String {
+        let mins = max(0, Int(date.timeIntervalSince(now) / 60))
+        return mins < 60 ? loc("%1$@ د", String(mins)) : "\(mins / 60):\(String(format: "%02d", mins % 60))"
     }
 
     private func secondClock(_ d: Date, tz: String) -> String {
@@ -785,21 +863,13 @@ struct PrayerView: View {
     /// الملاحظة تسمّي طريقة الحساب، فهي أقرب باب إلى ضبطها — ولم يكن للشاشة طريقٌ
     /// إلى إعداداتها غيره. الشاشة داخل مكدّس دائمًا (MaybeStack أو مكدّس «الأقسام»).
     private var methodNote: some View {
-        NavigationLink { PrayerSettingsView() } label: {
-            noteCard(icon: "slider.horizontal.3") {
-                HStack(spacing: 8) {
-                    Text(loc("طريقة الحساب: %1$@", store.calculationMethod.title))
-                        .font(Theme.display(12, weight: .medium))
-                        .foregroundStyle(Theme.inkSoft)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.inkFaint)
-                }
+        linkGroup {
+            NavigationLink { PrayerSettingsView() } label: {
+                linkRow(icon: "slider.horizontal.3", tint: Theme.accent(for: "sand"),
+                        title: loc("طريقة الحساب"), subtitle: store.calculationMethod.shortTitle)
             }
-            .multilineTextAlignment(.leading)
+            .buttonStyle(.plain)
         }
-        .pressable()
     }
 
     /// بطاقة ملاحظة ثانوية: ورقٌ مسطّح بحدٍّ شعري كسائر السطوح، وأيقونةٌ بالحبر الليّن

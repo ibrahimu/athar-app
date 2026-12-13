@@ -137,40 +137,135 @@ enum AppTheme: String, CaseIterable, Identifiable, Codable {
 }
 
 /// نقش خلفية التطبيق — يختاره المستخدم. النقوش كلها باهتة جدًا («تُحسّ لا تُقرأ»).
+/// ترتيب الحالات هو ترتيب العرض في المنتقي (سادة أولًا ثم نجوم)، والقيم الخام
+/// ثابتة فلا يضيع اختيار محفوظ. الافتراضي يبقى `.stars`.
 enum BackgroundPattern: String, CaseIterable, Identifiable, Codable {
-    case stars      // نجمات ثمانية محفورة (الأصل)
-    case plain      // سادة — بلا نقش، غسالات لونية فقط
+    case plain      // سادة — بلا نقش
+    case stars      // نجمات ثمانية محفورة (الأصل والافتراضي)
     case waves      // أثر القطرة — حلقات متمددة، هوية «أثر»
     case lattice    // تعريشة هندسية متشابكة
     case dots       // نقاط ناعمة
     case scales     // حراشف — أقواس متراكبة (زخرفة إسلامية)
+    case zellige    // زليج — خواتم ثمانية مخطوطة تصلها شبكة
+    case crescents  // أهلّة — حقل أهلّة صغيرة
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .stars:   return "نجوم"
-        case .plain:   return "سادة"
-        case .waves:   return "موج"
-        case .lattice: return "تعريشة"
-        case .dots:    return "نقاط"
-        case .scales:  return "حراشف"
+        case .plain:     return "سادة"
+        case .stars:     return "نجوم"
+        case .waves:     return "موج"
+        case .lattice:   return "تعريشة"
+        case .dots:      return "نقاط"
+        case .scales:    return "حراشف"
+        case .zellige:   return "زليج"
+        case .crescents: return "أهلّة"
         }
     }
     var shortTitle: String { title }
     var detail: String {
         switch self {
-        case .stars:   return "نجمات ثمانية محفورة على الورق"
-        case .plain:   return "ورق صافٍ بلا نقش"
-        case .waves:   return "حلقات كأثر قطرة ماء"
-        case .lattice: return "تعريشة هندسية متشابكة"
-        case .dots:    return "نقاط ناعمة منتظمة"
-        case .scales:  return "حراشف مقوّسة — زخرفة إسلامية"
+        case .plain:     return "ورق صافٍ"
+        case .stars:     return "نجمات ثمانية"
+        case .waves:     return "أثر قطرة"
+        case .lattice:   return "تعريشة متشابكة"
+        case .dots:      return "نقاط ناعمة"
+        case .scales:    return "حراشف مقوّسة"
+        case .zellige:   return "خواتم زليج"
+        case .crescents: return "أهلّة صغيرة"
         }
     }
 
     /// النقش الفعّال — يُحدَّث من AtharStore، ويقرأه AtharBackground.
     nonisolated(unsafe) static var current: BackgroundPattern = .stars
+}
+
+// MARK: - هندسة النقشين الجديدين (مشتركة بين الهاتف والتلفاز)
+
+extension BackgroundPattern {
+    /// زليج: خاتم ثماني مخطوط (مربّعان متراكبان) عند كل عقدة من شبكة مربّعة،
+    /// ومُعيَّن صغير في وسط كل خلية، وخيط قُطري يصل رأس الخاتم بالمُعيَّن.
+    /// يُرسم خطًّا (stroke) لا ملئًا، فلا يشبه نجوم الملء.
+    /// `s` مضاعف الوحدة (١ في الهاتف).
+    static func zelligePath(in size: CGSize, unit s: CGFloat = 1) -> Path {
+        let cell: CGFloat = 72 * s
+        let h: CGFloat = 13 * s                 // نصف ضلع مربّع الخاتم
+        let tip = h * 2.0.squareRoot()          // بُعد رأس المربّع المائل عن المركز
+        let d: CGFloat = 8 * s                  // نصف قُطر المُعيَّن
+        var p = Path()
+        func square(_ c: CGPoint, half: CGFloat, rotated: Bool) {
+            let pts: [CGPoint] = rotated
+                ? [CGPoint(x: c.x, y: c.y - half * 2.0.squareRoot()), CGPoint(x: c.x + half * 2.0.squareRoot(), y: c.y),
+                   CGPoint(x: c.x, y: c.y + half * 2.0.squareRoot()), CGPoint(x: c.x - half * 2.0.squareRoot(), y: c.y)]
+                : [CGPoint(x: c.x - half, y: c.y - half), CGPoint(x: c.x + half, y: c.y - half),
+                   CGPoint(x: c.x + half, y: c.y + half), CGPoint(x: c.x - half, y: c.y + half)]
+            p.addLines(pts); p.closeSubpath()
+        }
+        let diag = 1 / 2.0.squareRoot()
+        var y: CGFloat = 0
+        while y < size.height + cell {
+            var x: CGFloat = 0
+            while x < size.width + cell {
+                let c = CGPoint(x: x, y: y)
+                // الخاتم: مربّع قائم وآخر مائل
+                square(c, half: h, rotated: false)
+                square(c, half: h, rotated: true)
+                // المُعيَّن في وسط الخلية (أسفل يمين العقدة)
+                let m = CGPoint(x: x + cell / 2, y: y + cell / 2)
+                p.addLines([CGPoint(x: m.x, y: m.y - d), CGPoint(x: m.x + d, y: m.y),
+                            CGPoint(x: m.x, y: m.y + d), CGPoint(x: m.x - d, y: m.y)])
+                p.closeSubpath()
+                // الخيوط القُطرية من رؤوس الخاتم القُطرية إلى أضلاع المُعيَّنات الأربعة حوله
+                // (رأس المربّع القائم عند (±h, ±h) أي على القُطر نفسه)
+                for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
+                    let from = CGPoint(x: c.x + sx * tip * diag, y: c.y + sy * tip * diag)
+                    let mc = CGPoint(x: c.x + sx * cell / 2, y: c.y + sy * cell / 2)
+                    let to = CGPoint(x: mc.x - sx * d / 2, y: mc.y - sy * d / 2)
+                    p.move(to: from); p.addLine(to: to)
+                }
+                x += cell
+            }
+            y += cell
+        }
+        return p
+    }
+
+    /// أهلّة: هلال صغير مملوء في شبكة متراوحة، كلها باتجاه واحد مائل قليلًا.
+    static func crescentsPath(in size: CGSize, unit s: CGFloat = 1) -> Path {
+        let cell: CGFloat = 58 * s
+        let R: CGFloat = 6 * s, r: CGFloat = 5.2 * s, dx: CGFloat = 2.6 * s
+        // تقاطع الدائرتين
+        let ix = (R * R - r * r + dx * dx) / (2 * dx)
+        let iy = max(0, R * R - ix * ix).squareRoot()
+        let a = atan2(iy, ix)            // زاوية التقاطع على الدائرة الكبرى
+        let b = atan2(iy, ix - dx)       // وعلى الصغرى
+        var one = Path()
+        let n = 14
+        for i in 0...n {                 // الحافّة الخارجية: من a إلى 2π−a مرورًا بـπ
+            let t = a + (2 * .pi - 2 * a) * CGFloat(i) / CGFloat(n)
+            let pt = CGPoint(x: R * cos(t), y: R * sin(t))
+            if i == 0 { one.move(to: pt) } else { one.addLine(to: pt) }
+        }
+        for i in 0...n {                 // الحافّة الداخلية: من 2π−b رجوعًا إلى b مرورًا بـπ
+            let t = (2 * .pi - b) - (2 * .pi - 2 * b) * CGFloat(i) / CGFloat(n)
+            one.addLine(to: CGPoint(x: dx + r * cos(t), y: r * sin(t)))
+        }
+        one.closeSubpath()
+        let tilt = CGAffineTransform(rotationAngle: -.pi / 5)
+        var p = Path()
+        var row = 0; var y: CGFloat = cell / 2
+        while y < size.height + cell {
+            let off: CGFloat = row.isMultiple(of: 2) ? 0 : cell / 2
+            var x: CGFloat = cell / 2 + off - cell
+            while x < size.width + cell {
+                p.addPath(one, transform: tilt.concatenating(CGAffineTransform(translationX: x, y: y)))
+                x += cell
+            }
+            y += cell * 0.9; row += 1
+        }
+        return p
+    }
 }
 
 /// الوضع الفاتح/الداكن الذي يختاره المستخدم.

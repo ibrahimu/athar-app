@@ -72,7 +72,17 @@ struct PrayerSettingsView: View {
                     SettingsDivider()
                     SettingsRow(icon: "arrow.triangle.merge", tint: Theme.accent(for: "dusk"),
                                 title: loc("الجمع")) {
-                        SettingsValue(text: store.travelJoin.title)
+                        Menu {
+                            Picker("", selection: Binding(
+                                get: { store.travelJoin },
+                                set: { store.travelJoin = $0; refreshPrayers() })) {
+                                ForEach(TravelJoin.allCases) { j in
+                                    Text(j.title).tag(j)
+                                }
+                            }
+                        } label: {
+                            SettingsValue(text: store.travelJoin.title)
+                        }
                     }
                 }
             }

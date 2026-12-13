@@ -22,6 +22,57 @@ struct KaabaMark: View {
     }
 }
 
+// MARK: - المسجد النبوي — قبّة على رقبة وقاعدة، يعلوها هلال
+
+/// ظِلّ القبّة الخضراء: قاعدة عريضة، فرقبة، فقبّة مدبّبة قليلًا، فساقٌ رفيع يحمل هلالًا
+/// مفتوحًا إلى أعلى. الأجزاء تُضمّ (union) فتصلح للتعبئة الزوجية الفردية كالكعبة.
+struct NabawiDomeShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) * 0.92
+        let cx = rect.midX
+        let bottom = rect.midY + s * 0.42
+
+        let baseW = s * 0.80, baseH = s * 0.13
+        let drumW = s * 0.54, drumH = s * 0.13
+        let domeW = s * 0.58, domeH = s * 0.34
+        let stemW = s * 0.045, stemH = s * 0.09
+        let moonD = s * 0.15
+
+        let baseTop = bottom - baseH
+        let drumTop = baseTop - drumH
+        let apex = drumTop - domeH
+        let moonBottom = apex - stemH
+
+        var base = Path()
+        base.addRect(CGRect(x: cx - baseW/2, y: baseTop, width: baseW, height: baseH + 0.001))
+        var drum = Path()
+        drum.addRect(CGRect(x: cx - drumW/2, y: drumTop, width: drumW, height: drumH + 0.5))
+
+        var dome = Path()
+        dome.move(to: CGPoint(x: cx - domeW/2, y: drumTop + 0.5))
+        dome.addCurve(to: CGPoint(x: cx, y: apex),
+                      control1: CGPoint(x: cx - domeW/2, y: drumTop - domeH * 0.78),
+                      control2: CGPoint(x: cx - domeW * 0.16, y: apex + domeH * 0.10))
+        dome.addCurve(to: CGPoint(x: cx + domeW/2, y: drumTop + 0.5),
+                      control1: CGPoint(x: cx + domeW * 0.16, y: apex + domeH * 0.10),
+                      control2: CGPoint(x: cx + domeW/2, y: drumTop - domeH * 0.78))
+        dome.closeSubpath()
+
+        var stem = Path()
+        stem.addRect(CGRect(x: cx - stemW/2, y: moonBottom - moonD * 0.15,
+                            width: stemW, height: stemH + moonD * 0.15 + domeH * 0.08))
+
+        // هلال مفتوح إلى أعلى: دائرة تُطرح منها دائرة مزاحة إلى أعلى.
+        let outer = Path(ellipseIn: CGRect(x: cx - moonD/2, y: moonBottom - moonD,
+                                           width: moonD, height: moonD))
+        let inner = Path(ellipseIn: CGRect(x: cx - moonD * 0.42, y: moonBottom - moonD * 1.22,
+                                           width: moonD * 0.84, height: moonD * 0.84))
+        let moon = outer.subtracting(inner)
+
+        return base.union(drum).union(dome).union(stem).union(moon)
+    }
+}
+
 // MARK: - سجّادة الصلاة — مستطيل طوليّ بشريطين (علويّ وسفليّ) طالعين للأطراف
 
 /// ظِلّ سجّادة: مستطيل طوليّ بعرض موحّد، مقسوم بشريطين علويّ وسفليّ (طرفا السجّادة)

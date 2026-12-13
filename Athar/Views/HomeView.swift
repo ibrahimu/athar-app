@@ -786,22 +786,50 @@ struct HomeView: View {
         // حرفُه عن الآية نفسها في المصحف (٢:١٥٢) داخل التطبيق الواحد.
         // وبلا قوسين مزخرفين: خطّ Noto Naskh المضمَّن لا يحوي ﴿ ﴾ فتُرسمان نقطتين
         // مشوّهتين في ذيل الشاشة — والقاعدة نفسها في ورقة التفسير.
-        if store.ayahFont == .uthmani,
-           let words = AyahTypography.uthmaniPrefix(Self.footerRef, words: 2) {
-            Text(words)
-                .font(.custom(AyahTypography.uthmaniFontName,
-                              size: 16 * AyahTypography.uthmaniScale, relativeTo: .body))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityLabel(footerPlain)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
-        } else {
-            Text(footerPlain)
-                .font(Theme.dhikrFont(size: 16))
-                .foregroundStyle(Theme.inkFaint)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
+        AyahFlourish {
+            if store.ayahFont == .uthmani,
+               let words = AyahTypography.uthmaniPrefix(Self.footerRef, words: 2) {
+                Text(words)
+                    .font(.custom(AyahTypography.uthmaniFontName,
+                                  size: 16 * AyahTypography.uthmaniScale, relativeTo: .body))
+            } else {
+                Text(footerPlain)
+                    .font(Theme.dhikrFont(size: 16))
+            }
         }
+        .foregroundStyle(Theme.inkFaint)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(footerPlain)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+}
+
+// MARK: - حلية الآية
+
+/// آيةٌ قصيرة بين خطّين دقيقين عن يمينها ويسارها: «——  الآية  ——». مسطّحة، بلون
+/// الفاصل، والخطّان مرنان إلى ٧٠ نقطة ويتوسّطان النصّ عموديًّا. تُشترك بين ذيل
+/// «اليوم» وخاتمة «الإعدادات».
+struct AyahFlourish<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    private var rule: some View {
+        Rectangle()
+            .fill(Theme.hairline)
+            .frame(maxWidth: 70)
+            .frame(height: 0.7)
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            rule
+            content
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+            rule
+        }
+        .frame(maxWidth: 320)
     }
 }
 

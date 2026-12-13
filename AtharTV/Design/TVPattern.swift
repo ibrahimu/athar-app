@@ -217,6 +217,26 @@ struct TVPattern: View {
                         }
                     }
                 }
+
+            case .zellige:
+                Canvas { ctx, size in
+                    let s = Self.unit(in: size)
+                    ctx.addFilter(.blur(radius: 0.5 * s))
+                    ctx.drawLayer { ctx in
+                        ctx.stroke(BackgroundPattern.zelligePath(in: size, unit: s),
+                                   with: .color(ink.opacity(op * 0.85)), lineWidth: 0.9 * s)
+                    }
+                }
+
+            case .crescents:
+                Canvas { ctx, size in
+                    let s = Self.unit(in: size)
+                    ctx.addFilter(.blur(radius: 0.4 * s))
+                    ctx.drawLayer { ctx in
+                        ctx.fill(BackgroundPattern.crescentsPath(in: size, unit: s),
+                                 with: .color(ink.opacity(op * 1.05)))
+                    }
+                }
             }
         }
         // النقشُ في الورق لا فوقه: لا يأخذ لمسًا ولا تركيزًا، ويملأ الشاشة كلَّها.

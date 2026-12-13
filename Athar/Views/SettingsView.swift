@@ -523,23 +523,60 @@ struct SettingsView: View {
 
     // MARK: الخاتمة
 
-    private var blessing: some View {
-        VStack(spacing: 12) {
-            // فاصلٌ شعريّ ونجمةٌ مخطوطة في وسطه بلون الزخرفة — بلا تدرّج.
-            HStack(spacing: 12) {
-                Rectangle().fill(Theme.hairline).frame(height: 0.5)
-                EightPointStar()
-                    .stroke(Theme.ornament, lineWidth: 0.9)
-                    .frame(width: 13, height: 13)
-                Rectangle().fill(Theme.hairline).frame(height: 0.5)
+    private static let blessingRef = AyahRef(surah: 2, ayah: 110)
+
+    /// ما بين الوقفين من البقرة 110 بنصّ المجمع: يُعدّ موضعُ المقطع كلماتٍ في نصّ التطبيق
+    /// ثم تُقتطع الكلمات نفسها من نصّ المجمع، ولا يُعاد إلا إن طابقت حروفُه الصحيحة
+    /// حروفَ المقطع في نصّ التطبيق (الرسمان يختلفان في حروف المدّ لا في سواها).
+    private static func uthmaniClause(_ ref: AyahRef, _ index: Int) -> String? {
+        guard let plain = Quran.text(ref),
+              let clause = AyahTypography.plainClause(ref, index),
+              let whole = AyahTypography.uthmani([ref], marker: false) else { return nil }
+        func words(_ text: String) -> [String] {
+            text.unicodeScalars.split(separator: " ")
+                .map { String(String.UnicodeScalarView($0)) }
+                .filter { !AyahTypography.skeleton($0).isEmpty }
+        }
+        // كلمات المقاطع السابقة في نصّ التطبيق.
+        var offset = 0
+        for i in 0..<index {
+            guard let c = AyahTypography.plainClause(ref, i) else { return nil }
+            offset += words(c).count
+        }
+        let count = words(clause).count
+        let ours = words(whole)
+        guard count > 0, ours.count >= offset + count, words(plain).count == ours.count else { return nil }
+        var slice = Array(ours[offset..<(offset + count)])
+        // علامة وقفٍ ملتحمةٌ بآخر كلمة (لا مسافة قبلها) لا تُعرض في المقطع.
+        if var last = slice.last?.unicodeScalars {
+            while let tail = last.last, (0x06D6...0x06DC).contains(tail.value) || tail.value == 0x20 {
+                last.removeLast()
             }
-            .frame(maxWidth: 240)
-            // ما بين الوقفين من البقرة 110 مقروءًا من بيانات المصحف لا مكتوبًا باليد، ومعه مرجعه.
-            if let clause = AyahTypography.plainClause(AyahRef(surah: 2, ayah: 110), 1) {
-                Text(clause)
-                    .font(Theme.dhikrFont(size: 15))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
+            slice[slice.count - 1] = String(last)
+        }
+        let text = slice.joined(separator: " ")
+        guard AyahTypography.consonants(text) == AyahTypography.consonants(clause) else { return nil }
+        return text
+    }
+
+    private var blessing: some View {
+        // ما بين الوقفين من البقرة 110 مقروءًا من بيانات المصحف لا مكتوبًا باليد، ومعه مرجعه —
+        // بخطّ المجمع دائمًا (خاتمةٌ زخرفية)، وبين خطّين دقيقين عن يمينه ويساره.
+        VStack(spacing: 8) {
+            if let plain = AyahTypography.plainClause(Self.blessingRef, 1) {
+                AyahFlourish {
+                    if let uthmani = Self.uthmaniClause(Self.blessingRef, 1) {
+                        Text(uthmani)
+                            .font(.custom(AyahTypography.uthmaniFontName,
+                                          size: 16 * AyahTypography.uthmaniScale, relativeTo: .body))
+                    } else {
+                        Text(plain)
+                            .font(Theme.dhikrFont(size: 15))
+                    }
+                }
+                .foregroundStyle(Theme.ink)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(plain)
                 Text(loc("البقرة: 110"))
                     .font(Theme.display(10))
                     .foregroundStyle(Theme.inkFaint)
