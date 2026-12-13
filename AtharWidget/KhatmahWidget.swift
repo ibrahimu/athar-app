@@ -86,6 +86,22 @@ struct KhatmahWidgetView: View {
         // من ١٢٦ ولا يبقى للنصّ إلا خمسون — وكلمة «القرآن» وحدها أوسع منها — فتنكسر
         // الكلماتُ حرفًا حرفًا وتنفصل حروف العربية، ويتمدّد العمود خارج الودجة.
         case .systemSmall:
+            BareAware(moment: entry.moment) { smallCard } bare: { ink in
+                GlanceCard(ink: ink, icon: "book.closed.fill", label: loc("ختمة القرآن")) {
+                    glanceHeadline("\(pct.counterText)٪", size: 40)
+                } detail: {
+                    glanceDetail(entry.active
+                                 ? loc("ورد اليوم: ص %1$@–%2$@", entry.todayFrom.counterText, entry.todayTo.counterText)
+                                 : loc("ابدأ ختمتك"))
+                }
+            }
+
+        default: // systemMedium وما فوقه
+            mediumCard
+        }
+    }
+
+    private var smallCard: some View {
             VStack(spacing: 8) {
                 ring(size: 56, number: 17, line: 7)
                 VStack(spacing: 2) {
@@ -110,8 +126,9 @@ struct KhatmahWidgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.layoutDirection, .rightToLeft)
+    }
 
-        default: // systemMedium وما فوقه
+    private var mediumCard: some View {
             HStack(spacing: 16) {
                 ring(size: 74, number: 20, line: 9)
 
@@ -136,25 +153,20 @@ struct KhatmahWidgetView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .environment(\.layoutDirection, .rightToLeft)
-        }
     }
 
     /// حلقة التقدّم بمقاسٍ يُمرَّر: المربّع الصغير يضيق عن حلقة المستطيل.
     private func ring(size: CGFloat, number: CGFloat, line: CGFloat) -> some View {
         ZStack {
             Circle().stroke(entry.moment.ink.opacity(0.16), lineWidth: line)
-            let arc = Circle()
+            // قوسٌ بلون واحد مسطّح — لا تدرّج ولا وهج.
+            Circle()
                 .trim(from: 0, to: max(0.02, fraction))
-                .stroke(AngularGradient(colors: [entry.moment.tint, entry.moment.tint.opacity(0.55), entry.moment.tint],
-                                        center: .center, angle: .degrees(-90)),
-                        style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .stroke(entry.moment.tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            arc.blur(radius: 5).opacity(0.35 + 0.4 * fraction)
-            arc
             Text(verbatim: "\(pct.counterText)٪")
                 .font(.system(size: number, weight: .bold))
-                .foregroundStyle(LinearGradient(colors: [entry.moment.ink, entry.moment.tint],
-                                                startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(entry.moment.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(width: size, height: size)

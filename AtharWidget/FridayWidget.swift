@@ -121,7 +121,37 @@ struct FridayWidgetView: View {
                         .font(.system(size: 12)).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            case .systemSmall:
+                BareAware(moment: entry.moment) { card } bare: { ink in
+                    GlanceCard(ink: ink, icon: "calendar.badge.clock",
+                               label: entry.isFriday ? loc("جمعة مباركة") : loc("سنن الجمعة")) {
+                        if entry.isFriday {
+                            Text(fridayLine)
+                                .font(.system(size: 24, weight: .bold, design: .rounded))
+                                .lineLimit(2).minimumScaleFactor(0.5)
+                        } else {
+                            glanceHeadline(away, size: 34)
+                        }
+                    } detail: {
+                        if entry.isFriday, let hour = entry.answerHour, entry.date < hour {
+                            Text(hour, style: .timer)
+                                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                        } else if entry.isFriday {
+                            glanceDetail(remaining == 0 ? loc("أتممت سننها") : loc("بقي %1$@", remaining.counterText))
+                        }
+                    }
+                }
             default:
+                card
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+    }
+
+    private var card: some View {
                 VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 4) {
                     HStack(spacing: 5) {
                         Image(systemName: "calendar.badge.clock")
@@ -135,8 +165,7 @@ struct FridayWidgetView: View {
                     if entry.isFriday {
                         Text(fridayLine)
                             .font(.system(size: family == .systemSmall ? 20 : 18, weight: .bold, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: [entry.moment.tint, entry.moment.tint.opacity(0.68)],
-                                                            startPoint: .top, endPoint: .bottom))
+                            .foregroundStyle(entry.moment.tint)
                             .minimumScaleFactor(0.55).lineLimit(2)
                         // ما بقي من النهار على ساعة الإجابة — عدّادٌ يمشي من نفسه.
                         if let hour = entry.answerHour, entry.date < hour {
@@ -157,8 +186,7 @@ struct FridayWidgetView: View {
                     } else {
                         Text(away)
                             .font(.system(size: family == .systemSmall ? 24 : 20, weight: .bold, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: [entry.moment.tint, entry.moment.tint.opacity(0.68)],
-                                                            startPoint: .top, endPoint: .bottom))
+                            .foregroundStyle(entry.moment.tint)
                             .minimumScaleFactor(0.6).lineLimit(1)
                         Text("الغسل والكهف والصلاة على النبي ﷺ")
                             .font(.system(size: 11))
@@ -167,10 +195,6 @@ struct FridayWidgetView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
     }
 }
 

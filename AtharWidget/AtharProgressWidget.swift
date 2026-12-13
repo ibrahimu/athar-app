@@ -50,6 +50,8 @@ struct ProgressProvider: TimelineProvider {
 
 struct ProgressWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    /// «تقليل الحركة»: يُكتب العدد الجديد مكان القديم بلا دحرجة.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let entry: ProgressEntry
 
     private var fraction: Double {
@@ -89,6 +91,55 @@ struct ProgressWidgetView: View {
             .environment(\.layoutDirection, .rightToLeft)
 
         case .systemSmall:
+            BareAware(moment: entry.moment) { smallCard } bare: { ink in glance(ink) }
+
+        default:
+            mediumCard
+        }
+    }
+
+    /// وجه اللمحة في CarPlay وStandBy: العدّ كبيرًا وزرّ «سبّح» بعرض المربّع — يعدّ
+    /// بالنيّة نفسها دون فتح التطبيق. ولا زرّ تصفير هنا: لمسةٌ خاطئة في السيارة تمحو
+    /// العدّ ولا يلتفت إليها السائق.
+    private func glance(_ ink: GlanceInk) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("المسبحة"))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(ink.soft)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(plain(roundCount))
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundStyle(ink.ink)
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(loc("من %1$@", plain(entry.tasbihTarget)))
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(ink.soft)
+                    .lineLimit(1)
+            }
+            .accessibilityHidden(true)
+            tasbihButton {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .bold))
+                    Text(loc("سبّح"))
+                        .font(.system(size: 17, weight: .bold))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(ink.ink)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Capsule().fill(ink.tint.opacity(0.22)))
+                .overlay(Capsule().strokeBorder(ink.tint.opacity(0.6), lineWidth: 1))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private var smallCard: some View {
             // المربّع الصغير ضيّق عن عمودين، فالحلقة وعنوانها صفٌّ، والمسبحة تحتهما بعرضها.
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
@@ -133,8 +184,9 @@ struct ProgressWidgetView: View {
                 }
             }
             .environment(\.layoutDirection, .rightToLeft)
+    }
 
-        default:
+    private var mediumCard: some View {
             HStack(spacing: 14) {
                 streakRing(size: 74, numberSize: 24)
 
@@ -163,7 +215,7 @@ struct ProgressWidgetView: View {
                             Text(loc("%1$@ من %2$@", roundCount.counterText, entry.tasbihTarget.counterText))
                                 .font(.system(size: 18, weight: .bold, design: .rounded))
                                 .foregroundStyle(entry.moment.ink)
-                                .contentTransition(.numericText())
+                                .contentTransition(reduceMotion ? .identity : .numericText())
                                 .lineLimit(1).minimumScaleFactor(0.6)
                             Text(loc("سبّح"))
                                 .font(.system(size: 11, weight: .semibold))
@@ -178,7 +230,6 @@ struct ProgressWidgetView: View {
                 }
             }
             .environment(\.layoutDirection, .rightToLeft)
-        }
     }
 
     // MARK: أجزاء
@@ -187,21 +238,17 @@ struct ProgressWidgetView: View {
     private func streakRing(size: CGFloat, numberSize: CGFloat) -> some View {
         ZStack {
             Circle().stroke(entry.moment.ink.opacity(0.16), lineWidth: size > 60 ? 9 : 7)
-            let arc = Circle()
+            // قوسٌ بلون واحد مسطّح — لا تدرّج ولا وهج.
+            Circle()
                 .trim(from: 0, to: max(0.02, fraction))
-                .stroke(AngularGradient(colors: [entry.moment.tint, entry.moment.tint.opacity(0.55), entry.moment.tint],
-                                        center: .center, angle: .degrees(-90)),
-                        style: StrokeStyle(lineWidth: size > 60 ? 9 : 7, lineCap: .round))
+                .stroke(entry.moment.tint, style: StrokeStyle(lineWidth: size > 60 ? 9 : 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            arc.blur(radius: 5).opacity(0.35 + 0.4 * fraction)
-            arc
             // رقمٌ فوق كلمته: «٢» عاريةً في حلقةٍ فوق سطر «٠ من ٢ أذكار» يقرؤها الناظر
             // ذكرين لا يومين — فتُسمّى أيامًا تحتها بحرفٍ صغير.
             VStack(spacing: -1) {
                 Text(entry.streak.counterText)
                     .font(.system(size: numberSize, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: [entry.moment.ink, entry.moment.tint],
-                                                    startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(entry.moment.ink)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 Text(entry.streak == 1 ? loc("يوم") : loc("أيام"))
                     .font(.system(size: max(8, numberSize * 0.42), weight: .semibold))
@@ -224,7 +271,7 @@ struct ProgressWidgetView: View {
         Text(text)
             .font(.system(size: 15, weight: .bold, design: .rounded))
             .foregroundStyle(entry.moment.ink)
-            .contentTransition(.numericText())
+            .contentTransition(reduceMotion ? .identity : .numericText())
             .lineLimit(1)
             .frame(maxWidth: .infinity)
     }

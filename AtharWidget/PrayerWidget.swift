@@ -69,20 +69,7 @@ struct PrayerWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: PrayerEntry
 
-    private static let clock: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
-        f.dateFormat = "h:mm a"
-        return f
-    }()
-
-    private func time(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
-        f.dateFormat = "h:mm a"
-        f.timeZone = entry.zone
-        return f.string(from: date)
-    }
+    private func time(_ date: Date) -> String { WidgetClock.time(date, zone: entry.zone) }
 
     var body: some View {
         switch family {
@@ -141,6 +128,37 @@ struct PrayerWidgetView: View {
             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
 
         case .systemSmall:
+            BareAware(moment: entry.moment) { smallCard } bare: { ink in glance(ink) }
+
+        default: // systemMedium
+            mediumCard
+        }
+    }
+
+    /// وجه اللمحة في CarPlay وStandBy: اسم الصلاة، ووقتها كبيرًا، وما بقي لها.
+    @ViewBuilder
+    private func glance(_ ink: GlanceInk) -> some View {
+        if let up = entry.shown {
+            GlanceCard(ink: ink, icon: up.prayer.icon, label: up.prayer.title) {
+                glanceHeadline(time(up.date), size: 36)
+            } detail: {
+                if entry.isDue {
+                    glanceDetail(loc("حان وقتها الآن"))
+                } else {
+                    Text(up.date, style: .timer)
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+            }
+        } else {
+            GlanceCard(ink: ink, icon: "moon.stars.fill", label: loc("أوقات الصلاة")) {
+                glanceHeadline(entry.place, size: 22)
+            }
+        }
+    }
+
+    private var smallCard: some View {
             ZStack {
                 if let up = entry.shown {
                     VStack(alignment: .leading, spacing: 0) {
@@ -154,8 +172,7 @@ struct PrayerWidgetView: View {
 
                         Text(time(up.date))
                             .font(.system(size: 27, weight: .bold, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: [entry.moment.tint, entry.moment.tint.opacity(0.68)],
-                                                            startPoint: .top, endPoint: .bottom))
+                            .foregroundStyle(entry.moment.tint)
                             .minimumScaleFactor(0.6)
                             .lineLimit(1)
                             .padding(.top, 1)
@@ -186,8 +203,9 @@ struct PrayerWidgetView: View {
             }
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
+    }
 
-        default: // systemMedium
+    private var mediumCard: some View {
             VStack(spacing: 9) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     if let up = entry.shown {
@@ -253,7 +271,6 @@ struct PrayerWidgetView: View {
             }
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
-        }
     }
 }
 

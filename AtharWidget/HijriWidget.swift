@@ -93,6 +93,26 @@ struct HijriWidgetView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             default:
+                BareAware(moment: entry.moment) { card(ink: ink, soft: soft) } bare: { glance in
+                    GlanceCard(ink: glance, icon: "calendar", label: entry.weekday) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            glanceHeadline(entry.day.counterText, size: 40)
+                            Text(monthName)
+                                .font(.system(size: 20, weight: .bold))
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    } detail: {
+                        glanceDetail(entry.occasion.map { "\($0.title) · \(when)" }
+                                     ?? loc("%1$@ هـ", String(entry.year)))
+                    }
+                }
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .widgetURL(URL(string: "athar://open/calendar"))
+    }
+
+    private func card(ink: Color, soft: Color) -> some View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
                         Image(systemName: "calendar").font(.system(size: 11, weight: .semibold))
@@ -102,8 +122,7 @@ struct HijriWidgetView: View {
 
                     Text(entry.day.counterText)
                         .font(.system(size: 40, weight: .bold, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: [ink, entry.moment.tint],
-                                                        startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(ink)
                         .lineLimit(1).minimumScaleFactor(0.7)
 
                     Text(loc("%1$@ %2$@ هـ", monthName, String(entry.year)))
@@ -132,10 +151,6 @@ struct HijriWidgetView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .widgetURL(URL(string: "athar://open/calendar"))
     }
 }
 
