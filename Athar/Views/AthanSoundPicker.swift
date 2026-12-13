@@ -62,7 +62,7 @@ struct AthanSoundPicker: View {
                 } label: {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 18))
+                            .font(.system(size: Theme.scaled(18)))
                             .foregroundStyle(selected ? Theme.mark : Theme.inkFaint)   // المختار بلون العلامة؛ وغيره بالحبر الخافت لا hairline (تباين 1٫3:1)
                             .padding(.top, 1)
 

@@ -84,7 +84,7 @@ struct WirdView: View {
                 .padding(9)
             VStack(spacing: 4) {
                 Text(store.wirdDoneToday.counterText)
-                    .font(.system(size: 46, weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(46, cap: 1.35), weight: .bold, design: .rounded))
                     .foregroundStyle(ink)
                     .contentTransition(.numericText())
                 // «من ٥ آيات» لا «من ٥ آية»: تمييز العدد في Int.ayahCountText.
@@ -121,7 +121,7 @@ struct WirdView: View {
                 confirmReset = true
             } label: {
                 Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: Theme.scaled(15), weight: .medium))
                     .foregroundStyle(Theme.inkSoft)
                     .frame(width: 52).padding(.vertical, 14)
                     .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surface))
@@ -154,7 +154,7 @@ struct WirdView: View {
                                 Haptics.tap(enabled: store.hapticsEnabled)
                             } label: {
                                 Text(n.counterText)
-                                    .font(.system(size: 14, weight: on ? .bold : .medium, design: .rounded))
+                                    .font(.system(size: Theme.scaled(14), weight: on ? .bold : .medium, design: .rounded))
                                     .foregroundStyle(on ? inkText : Theme.inkSoft)
                                     .frame(width: 36, height: 32)
                                     // المختار حدُّه ونصّه بلون الورد على صبغةٍ خفيفة منه، وغيره بحدٍّ شعري.

@@ -188,7 +188,7 @@ struct HomeView: View {
                         }
                         Spacer(minLength: Theme.Space.sm)
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                     }
                 }
@@ -221,7 +221,7 @@ struct HomeView: View {
                     }
                     Spacer(minLength: 6)
                     Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
             }
@@ -260,7 +260,7 @@ struct HomeView: View {
                         }
                         Spacer(minLength: 6)
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                     }
                 }
@@ -290,6 +290,8 @@ struct HomeView: View {
         let imsak = (maghrib.map { $0 <= now } ?? false) ? tomorrowFajr : fajr
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: loc("رمضان كريم"))
+            // عرضُ وضع رمضان: مرّةً في السنة، يُقبل أو يُردّ.
+            if store.showsRamadanOffer { RamadanModeOfferRow() }
             // صفٌّ من عائلة الصفوف كرابط الختمة تحته: رقاقةٌ بلون الغسق، والنصّ بالحبر، وسهم.
             NavigationLink { RamadanView() } label: {
                 HStack(spacing: 10) {
@@ -297,7 +299,7 @@ struct HomeView: View {
                     Text(loc("صفحة رمضان"))
                         .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                     Spacer(minLength: 6)
-                    Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                    Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.inkFaint)
                 }
                 .contentShape(Rectangle())
             }
@@ -307,20 +309,20 @@ struct HomeView: View {
                     HStack(spacing: 0) {
                         VStack(spacing: 3) {
                             Text(loc("الإمساك")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                            Text(imsak.map(clockText) ?? "—").font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink).monospacedDigit()
+                            Text(imsak.map(clockText) ?? "—").font(.system(size: Theme.scaled(20), weight: .bold, design: .rounded)).foregroundStyle(Theme.ink).monospacedDigit()
                         }.frame(maxWidth: .infinity)
                         Rectangle().fill(Theme.hairline).frame(width: 1, height: 36)
                         VStack(spacing: 3) {
                             Text(loc("الإفطار")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                            Text(maghrib.map(clockText) ?? "—").font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink).monospacedDigit()
+                            Text(maghrib.map(clockText) ?? "—").font(.system(size: Theme.scaled(20), weight: .bold, design: .rounded)).foregroundStyle(Theme.ink).monospacedDigit()
                         }.frame(maxWidth: .infinity)
                     }
                     if let target {
                         HStack(spacing: 6) {
-                            Image(systemName: "timer").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.mark)
+                            Image(systemName: "timer").font(.system(size: Theme.scaled(12), weight: .regular)).foregroundStyle(Theme.mark)
                             Text(loc("%1$@ بعد", target.label)).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             Text(timerInterval: now...target.date, countsDown: true)
-                                .font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.ink)
+                                .font(.system(size: Theme.scaled(13), weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.ink)
                                 .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
                         }
                     }
@@ -338,7 +340,7 @@ struct HomeView: View {
                             Text(store.khatmahActive ? loc("تابع ختمتك") : loc("ابدأ ختمة رمضان"))
                                 .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
-                            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                            Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.inkFaint)
                         }
                     }
                     .buttonStyle(.plain)
@@ -384,7 +386,7 @@ struct HomeView: View {
                     HStack(spacing: 6) {
                         // بلون العلامة لا بلون اليوم: لون الظهر الذهبي يقصر تباينه عن ٣:١ في رمزٍ بهذا الصغر.
                         Image(systemName: timeSymbol)
-                            .font(.system(size: 11, weight: .regular))
+                            .font(.system(size: Theme.scaled(11), weight: .regular))
                             .foregroundStyle(Theme.mark)
                         Text(hijriDate)
                             .font(Theme.display(12, weight: .medium))
@@ -531,7 +533,7 @@ struct HomeView: View {
                             .monospacedDigit()
                     }
                 }
-                PrayerInkLine(progress: p)
+                PrayerInkLine(progress: p, ink: Theme.mark, track: Theme.hairline, paper: Theme.surface)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -640,7 +642,7 @@ struct HomeView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
 
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                     }
                 }
@@ -786,7 +788,8 @@ struct HomeView: View {
         // حرفُه عن الآية نفسها في المصحف (٢:١٥٢) داخل التطبيق الواحد.
         // وبلا قوسين مزخرفين: خطّ Noto Naskh المضمَّن لا يحوي ﴿ ﴾ فتُرسمان نقطتين
         // مشوّهتين في ذيل الشاشة — والقاعدة نفسها في ورقة التفسير.
-        AyahFlourish {
+        AyahFlourish(rule: Theme.inkFaint.opacity(0.5),
+                     glyphSize: store.ayahFont == .uthmani ? 16 * AyahTypography.uthmaniScale : 16) {
             if store.ayahFont == .uthmani,
                let words = AyahTypography.uthmaniPrefix(Self.footerRef, words: 2) {
                 Text(words)
@@ -807,29 +810,44 @@ struct HomeView: View {
 
 // MARK: - حلية الآية
 
-/// آيةٌ قصيرة بين خطّين دقيقين عن يمينها ويسارها: «——  الآية  ——». مسطّحة، بلون
-/// الفاصل، والخطّان مرنان إلى ٧٠ نقطة ويتوسّطان النصّ عموديًّا. تُشترك بين ذيل
+/// آيةٌ قصيرة بين خطّين دقيقين عن يمينها ويسارها: «——  الآية  ——». مسطّحة، والخطّان
+/// متساويان (٢٠–٧٠ نقطة) على مستوى جسم الحروف لا منتصف إطار السطر: خطّ المجمع عالي
+/// الصعود فمنتصف إطاره فوق الحروف بنقطتين تقريبًا. القياس من الخطّ نفسه (CoreText):
+/// منتصف هيكل الحروف بلا تشكيل نحو ٠٫١٧ من حجم الخطّ فوق خطّ القاعدة، في المجمع
+/// والنسخ معًا. اللون قيمةٌ من الأب ليُعاد رسمه مع تبديل الطابع. تُشترك بين ذيل
 /// «اليوم» وخاتمة «الإعدادات».
 struct AyahFlourish<Content: View>: View {
-    @ViewBuilder var content: Content
+    var rule: Color
+    @ScaledMetric private var lift: CGFloat
+    private let content: Content
 
-    private var rule: some View {
+    /// `glyphSize`: حجم خطّ النصّ قبل تكبير «حجم النص» (يكبر الرفع معه كما يكبر النصّ).
+    init(rule: Color, glyphSize: CGFloat, @ViewBuilder content: () -> Content) {
+        self.rule = rule
+        _lift = ScaledMetric(wrappedValue: glyphSize * 0.17, relativeTo: .body)
+        self.content = content()
+    }
+
+    private var line: some View {
         Rectangle()
-            .fill(Theme.hairline)
-            .frame(maxWidth: 70)
-            .frame(height: 0.7)
+            .fill(rule)
+            .frame(minWidth: 20, maxWidth: 70)
+            .frame(height: 0.75)
+            // منتصف الخطّ على ارتفاع `lift` فوق قاعدة السطر الأوّل.
+            .alignmentGuide(.firstTextBaseline) { d in d.height / 2 + lift }
+            .accessibilityHidden(true)
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            rule
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            line
             content
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
-            rule
+            line
         }
-        .frame(maxWidth: 320)
+        .frame(maxWidth: 360)
     }
 }
 
@@ -911,7 +929,7 @@ private struct HomeRadioCard: View {
                     ProgressView().controlSize(.small).tint(playing ? Theme.onAccent : Theme.mark)
                 } else {
                     Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: Theme.scaled(16), weight: .semibold))
                         .foregroundStyle(playing ? Theme.onAccent : Theme.mark)
                         .contentTransition(.symbolEffect(.replace))
                 }
@@ -970,18 +988,22 @@ struct CategoryTile: View {
 }
 
 /// خطّ الوقت في بطاقة الصلاة: ما مضى منذ الصلاة السابقة مُحبَّر وما بقي باهت، وعلامة
-/// الشمس حيث «الآن». يبدأ من أوّل السطر (اليمين).
+/// الشمس حيث «الآن». يبدأ من أوّل السطر (اليمين). الألوان قيمٌ من الأب: لو قُرئت
+/// ساكنةً هنا لتخطّت SwiftUI الجسم (المدخل الوحيد `progress`) فبقي الخطّ بلون الطابع السابق.
 private struct PrayerInkLine: View {
     var progress: Double
+    var ink: Color
+    var track: Color
+    var paper: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let f = min(1, max(0, progress))
         let s: CGFloat = 12
         ZStack {
-            InkStroke(progress: f, weight: 1.5, ink: Theme.mark, paper: Theme.hairline)
+            InkStroke(progress: f, weight: 1.5, ink: ink, paper: track)
             GeometryReader { g in
-                InkSunMark(size: s, ink: Theme.mark, paper: Theme.surface)
+                InkSunMark(size: s, ink: ink, paper: paper)
                     .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
                     .frame(width: g.size.width, height: g.size.height, alignment: .leading)
                     .animation(reduceMotion ? nil : Motion.smooth, value: f)

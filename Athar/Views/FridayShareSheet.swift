@@ -386,7 +386,7 @@ struct FridayShareSheet: View {
         AtharCard(padding: 22) {
             VStack(spacing: 8) {
                 Image(systemName: "photo.on.rectangle.angled")
-                    .font(.system(size: 26))
+                    .font(.system(size: Theme.scaled(26)))
                     .foregroundStyle(Theme.inkFaint)
                     .accessibilityHidden(true)
                 Text(loc("لا بطاقات جاهزة الآن"))
@@ -412,7 +412,7 @@ struct FridayShareSheet: View {
             HStack(spacing: 6) {
                 // الرمز زينةٌ إلى جانب الاسم؛ لولا إخفاؤه لسبق اسمُه النصَّ في القراءة.
                 Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .accessibilityHidden(true)
                 Text(title).font(Theme.display(13, weight: .semibold))
             }

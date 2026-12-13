@@ -52,7 +52,7 @@ struct HifzPicker: View {
                                     } label: {
                                         HStack(spacing: 12) {
                                             Image(systemName: surahId == s.id ? "checkmark.circle.fill" : "circle")
-                                                .font(.system(size: 17))
+                                                .font(.system(size: Theme.scaled(17)))
                                                 // الحلقة غير المختارة بلون الفاصل كانت تكاد تختفي على البطاقة؛ رمادي
                                                 // أوضح يجعل الصفوف تُقرأ مجموعةً واحدة يُختار منها.
                                                 .foregroundStyle(surahId == s.id ? ink : Theme.inkFaint.opacity(0.55))

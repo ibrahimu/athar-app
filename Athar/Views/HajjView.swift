@@ -74,7 +74,7 @@ struct HajjView: View {
 
                     HStack(spacing: 6) {
                         Image(systemName: "list.bullet.rectangle.portrait")
-                            .font(.system(size: 12, weight: .regular))
+                            .font(.system(size: Theme.scaled(12), weight: .regular))
                             .foregroundStyle(mark)
                         Text(loc("%1$@ خطوات", guide.steps.count.counterText))
                             .font(Theme.display(13, weight: .medium))
@@ -84,7 +84,7 @@ struct HajjView: View {
                             .font(Theme.display(13, weight: .semibold))
                             .foregroundStyle(Theme.mark)
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                     }
                     .padding(.top, 2)
@@ -122,7 +122,7 @@ struct HajjGuideView: View {
                     // شريط تعريفي بعدد الخطوات
                     HStack(spacing: 8) {
                         Image(systemName: "list.bullet.rectangle.portrait")
-                            .font(.system(size: 13, weight: .regular))
+                            .font(.system(size: Theme.scaled(13), weight: .regular))
                             .foregroundStyle(Theme.iconTint(tint))
                         Text(loc("%1$@ خطوات", guide.steps.count.counterText))
                             .font(Theme.display(13, weight: .medium))
@@ -186,7 +186,7 @@ struct HajjGuideView: View {
                 if step.hasDua {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "hands.and.sparkles.fill")
-                            .font(.system(size: 13, weight: .regular))
+                            .font(.system(size: Theme.scaled(13), weight: .regular))
                             .foregroundStyle(Theme.iconTint(tint))
                             .accessibilityHidden(true)
                             .padding(.top, 2)

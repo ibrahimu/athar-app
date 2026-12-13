@@ -17,10 +17,12 @@ enum DataExport {
     /// بحساب iCloud الحاضر في الجهاز لا في الملف؛ و«groupKhatmah» عضويةٌ برمز جماعة
     /// قد تكون انفضّت؛ و«notifications» بصمة الجدولة المحلية تُبنى من التنبيهات نفسها؛
     /// و«usesDeviceLocation» إذنٌ يُمنح للجهاز لا يُنقل معه؛ و«tzChangePending» حالٌ عابرة؛
-    /// و«didOnboard» حالُ هذا التنصيب لا حالُ الملف، وردّه كاذبًا يعيد شاشة التعريف بلا سبب.
+    /// و«didOnboard» حالُ هذا التنصيب لا حالُ الملف، وردّه كاذبًا يعيد شاشة التعريف بلا سبب؛
+    /// و«schema» رقمُ ما أُجري من ترحيلٍ على هذا الجهاز لا على الملف.
     private static let excludedPrefixes = [
         "athar.spotlight", "athar.whatsNew", "athar.tzChangePending", "athar.usesDeviceLocation",
         "athar.groupKhatmah", "athar.notifications", "athar.cloudSync", "athar.didOnboard",
+        "athar.schema", "athar.ramadan.previousTheme",
     ]
 
     /// دفاترُ المزامنة — لقطةُ آخر لقاءٍ بالسحابة وشواهدُ الرفع والإعادة — حالُ هذا الجهاز
@@ -222,10 +224,11 @@ enum DataExport {
             ("alerts", loc("التنبيهات والأذان"), "bell.badge.fill", "dawn",
              ["athar.athan", "athar.preAthanMinutes", "athar.reminder", "athar.morningReminder",
               "athar.eveningReminder", "athar.adhkarReminderByPrayer", "athar.istighfar",
-              "athar.jumuah", "athar.fasting.", "athar.qiyam", "athar.white", "athar.liveActivity", "athar.giving."]),
+              "athar.jumuah", "athar.fasting.", "athar.qiyam", "athar.white", "athar.liveActivity", "athar.giving.",
+              "athar.ramadanMode", "athar.ramadan.suhoorMinutes", "athar.ramadan.iftar"]),
             ("place", loc("مدينتك وموقعك"), "location.fill", "maghrib",
              ["athar.latitude", "athar.longitude", "athar.cityId", "athar.secondaryCityId",
-              "athar.placeName", "athar.placeTimeZone"]),
+              "athar.secondaryCityData", "athar.placeName", "athar.placeTimeZone"]),
             ("hadith", loc("الحديث والمحفوظة"), "quote.opening", "sea",
              ["athar.hadith."]),
             ("audio", loc("التلاوة والتفسير"), "waveform", "dusk",

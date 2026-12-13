@@ -168,7 +168,7 @@ struct DataSettingsView: View {
                 NavigationLink { StatsView() } label: {
                     SettingsRow(icon: "chart.bar.xaxis", tint: Theme.accent(for: "dawn"),
                                 title: loc("إحصاء الشهر")) {
-                        Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                        Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.inkFaint)
                     }
                 }
                 .buttonStyle(.plain)
@@ -191,7 +191,7 @@ struct DataSettingsView: View {
             IconChip(icon: icon, tint: tint, size: .md)
                 .padding(.bottom, 2)
             Text(value)
-                .font(.system(size: 21, weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.scaled(21, cap: 1.35), weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
             Text(label)
@@ -289,7 +289,7 @@ private struct ImportConfirmSheet: View {
         AtharCard(padding: 14, tint: Theme.danger) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 16))
+                    .font(.system(size: Theme.scaled(16)))
                     .foregroundStyle(Theme.danger)
                     .accessibilityHidden(true)
                 // التدبّرات وحدها تُدمج ولا تُستبدل (أرشيفُ مراجعاتٍ لا قيمةٌ تُكتب)،

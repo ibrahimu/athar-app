@@ -10,6 +10,11 @@ struct QiblaView: View {
     @StateObject private var compass = HeadingProvider()
     @State private var didAlignHaptic = false
 
+    /// آخر ما أُعلن للقارئ الصوتي: شريحة العشر درجات وجهتها، أو الانطباق. لا يُعلن
+    /// إلا عند عبور شريحة أو بلوغ القبلة، وبمهلة بين الإعلانين، فلا تتدفّق الإعلانات مع كل قراءة.
+    @State private var spokenBucket: Int?
+    @State private var lastSpokenAt: Date = .distantPast
+
     /// زوايا العرض بعد فكّ الالتفاف: قراءة البوصلة تقفز من ٣٥٩° إلى ٠°، ولو حرّكنا
     /// الرسم على الزاوية الخام لدار القرص والسهم دورة كاملة عكسية عند كل مرور بالشمال.
     /// تبقى nil قبل أول قراءة، فيتبع العرض الزاوية الخام — وجهاز بلا بوصلة يبقى سهمه على زاوية القبلة.
@@ -131,6 +136,7 @@ struct QiblaView: View {
             } else if off > 12 {
                 didAlignHaptic = false
             }
+            announceDirection(off)
         }
         .onChange(of: arrowAngle) { old, new in
             shownArrow = Self.unwound(shownArrow ?? old, toward: new)
@@ -257,11 +263,43 @@ struct QiblaView: View {
         .padding(.top, 6)
     }
 
-    /// ما يُنطق عن القرص: الانطباق، أو تعليمة الدوران، أو الزاوية المجرّدة حين لا بوصلة.
+    /// ما يُنطق عن القرص: الاتجاه الحيّ أولًا، ثم زاوية القبلة من الشمال الحقيقي.
+    /// القراءة المرئية تحته مخفيّة عن القارئ الصوتي لأنها مجموعة هنا في عنصر واحد.
     private var dialAccessibilityValue: String {
-        if isAligned { return loc("أنت تواجه القبلة") }
-        if let off = offBy { return turnInstruction(off) }
-        return String(format: "%.0f°", qiblaBearing ?? 0)
+        guard let q = qiblaBearing else { return "" }
+        let bearing = loc("%1$@° من الشمال الحقيقي نحو %2$@",
+                          String(Int(q.rounded())), Qibla.compassName(for: q))
+        if let off = offBy { return directionPhrase(off) + "، " + bearing }
+        return bearing
+    }
+
+    /// «القبلة على يمينك بـ20 درجة» أو «أنت متجه إلى القبلة».
+    private func directionPhrase(_ off: Double) -> String {
+        if off <= 4 { return loc("أنت متجه إلى القبلة") }
+        let deg = String(Int(off.rounded()))
+        return turnDirection == .right
+            ? loc("القبلة على يمينك بـ%1$@ درجة", deg)
+            : loc("القبلة على يسارك بـ%1$@ درجة", deg)
+    }
+
+    /// يُعلن الاتجاه للقارئ الصوتي عند الانطباق أو عبور شريحة عشر درجات (مع جهتها)،
+    /// وبمهلة ثانية ونصف بين الإعلانين، إلا الانطباق فيُعلن فورًا.
+    private func announceDirection(_ off: Double) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        // الانطباق شريحة خاصة (٠)، وما سواه ١… مضروبًا في جهة الدوران.
+        let bucket: Int
+        if off <= 4 {
+            bucket = 0
+        } else {
+            let b = max(1, Int(off / 10) + 1)
+            bucket = turnDirection == .right ? b : -b
+        }
+        guard bucket != spokenBucket else { return }
+        let now = Date()
+        if bucket != 0, now.timeIntervalSince(lastSpokenAt) < 1.5 { return }
+        spokenBucket = bucket
+        lastSpokenAt = now
+        AccessibilityNotification.Announcement(directionPhrase(off)).post()
     }
 
     /// «أدِر الجهاز 37° يمينًا» — نصّ واحد للقراءة المرئية ولقيمة القرص الصوتية.
@@ -276,15 +314,17 @@ struct QiblaView: View {
         VStack(spacing: 10) {
             if let q = qiblaBearing {
                 Text(String(format: "%.0f°", q))
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(44, cap: 1.35), weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
+                    .accessibilityHidden(true)
 
                 // الزاوية محسوبة من الشمال الحقيقي دائمًا، فلا تُقرن بحالة البوصلة؛
                 // تحفّظ الشمال المغناطيسي له بطاقته أدناه. و«نحو» تجعلها اتجاهًا لا موضعًا.
                 Text(loc("من الشمال الحقيقي نحو %1$@", Qibla.compassName(for: q)))
                     .font(Theme.display(13))
                     .foregroundStyle(Theme.inkSoft)
+                    .accessibilityHidden(true)
             }
 
             if isAligned {
@@ -299,15 +339,16 @@ struct QiblaView: View {
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background(Capsule().fill(Theme.chipFill(Theme.mark)))
                     .overlay(Capsule().strokeBorder(Theme.mark, lineWidth: 1.25))
-                    .accessibilityElement(children: .combine)
+                    // يُنطق في قيمة القرص؛ إخفاؤه هنا يُبقي الاتجاه في عنصر واحد.
+                    .accessibilityHidden(true)
                     .transition(.scale.combined(with: .opacity))
             } else if let off = offBy {
                 Text(turnInstruction(off))
                     .font(Theme.display(13, weight: .medium))
                     .foregroundStyle(Theme.inkFaint)
                     .monospacedDigit()
-                    // القيمة تتبدّل مع كل قراءة حسّاس؛ السمة تحدّثها بلا عاصفة إعلانات.
-                    .accessibilityAddTraits(.updatesFrequently)
+                    // التعليمة نفسها تُنطق في قيمة القرص بصيغة «القبلة على يمينك…».
+                    .accessibilityHidden(true)
             }
 
             // رقاقة الموقع/المسافة — بنفس نبرة رقاقات الصلاة، تربط الشاشتين معًا.
@@ -315,13 +356,13 @@ struct QiblaView: View {
             Button { openCityPicker() } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "location.fill")
-                        .font(.system(size: 10, weight: .regular))
+                        .font(.system(size: Theme.scaled(10), weight: .regular))
                         .foregroundStyle(Theme.mark)
                     Text(store.placeName)
                     Text("·")
                     Text(distanceText)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: Theme.scaled(9), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
                 .font(Theme.display(12, weight: .medium))
@@ -395,7 +436,7 @@ struct QiblaView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if trailing {
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: Theme.scaled(11), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
                     .padding(.top, 13)
             }

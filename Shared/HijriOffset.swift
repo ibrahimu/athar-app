@@ -17,19 +17,25 @@ enum Hijri {
     static let offsetKey = "athar.hijriOffset"
 
     /// من دفاتر المجموعة رأسًا — الودجة والساعة تقرآن الإزاحة نفسها بلا مخزنٍ يُبنى لها.
-    private static var defaults: UserDefaults {
-        UserDefaults(suiteName: AtharStore.appGroup) ?? .standard
-    }
+    /// يُبنى مرّةً: المخزن نفسه يرى ما يُكتب فيه من أيّ نسخة، فلا حاجة لبنائه في كل نداء.
+    private static let defaults: UserDefaults = UserDefaults(suiteName: AtharStore.appGroup) ?? .standard
 
     static var offset: Int { clamped(defaults.integer(forKey: offsetKey)) }
 
     /// أم القرى بمنطقة الجهاز — بلا إزاحة، فهذا هو الأصل الفلكي الذي تُقاس عليه
     /// أطوال الشهور وأيام الأسبوع. ويُحسب في كل نداء لأن المسافر يبدّل منطقته.
+    /// يُخبَّأ ويُعاد بناؤه إن تغيّرت المنطقة فقط — يُنادى في الرسم وفي حلقات الشهور.
     static var calendar: Calendar {
+        let zone = TimeZone.current
+        calendarLock.lock(); defer { calendarLock.unlock() }
+        if let c = cachedCalendar, c.timeZone == zone { return c }
         var c = Calendar(identifier: .islamicUmmAlQura)
-        c.timeZone = .current
+        c.timeZone = zone
+        cachedCalendar = c
         return c
     }
+    private static let calendarLock = NSLock()
+    private static var cachedCalendar: Calendar?
 
     /// اليوم الميلادي مزاحًا بمقدار المطالع — مدخل كل تحويل إلى الهجري.
     static func shifted(_ date: Date) -> Date {

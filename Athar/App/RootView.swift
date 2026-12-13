@@ -4,6 +4,7 @@ import WidgetKit
 struct RootView: View {
     @EnvironmentObject private var store: AtharStore
     @State private var selection: AppTab = .home
+    @Environment(\.scenePhase) private var scenePhase
     /// قسم طلبه «سيري» أو اختصار وليس في الشريط — يُعرض غطاءً كاملًا بزرّ إغلاق.
     @State private var coveredTab: AppTab?
     @State private var coveredRoute: AppRoute?
@@ -30,7 +31,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            ForEach(store.visibleTabs) { tab in
+            ForEach(store.barTabs) { tab in
                 view(for: tab)
                     .id(fontKey)
                     .tabItem { Label { Text(tab.title) } icon: { icon(for: tab) } }
@@ -77,7 +78,7 @@ struct RootView: View {
                     Color.black.opacity(0.4).ignoresSafeArea()
                         .onTapGesture { closeWhatsNew() }
                     WhatsNewView(onClose: closeWhatsNew, onOpen: { tab in
-                        if store.visibleTabs.contains(tab) { selection = tab } else { store.pendingTab = tab }
+                        if store.barTabs.contains(tab) { selection = tab } else { store.pendingTab = tab }
                     })
                     .environmentObject(store)
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -90,7 +91,14 @@ struct RootView: View {
                 .zIndex(10)
             }
         }
-        .onChange(of: store.visibleTabs) { _, tabs in
+        // وضع رمضان ينقضي بانقضاء الشهر: مع كل عودةٍ إلى التطبيق يُسأل، فإن انقضى أُطفئ
+        // وعاد الطابعُ السابق وسقط تبويبُ رمضان من الشريط، وأُعيدت الجدولة بلا سحورٍ ولا إفطار.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            guard phase == .active, store.endRamadanModeIfOver() else { return }
+            Task { await Reminders.rescheduleAll(store: store) }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        .onChange(of: store.barTabs) { _, tabs in
             // لو حُذف التبويب المختار، ارجع لليوم (موجود دائمًا) بدل شاشة فارغة.
             if !tabs.contains(selection) { selection = .home }
         }
@@ -139,7 +147,7 @@ struct RootView: View {
     private func consumePendingRoute() {
         guard let route = store.pendingRoute, store.didOnboard else { return }
         store.pendingRoute = nil
-        if case .tab(let t) = route, store.visibleTabs.contains(t) { coveredTab = nil; coveredRoute = nil; selection = t; return }
+        if case .tab(let t) = route, store.barTabs.contains(t) { coveredTab = nil; coveredRoute = nil; selection = t; return }
         coveredTab = nil
         coveredRoute = route
     }
@@ -154,7 +162,7 @@ struct RootView: View {
     private func openForcedTab() {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "-tab"), i + 1 < args.count,
-              let tab = AppTab(rawValue: args[i + 1]), store.visibleTabs.contains(tab) else { return }
+              let tab = AppTab(rawValue: args[i + 1]), store.barTabs.contains(tab) else { return }
         selection = tab
     }
     private func consumePendingTab() {
@@ -164,7 +172,7 @@ struct RootView: View {
         // وإلا اختير التبويب خلفه بلا أثر، أو رُفض الغطاء الثاني والطلب قد صُفّر فيضيع.
         let routeShown = coveredRoute != nil
         coveredRoute = nil
-        if store.visibleTabs.contains(tab) {
+        if store.barTabs.contains(tab) {
             coveredTab = nil
             selection = tab
         } else if routeShown {
@@ -210,6 +218,6 @@ struct RootView: View {
     /// تنقّل من شاشة اليوم إلى تبويب حاضر في الشريط. أما المخفيّ منه فتدفعه «اليوم»
     /// في مكدّسها كبقيّة الأقسام — لا ورقة كاملة بلا زرّ إغلاق.
     private func open(_ tab: AppTab) {
-        if store.visibleTabs.contains(tab) { selection = tab }
+        if store.barTabs.contains(tab) { selection = tab }
     }
 }

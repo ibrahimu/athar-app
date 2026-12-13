@@ -39,23 +39,23 @@ enum ZakatNumber {
     }
 
     static func string(_ v: Double) -> String {
+        groupedFormatter.string(from: NSNumber(value: v)) ?? "0"
+    }
+
+    private static func formatter(grouped: Bool) -> NumberFormatter {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.numberStyle = .decimal
-        f.usesGroupingSeparator = true
+        f.usesGroupingSeparator = grouped
         f.maximumFractionDigits = 2
         f.minimumFractionDigits = 0
-        return f.string(from: NSNumber(value: v)) ?? "0"
+        return f
     }
+    private static let groupedFormatter = formatter(grouped: true)
+    private static let plainFormatter = formatter(grouped: false)
 
     /// صيغة للحقل نفسه: بلا تجميع حتى تُقرأ بالتفسير أعلاه كما كُتبت.
     static func editable(_ v: Double) -> String {
-        let f = NumberFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.numberStyle = .decimal
-        f.usesGroupingSeparator = false
-        f.maximumFractionDigits = 2
-        f.minimumFractionDigits = 0
-        return f.string(from: NSNumber(value: v)) ?? ""
+        plainFormatter.string(from: NSNumber(value: v)) ?? ""
     }
 }

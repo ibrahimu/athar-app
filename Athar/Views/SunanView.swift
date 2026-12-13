@@ -97,7 +97,7 @@ struct SunanView: View {
                 IconChip(icon: p.icon, tint: Theme.accent(for: p.accentKey), size: .sm)
                 Text(p.title).font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(times?[p].map(clock) ?? "—")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(11), weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.inkFaint)
                     .monospacedDigit()
             }

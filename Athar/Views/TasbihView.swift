@@ -148,7 +148,12 @@ struct TasbihView: View {
         .accessibilityValue(loc("%1$@ من %2$@",
                                 count.counterText,
                                 store.tasbihTarget.counterText))
-        .accessibilityHint(loc("اضغط مرّتين للعدّ"))
+        .accessibilityHint(loc("اضغط مرّتين أو اسحب للأعلى للعدّ"))
+        // عنصر قابل للضبط: السحب للأعلى يعدّ واحدة كالضغطة، فيسبّح الكفيف دون أن يرفع
+        // إصبعه عن الشاشة. لا إنقاص — العدّ لا يُمحى إلا بالتصفير المؤكَّد.
+        .accessibilityAdjustableAction { direction in
+            if direction == .increment { increment() }
+        }
     }
 
     private var targetPicker: some View {

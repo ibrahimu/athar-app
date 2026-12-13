@@ -43,6 +43,8 @@ struct AdhkarIndexView: View {
     }
 
     var body: some View {
+        // البحث يطبّع نصوص الأذكار كلّها؛ يُجرى مرّةً في كل رسم لا في كل موضع.
+        let filtered = self.filtered
         MaybeStack(embedded: embedded) {
             ZStack {
                 AtharBackground()
@@ -153,17 +155,23 @@ struct CategoryRow: View {
     var plain: Bool = false
     var progress: Double? = nil
 
-    /// `color` باقٍ للتوافق مع من يمرّر لونًا؛ لون الباب من مفتاحه في Theme.
+    /// لون الباب ولون نقطته يُحسبان عند الإنشاء — في جسم الأب — لا في جسم الصف: SwiftUI
+    /// لا يعيد رسم صفٍّ لم تتغيّر مدخلاته، فلو قُرئ Theme هنا لبقي لون الطابع القديم بعد تبديله.
+    /// `color` إن مُرّر غلب لون الباب من مفتاحه.
+    let tint: Color
+    let dotInk: Color
+
     init(category: DhikrCategory, completed: Bool, color: Color? = nil,
          plain: Bool = false, progress: Double? = nil) {
         self.category = category
         self.completed = completed
         self.plain = plain
         self.progress = progress
+        // لون الباب: لون قسمه في الوضع المتعدّد، ولون العلامة في الموحّد.
+        let tint = color ?? Theme.accent(for: category.accent)
+        self.tint = tint
+        self.dotInk = Theme.iconTint(tint)
     }
-
-    /// لون الباب: لون قسمه في الوضع المتعدّد، ولون العلامة في الموحّد.
-    private var tint: Color { Theme.accent(for: category.accent) }
 
     private var dotState: InkDot.State {
         if completed { return .inked }
@@ -185,7 +193,7 @@ struct CategoryRow: View {
             HStack(spacing: 10) {
                 // الحالة نقطة حبر: حلقةٌ تنتظر، وقلبٌ صغير لما بدأ، وقرصٌ لما تمّ.
                 if completed || progress != nil {
-                    InkDot(state: dotState, size: 10, ink: Theme.iconTint(tint))
+                    InkDot(state: dotState, size: 10, ink: dotInk)
                 }
                 InkRowAccessoryView(accessory: .chevron)
             }

@@ -817,7 +817,11 @@ extension Recitation: URLSessionDownloadDelegate {
         let id = downloadTask.taskIdentifier
         Task { @MainActor [weak self] in
             guard let self, let key = self.tasks[id] else { return }
-            self.downloads[key] = .downloading(min(1, max(0, f)))
+            let value = min(1, max(0, f))
+            // يُنشر كلّ ٢٪ لا كلّ دفعة: التنزيلات المتوازية كانت تعيد رسم كل من يراقب
+            // التلاوة عشرات المرّات في الثانية.
+            if case .downloading(let last) = self.downloads[key], value < 1, value - last < 0.02 { return }
+            self.downloads[key] = .downloading(value)
         }
     }
 

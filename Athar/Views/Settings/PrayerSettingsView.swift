@@ -279,7 +279,7 @@ struct PrayerSettingsView: View {
 
     private var chevron: some View {
         Image(systemName: "chevron.forward")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: Theme.scaled(12), weight: .semibold))
             .foregroundStyle(Theme.inkFaint)
     }
 

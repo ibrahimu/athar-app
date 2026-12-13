@@ -205,5 +205,19 @@ struct AtharShortcuts: AppShortcutsProvider {
             shortTitle: "افتح قسمًا",
             systemImageName: "square.grid.2x2.fill"
         )
+        // أسماء السور تُعلَّم لـ«سيري» من `SurahQuery.suggestedEntities` عبر
+        // `updateAppShortcutParameters()` عند الإقلاع.
+        AppShortcut(
+            intent: PlaySurahIntent(),
+            phrases: [
+                "شغّل سورة \(\.$surah) في \(.applicationName)",
+                "شغّل \(\.$surah) في \(.applicationName)",
+                "اقرأ \(\.$surah) في \(.applicationName)",
+                "اقرأ سورة \(\.$surah) في \(.applicationName)",
+                "استمع إلى سورة \(\.$surah) في \(.applicationName)"
+            ],
+            shortTitle: "شغّل سورة",
+            systemImageName: "play.circle.fill"
+        )
     }
 }

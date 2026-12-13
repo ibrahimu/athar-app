@@ -235,7 +235,7 @@ struct OnboardingView: View {
                       action: (title: String, run: () -> Void)? = nil) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 12))
+                .font(.system(size: Theme.scaled(12)))
                 .foregroundStyle(Theme.mark)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 8) {
@@ -317,7 +317,7 @@ struct OnboardingView: View {
                 } label: {
                     HStack(alignment: .center, spacing: 10) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 18))
+                            .font(.system(size: Theme.scaled(18)))
                             .foregroundStyle(selected ? Theme.mark : Theme.inkFaint)   // المختار بلون العلامة؛ وhairline يكاد يختفي
 
                         Text(sound.title)
@@ -593,7 +593,7 @@ struct OnboardingView: View {
             VStack(spacing: 6) {
                 Image(systemName: mode == .system ? "circle.lefthalf.filled"
                                 : mode == .light ? "sun.max.fill" : "moon.fill")
-                    .font(.system(size: 17))
+                    .font(.system(size: Theme.scaled(17)))
                 Text(mode.title).font(Theme.display(12, weight: on ? .semibold : .regular))
             }
             .foregroundStyle(Theme.choiceInk(on))
@@ -788,7 +788,7 @@ private struct OnboardingLocationStep: View {
                             ProgressView().tint(Theme.onAccent)
                         } else {
                             Image(systemName: store.usesDeviceLocation ? "checkmark.circle.fill" : "location.fill")
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.system(size: Theme.scaled(15), weight: .semibold))
                         }
                         Text(store.usesDeviceLocation ? loc("تم تحديد موقعك") : loc("السماح بالوصول للموقع"))
                     }
@@ -801,7 +801,7 @@ private struct OnboardingLocationStep: View {
                 Button { onManual() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "list.bullet")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: Theme.scaled(14), weight: .semibold))
                         Text(loc("التحديد يدويًا"))
                     }
                     .font(Theme.display(15, weight: .semibold))

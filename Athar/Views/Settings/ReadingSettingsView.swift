@@ -144,7 +144,7 @@ struct ReadingSettingsView: View {
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13))
+                Image(systemName: icon).font(.system(size: Theme.scaled(13)))
                 Text(title).font(Theme.display(13, weight: on ? .semibold : .regular))
             }
             .foregroundStyle(Theme.choiceInk(on))

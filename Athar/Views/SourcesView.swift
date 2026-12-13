@@ -103,7 +103,7 @@ struct SourcesView: View {
                                 Link(destination: u) {
                                     HStack(spacing: 4) {
                                         Text(link.title).font(Theme.display(13, weight: .semibold))
-                                        Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
+                                        Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(10), weight: .semibold))
                                     }
                                     // الرابط كلمةٌ بلون العلامة وحدها، بلا كبسولة مصبوغة.
                                     .foregroundStyle(Theme.mark)

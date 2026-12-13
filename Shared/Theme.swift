@@ -394,9 +394,14 @@ extension Int {
     /// Grouped Western digits. Arabic-Indic ٠ renders as a solid dot at display
     /// sizes, which reads as a bullet rather than a number.
     var counterText: String {
+        Int.counterFormatter.string(from: NSNumber(value: self)) ?? "\(self)"
+    }
+
+    /// يُبنى مرّةً — كان يُبنى في كل نداء، والنداءات في كل صفّ وكل ضغطة مسبحة.
+    private static let counterFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.numberStyle = .decimal
-        return f.string(from: NSNumber(value: self)) ?? "\(self)"
-    }
+        return f
+    }()
 }

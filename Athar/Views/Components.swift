@@ -163,13 +163,18 @@ struct AtharCard<Content: View>: View {
     var elevation: Theme.Elevation = .e1
     var tint: Color? = nil            // باقٍ للتوافق: البطاقة ورقٌ واحد بلا صبغة
     var radius: CGFloat = Theme.Radius.lg
+    /// ألوان السطح قيمًا تُقيَّم عند الأب (لا في جسم البطاقة): لو تساوى المحتوى بين
+    /// رسمتين لتخطّت SwiftUI الجسم فبقي السطح بلون الطابع السابق.
+    var surface: Color = Theme.surface
+    var hairline: Color = Theme.hairline
     @ViewBuilder var content: Content
 
     var body: some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(CardSurface(radius: radius, tint: tint, elevation: elevation))
+            .background(CardSurface(radius: radius, tint: tint, elevation: elevation,
+                                    surface: surface, hairline: hairline))
     }
 }
 
@@ -373,9 +378,11 @@ struct SettingsDivider: View {
     /// بداية الخط من الحافة البادئة — حيث يبدأ نصّ SettingsRow وInkRow (هامش ١٦ + رقاقة ٣٨ + فُرجة ١٢)؛
     /// والقوائم ذات المؤشّر الدائري الصغير تمرّر مقاسها حتى يبدأ الخط حيث يبدأ نصّها.
     var inset: CGFloat = InkRow<EmptyView>.textInset
+    /// اللون قيمةٌ من الأب: لو قُرئ ساكنًا لبقي الفاصل بلون الطابع السابق (المدخل الوحيد رقم).
+    var color: Color = Theme.hairline
     var body: some View {
         Rectangle()
-            .fill(Theme.hairline)
+            .fill(color)
             .frame(height: 0.7)
             .padding(.leading, inset)
     }
@@ -452,7 +459,7 @@ struct AtharLinkRow: View {
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: Theme.scaled(13), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
             }
         }
@@ -503,10 +510,12 @@ extension SettingsRow where Trailing == EmptyView {
 /// قيمة نصية هادئة في نهاية الصف.
 struct SettingsValue: View {
     let text: String
+    /// قيمةٌ من الأب لا قراءةٌ ساكنة، ليُعاد رسمها مع تبديل الطابع.
+    var color: Color = Theme.inkSoft
     var body: some View {
         Text(text)
             .font(Theme.display(15, weight: .medium))
-            .foregroundStyle(Theme.inkSoft)
+            .foregroundStyle(color)
             .monospacedDigit()
     }
 }
@@ -540,7 +549,7 @@ struct SettingsPickerRow<T: SettingsChoice>: View {
                         .foregroundStyle(Theme.inkSoft)
                         .lineLimit(1)
                     Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
             }
@@ -571,7 +580,7 @@ struct SettingsChoiceList<T: SettingsChoice>: View {
                                     // فلا تكاد تُرى؛ الحبر الخافت يُظهر الخيار غير المختار.
                                     // وهي مخفيّة عن قارئ الشاشة لأن الصفّ نفسه يحمل سمة «مختار».
                                     Image(systemName: selection == option ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 18))
+                                        .font(.system(size: Theme.scaled(18)))
                                         .foregroundStyle(selection == option ? Theme.mark : Theme.inkFaint)
                                         .padding(.top, 1)
                                         .accessibilityHidden(true)

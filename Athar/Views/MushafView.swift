@@ -1,13 +1,18 @@
 import SwiftUI
+import Combine
 
 struct MushafView: View {
     /// حين تُفتح من شاشة «الأقسام» تكون داخل مكدّس قائم، فلا تصنع مكدّسًا آخر.
     var embedded = false
     @EnvironmentObject private var store: AtharStore
     @Environment(\.horizontalSizeClass) private var sizeClass
-    /// يُرصَد المحرّك هنا لا يُقرأ قراءةً عابرة: بطاقة التلاوة تعرض اسم القارئ
-    /// وعدد السور المحمَّلة، ولا شيء في المتجر يُعيد رسم الشاشة عند تغيّرهما.
-    @StateObject private var audio = Recitation.shared
+    /// بطاقة التلاوة تعرض اسم القارئ وعدد السور المحمَّلة، ولا شيء في المتجر يُعيد رسم
+    /// الشاشة عند تغيّرهما — فيُنسخ ما يلزم منهما. ولا يُراقَب المحرّك كلّه: تقدّم التلاوة
+    /// يُنشر كلّ ٠٫٤ ث فكان يعيد بناء فهرس السور كلّه مع كل نبضة.
+    private var audio: Recitation { Recitation.shared }
+    @State private var audioSurah: Int? = Recitation.shared.surah
+    @State private var reciterId: String = Recitation.shared.reciterId
+    @State private var downloadedCount = 0
     @State private var query = ""
     /// نتائج البحث في نصّ المصحف — تُحسب مرّةً واحدة لكل استعلام لا مع كل رسم.
     @State private var hits: [AyahRef] = []
@@ -135,7 +140,7 @@ struct MushafView: View {
                     .padding(.horizontal, Theme.gutter)
                     // المشغّل المصغّر يطفو فوق آخر صف ورابط تنزيل؛ فيُحجز له
                     // أسفل القائمة بالقدر نفسه الذي تحجزه شاشة التلاوة.
-                    .padding(.bottom, audio.surah == nil ? 30 : 112)
+                    .padding(.bottom, audioSurah == nil ? 30 : 112)
                     .readableWidth(wide ? 1000 : 620)
                 }
                 .scrollIndicators(.hidden)
@@ -169,6 +174,14 @@ struct MushafView: View {
             }
             .overlay(alignment: .bottom) { MiniPlayer() }
             .onAppear { store.prepareReadingPaths() }
+            .onReceive(Recitation.shared.$surah.removeDuplicates()) { audioSurah = $0 }
+            .onReceive(Recitation.shared.$reciterId.removeDuplicates()) { id in
+                reciterId = id
+                downloadedCount = audio.downloadedSummary(reciter: id).count
+            }
+            .onReceive(Recitation.shared.$downloads.debounce(for: .milliseconds(300), scheduler: RunLoop.main)) { _ in
+                downloadedCount = audio.downloadedSummary(reciter: audio.reciterId).count
+            }
             .navigationTitle(loc("mushaf"))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text(loc("searchMushaf")))
@@ -212,10 +225,10 @@ struct MushafView: View {
 
     /// وصف صفّ التلاوة: القارئ، وما حُمِّل من سوره إن وُجد.
     private var recitationSubtitle: String {
-        let sum = audio.downloadedSummary(reciter: audio.reciterId)
-        return sum.count > 0
-            ? loc("%1$@ · %2$@", audio.reciter.name, downloadedLabel(sum.count))
-            : audio.reciter.name
+        let name = (RecitationLibrary.reciter(id: reciterId) ?? RecitationLibrary.default).name
+        return downloadedCount > 0
+            ? loc("%1$@ · %2$@", name, downloadedLabel(downloadedCount))
+            : name
     }
 
     /// تمييز العدد في العربية: مثنّى لاثنتين، جمع مجرور من ٣ إلى ١٠، ومفرد فيما فوقها.
@@ -237,7 +250,7 @@ struct MushafView: View {
                 HStack(spacing: 4) {
                     Text(loc("مشروع تنزيل — tanzil.net"))
                         .font(Theme.display(12, weight: .medium))
-                    Image(systemName: "arrow.up.forward").font(.system(size: 9, weight: .semibold))
+                    Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(9), weight: .semibold))
                 }
                 .foregroundStyle(Theme.mark)
             }
@@ -402,7 +415,7 @@ struct MushafView: View {
 
     private var chevron: some View {
         Image(systemName: "chevron.forward")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: Theme.scaled(12), weight: .semibold))
             .foregroundStyle(Theme.inkFaint)
             .accessibilityHidden(true)
     }
@@ -554,7 +567,7 @@ struct SurahRow: View {
             }
             Spacer(minLength: Theme.Space.sm)
             Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: Theme.scaled(12), weight: .semibold))
                 .foregroundStyle(Theme.inkFaint)
                 .accessibilityHidden(true)
         }
@@ -582,7 +595,7 @@ struct SurahRow: View {
 
                 Spacer()
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
                     .accessibilityHidden(true)
             }

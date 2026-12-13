@@ -172,7 +172,7 @@ struct GroupKhatmahView: View {
                            title: m.name.isEmpty ? loc("عضو") : m.name,
                            progress: min(1, Double(m.pages) / Double(Quran.pageCount))) {
                         Text(loc("%1$@ صفحة", m.pages.counterText))
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .font(.system(size: Theme.scaled(14), weight: .semibold, design: .rounded))
                             .foregroundStyle(m.mine ? Theme.markText(tint) : Theme.inkSoft)
                             .monospacedDigit()
                     }

@@ -189,7 +189,7 @@ final class RadioPlayer: ObservableObject {
         isBuffering = false
         error = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        if !Recitation.shared.isPlaying, !AyahAudio.shared.isPlaying {
+        if !Recitation.shared.isPlaying, !AyahAudio.shared.isActive {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }

@@ -159,7 +159,7 @@ struct WalletCardsView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 12).fill(Color(hex: card.backgroundHex))
                     Image(systemName: card.isQuran ? "book.closed" : "sparkles")
-                        .font(.system(size: 23, weight: .light)).foregroundStyle(Color(hex: card.inkHex))
+                        .font(.system(size: Theme.scaled(23, cap: 1.35), weight: .light)).foregroundStyle(Color(hex: card.inkHex))
                 }
                 .frame(width: 56, height: 68)
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: card.labelHex).opacity(0.45), lineWidth: 0.7))
@@ -175,7 +175,7 @@ struct WalletCardsView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.inkFaint)
             }
             .padding(16).contentShape(Rectangle())
         }

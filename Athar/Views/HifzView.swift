@@ -193,7 +193,7 @@ struct HifzView: View {
                 HStack(spacing: 4) {
                     if passed {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.system(size: Theme.scaled(9), weight: .bold))
                             .foregroundStyle(ink)
                             .accessibilityHidden(true)
                     }

@@ -54,7 +54,7 @@ struct ReadingPathsView: View {
                                     Label("حذف القراءة", systemImage: "trash")
                                 }
                             } label: {
-                                Image(systemName: "ellipsis").font(.system(size: 16, weight: .regular))
+                                Image(systemName: "ellipsis").font(.system(size: Theme.scaled(16), weight: .regular))
                                     .foregroundStyle(Theme.inkSoft).frame(width: 44, height: 44).contentShape(Rectangle())
                             }.accessibilityLabel("خيارات قراءة \(path.title)")
                             .padding(.trailing, 6)

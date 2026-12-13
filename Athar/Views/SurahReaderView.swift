@@ -78,7 +78,11 @@ struct SurahReaderView: View {
 
     @EnvironmentObject private var store: AtharStore
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var audio = Recitation.shared
+    /// لا يُراقَب المشغّل كلّه: تقدّمه يُنشر كلّ ٠٫٤ ث فكان يعيد بناء القارئ كلّه مرّتين
+    /// ونصفًا في الثانية. يُنسخ منه ما يلزم القارئَ فقط: السورة الجارية وهل تُتلى.
+    private var audio: Recitation { Recitation.shared }
+    @State private var audioSurah: Int? = Recitation.shared.surah
+    @State private var audioPlaying = Recitation.shared.isPlaying
     @StateObject private var ayahAudio = AyahAudio.shared
     /// محرّك «القراءة المريحة» — يعيش مع القارئ ويقف بخروجه.
     @StateObject private var comfort = ComfortScroller()
@@ -125,9 +129,9 @@ struct SurahReaderView: View {
     @State private var measuredReserve: CGFloat = 0
     /// حجز المشغّل: صفرٌ حين لا تلاوة، فلا تتغيّر الصفحة.
     private var bottomReserve: CGFloat {
-        guard audio.surah != nil || ayahAudio.isActive else { return 0 }
+        guard audioSurah != nil || ayahAudio.isActive else { return 0 }
         if measuredReserve > 0 { return measuredReserve }
-        return (audio.surah == nil ? 0 : Self.miniPlayerHeight) + (ayahAudio.isActive ? Self.ayahBarHeight : 0)
+        return (audioSurah == nil ? 0 : Self.miniPlayerHeight) + (ayahAudio.isActive ? Self.ayahBarHeight : 0)
     }
     /// ما تُحسب عليه ملاءمة الصفحة: شريط الموضع وحده، لا المشغّل.
     /// كان المشغّل يدخل في الحساب، فإذا شُغّلت التلاوة ضاق المتاح فأُعيدت الملاءمة، فصغُر
@@ -258,6 +262,8 @@ struct SurahReaderView: View {
             }
         )
         .onPreferenceChange(ReaderWidthKey.self) { w in readerWidth = w }
+        .onReceive(Recitation.shared.$surah.removeDuplicates()) { audioSurah = $0 }
+        .onReceive(Recitation.shared.$isPlaying.removeDuplicates()) { audioPlaying = $0 }
         .task(id: currentRef) {
             try? await Task.sleep(for: .milliseconds(600))
             if !Task.isCancelled { settledRef = currentRef }
@@ -310,7 +316,7 @@ struct SurahReaderView: View {
         }
         .onPreferenceChange(BottomBarHeightKey.self) { h in
             // يُسجَّل أثناء التلاوة فقط: بلا تلاوة يُقاس شريط الموضع وهو ثابتٌ أصلًا.
-            if audio.surah != nil || ayahAudio.isActive { measuredReserve = h }
+            if audioSurah != nil || ayahAudio.isActive { measuredReserve = h }
         }
         // عالمٌ لونيّ واحد: التطبيق قد يكون داكنًا والورق فاتحًا، فألوان المشغّل
         // المصغّر «المتكيّفة» كانت تُحَلّ على سِمة التطبيق لا على الورق (بطاقة سوداء
@@ -377,7 +383,7 @@ struct SurahReaderView: View {
             }
             // استماعٌ للسورة المفتوحة — بثًّا أو من التنزيل إن كانت محمَّلة.
             ToolbarItem(placement: .topBarTrailing) {
-                let playing = audio.surah == visibleSurahId && audio.isPlaying
+                let playing = audioSurah == visibleSurahId && audioPlaying
                 Button { audio.toggle(surah: visibleSurahId) } label: {
                     Image(systemName: playing ? "pause" : "play")
                 }
@@ -677,7 +683,7 @@ struct SurahReaderView: View {
     /// شريط الموضع وخطّ التقليب فيه يُطويان: مع التلاوة (المشغّل
     /// يقود الموضع) ومع حركة القراءة المريحة (الشاشة للنصّ).
     private var showsPosition: Bool {
-        audio.surah == nil && !ayahAudio.isActive && !(isComfort && comfort.isRunning)
+        audioSurah == nil && !ayahAudio.isActive && !(isComfort && comfort.isRunning)
     }
 
     private var readerPage: Int { Quran.page(of: currentRef ?? AyahRef(surah: surahId, ayah: 1)) }
@@ -750,7 +756,7 @@ struct SurahReaderView: View {
                     HStack(spacing: 8) {
                         Text(loc("سورة %1$@", next.name))
                             .font(Theme.display(15, weight: .semibold))
-                        Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold))
                     }
                     .foregroundStyle(palette.accent)
                     .padding(.horizontal, Theme.Space.xl).padding(.vertical, 12)
@@ -767,10 +773,10 @@ struct SurahReaderView: View {
                 // دعاء الختمة — حيث يجده الخاتم في المصحف المطبوع تمامًا.
                 NavigationLink { KhatmahDuaView() } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "hands.sparkles.fill").font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "hands.sparkles.fill").font(.system(size: Theme.scaled(13), weight: .semibold))
                         Text(loc("دعاء الختمة"))
                             .font(Theme.display(15, weight: .semibold))
-                        Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold))
                     }
                     .foregroundStyle(palette.accent)
                     .padding(.horizontal, Theme.Space.xl).padding(.vertical, 12)
@@ -1218,7 +1224,7 @@ private struct MushafPageContent: View {
                 Spacer(minLength: 6)
 
                 Text(page.counterText)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(13), weight: .medium, design: .rounded))
                     .foregroundStyle(palette.secondary)
                     .monospacedDigit()
                     .padding(.horizontal, 12).padding(.vertical, 4)
@@ -1612,7 +1618,7 @@ struct ReaderControls: View {
                                     Haptics.tap(enabled: store.hapticsEnabled)
                                 } label: {
                                     HStack(spacing: 6) {
-                                        Image(systemName: h.icon).font(.system(size: 13))
+                                        Image(systemName: h.icon).font(.system(size: Theme.scaled(13)))
                                         Text(h.title).font(Theme.display(13, weight: on ? .semibold : .regular))
                                     }
                                     .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
@@ -1691,7 +1697,7 @@ struct ReaderControls: View {
     /// «أ» صغيرة وكبيرة كمكبِّر الإعدادات: رمزا النظام يرسمان «A» لاتينية في تطبيقٍ عربيّ.
     private func stepper(large: Bool) -> some View {
         Text("أ")
-            .font(.system(size: large ? 21 : 13, weight: .medium))
+            .font(.system(size: Theme.scaled(large ? 21 : 13, cap: 1.35), weight: .medium))
             .foregroundStyle(Theme.inkSoft)
             .frame(width: 38, height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surfaceAlt))
@@ -1710,7 +1716,7 @@ struct ReaderControls: View {
             VStack(spacing: 7) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 11, style: .continuous).fill(p.paper)
-                    Text("ٱ").font(.system(size: 21)).foregroundStyle(p.ink)
+                    Text("ٱ").font(.system(size: Theme.scaled(21, cap: 1.35))).foregroundStyle(p.ink)
                 }
                 .frame(height: 54)
                 .overlay(
@@ -1828,7 +1834,7 @@ struct GoToPageSheet: View {
                     TextField("", text: $text)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.center)
-                        .font(.system(size: 34, weight: .semibold, design: .rounded))
+                        .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.ink)
                         .monospacedDigit()
                         .focused($typing)
@@ -1937,7 +1943,7 @@ struct AyahActions: View {
     @ViewBuilder
     fileprivate func infoChip(_ text: String, icon: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 10))
+            Image(systemName: icon).font(.system(size: Theme.scaled(10)))
             Text(text).font(Theme.display(12, weight: .medium))
         }
         .foregroundStyle(Theme.gold)
@@ -2051,7 +2057,7 @@ struct AyahActions: View {
                             IconChip(icon: "waveform.and.mic", tint: Theme.accent(for: "dusk"), size: .md)
                             Text(loc("استمع من هذه الآية")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
-                            Image(systemName: "play.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent(for: "dusk"))
+                            Image(systemName: "play.fill").font(.system(size: Theme.scaled(13), weight: .semibold)).foregroundStyle(Theme.accent(for: "dusk"))
                         }
                         .padding(14)
                         .background(CardSurface(radius: Theme.Radius.lg))
@@ -2066,7 +2072,7 @@ struct AyahActions: View {
                             IconChip(icon: "mic.fill", tint: Theme.accent(for: "hifz"), size: .md)
                             Text(loc("سمّع هذه الآية")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
-                            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "hifz"))
+                            Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.accent(for: "hifz"))
                         }
                         .padding(14)
                         .background(CardSurface(radius: Theme.Radius.lg))
@@ -2099,7 +2105,7 @@ struct AyahActions: View {
                                         .overlay {
                                             if on {
                                                 Image(systemName: "checkmark")
-                                                    .font(.system(size: 13, weight: .bold))
+                                                    .font(.system(size: Theme.scaled(13), weight: .bold))
                                                     .foregroundStyle(Theme.ink)
                                             }
                                         }
@@ -2117,7 +2123,7 @@ struct AyahActions: View {
                                     Haptics.tap(enabled: store.hapticsEnabled)
                                 } label: {
                                     Image(systemName: "xmark")
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                                         .foregroundStyle(Theme.inkSoft)
                                         .frame(width: 34, height: 34)
                                         .background(Circle().fill(Theme.surfaceAlt))
@@ -2235,7 +2241,7 @@ struct AyahActions: View {
                             IconChip(icon: "photo.on.rectangle.angled", tint: Theme.accent(for: "gold"), size: .md)
                             Text(loc("صمّمها صورة أو مقطعًا")).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
-                            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent(for: "gold"))
+                            Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.accent(for: "gold"))
                         }
                         .padding(14)
                         .background(CardSurface(radius: Theme.Radius.lg))
@@ -2375,13 +2381,13 @@ struct AyahListPage: View {
     private func marks(_ ref: AyahRef) -> some View {
         if bookmarks.contains(ref) {
             Image(systemName: "bookmark.fill")
-                .font(.system(size: 11))
+                .font(.system(size: Theme.scaled(11)))
                 .foregroundStyle(palette.accent)
                 .padding(.top, 6)
         }
         if noted.contains(ref) {
             Image(systemName: "leaf.fill")
-                .font(.system(size: 10))
+                .font(.system(size: Theme.scaled(10)))
                 .foregroundStyle(palette.accent.opacity(0.75))
                 .padding(.top, 7)
                 .accessibilityHidden(true)

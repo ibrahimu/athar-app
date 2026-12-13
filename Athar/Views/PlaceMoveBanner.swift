@@ -74,7 +74,7 @@ struct PlaceMoveBanner: View {
                     withAnimation(Motion.gentle) { watcher.dismissWelcome() }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())

@@ -378,7 +378,7 @@ struct PrayerTimes {
 
 // MARK: - Cities
 
-struct City: Identifiable, Hashable {
+struct City: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let country: String

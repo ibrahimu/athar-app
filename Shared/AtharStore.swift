@@ -81,6 +81,9 @@ final class AtharStore: ObservableObject {
 
     init(defaults: UserDefaults? = nil) {
         self.defaults = defaults ?? UserDefaults(suiteName: AtharStore.appGroup) ?? .standard
+        // ترحيل المخطّط قبل أي قراءة: للمخزن الحقيقي في التطبيق وحده — لا الودجات
+        // ولا مخازن الاختبار المحقونة.
+        if defaults == nil, SchemaMigration.runsInThisProcess { SchemaMigration.migrate(self.defaults) }
         registerDefaults()
         // قبل أول قراءةٍ لرقم اليوم: الفرق يُثبَّت من مخزن هذا المتجر نفسه.
         Self.settleDayNumberBias(in: self.defaults)

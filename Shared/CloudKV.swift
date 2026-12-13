@@ -154,7 +154,7 @@ final class CloudKV {
         "athar.mushaf.stopMark", "athar.mushaf.lastRead",
         "athar.athanSound", "athar.preAthanMinutes", "athar.iqamahMinutes",
         "athar.mushaf.theme", "athar.mushaf.readingMode", "athar.mushaf.fontScale", "athar.fontScale",
-        "athar.tasbihPhrase", "athar.tasbihTarget", "athar.secondaryCityId",
+        "athar.tasbihPhrase", "athar.tasbihTarget", "athar.secondaryCityId", "athar.secondaryCityData",
     ]
 
     /// ما يُدمج اتحادًا بدل النسخ الكامل — علّته في رأس الملف.

@@ -103,7 +103,7 @@ struct RadioView: View {
                         .overlay(Circle().strokeBorder(Theme.mark, lineWidth: 1.2))
                 }
                 Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 30, weight: .semibold))
+                    .font(.system(size: Theme.scaled(30, cap: 1.35), weight: .semibold))
                     .foregroundStyle(playing ? Theme.onAccent : Theme.mark)
                     .contentTransition(.symbolEffect(.replace))
             }
@@ -133,7 +133,7 @@ struct RadioView: View {
         } else if playing {
             HStack(spacing: 6) {
                 Image(systemName: "waveform")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: Theme.scaled(11), weight: .semibold))
                     .symbolEffect(.variableColor.iterative, isActive: true)
                 Text(loc("يُبثّ الآن"))
             }
@@ -174,7 +174,7 @@ struct LiveSleepRow: View {
                         HStack(spacing: 7) {
                             SettingsValue(text: radio.sleep.isOn ? loc("مفعَّل") : loc("مطفأ"))
                             Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: Theme.scaled(12), weight: .semibold))
                                 .foregroundStyle(Theme.inkFaint)
                         }
                     }
@@ -200,7 +200,7 @@ struct LiveSleepRow: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 9) {
                 Image(systemName: "moon.zzz.fill")
-                    .font(.system(size: 12))
+                    .font(.system(size: Theme.scaled(12)))
                     .foregroundStyle(Theme.iconTint(tint))
                     .accessibilityHidden(true)
                 Text(loc("سيتوقّف البثّ بعد %1$@.", remaining(at: context.date)))
@@ -249,7 +249,7 @@ struct LiveSleepTimerSheet: View {
                                 } label: {
                                     HStack(spacing: 12) {
                                         Image(systemName: radio.sleep == t ? "checkmark.circle.fill" : "circle")
-                                            .font(.system(size: 17))
+                                            .font(.system(size: Theme.scaled(17)))
                                             .foregroundStyle(radio.sleep == t ? Theme.mark : Theme.inkFaint.opacity(0.55))
                                         Text(t.title)
                                             .font(Theme.display(15, weight: radio.sleep == t ? .semibold : .regular))

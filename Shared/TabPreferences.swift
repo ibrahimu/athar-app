@@ -315,6 +315,12 @@ extension AtharStore {
         AppTab.allCases.filter { !visibleTabs.contains($0) }
     }
 
+    /// ما يُرسم به الشريط فعلًا: `visibleTabs` ومعها «رمضان» أيامَ وضعه. محسوبةٌ لا مخزونة —
+    /// محرّرُ الشريط يبقى على `visibleTabs` فلا يُكتب تبويبُ رمضان في تفضيلات صاحبه.
+    var barTabs: [AppTab] {
+        RamadanMode.barTabs(visibleTabs, ramadanActive: ramadanModeActive)
+    }
+
     /// بطاقات «اليوم» الظاهرة بترتيب المستخدم. المخزون القديم (قبل إضافة بطاقات جديدة)
     /// لا يُخفيها: كل بطاقة لم تُذكر في المخزون ولم تُخفَ صراحةً تُلحق في موضعها الافتراضي.
     var homeCards: [HomeCard] {

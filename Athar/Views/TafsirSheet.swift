@@ -130,7 +130,7 @@ struct TafsirSheet: View {
             // الصوت: زرّ تشغيل/إيقاف بحسب الخيار، وقائمة تختار الخيار (يُحفظ).
             Button { toggleSound() } label: {
                 Image(systemName: soundActive ? "stop.fill" : (store.ayahSoundMode == .tafsir ? "text.bubble.fill" : "play.fill"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: Theme.scaled(13), weight: .semibold))
                     .foregroundStyle(soundActive ? Theme.onAccent : Theme.mark)
                     .frame(width: 32, height: 32)
                     // دائرةٌ ورقية بحدٍّ شعري، وتمتلئ بلون العلامة أثناء الصوت — حالةٌ لا زينة.
@@ -153,7 +153,7 @@ struct TafsirSheet: View {
                 }
             } label: {
                 Image(systemName: "speaker.wave.2")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkSoft)
                     .frame(width: 32, height: 32)
                     .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
@@ -163,7 +163,7 @@ struct TafsirSheet: View {
             .accessibilityLabel(loc("خيار الصوت عند فتح الآية: %1$@", store.ayahSoundMode.title))
             if !inline { Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkSoft)
                     .frame(width: 32, height: 32)
                     .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
@@ -205,7 +205,7 @@ struct TafsirSheet: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: Theme.scaled(14), weight: .semibold))
                 .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint.opacity(0.4))
                 .frame(width: 36, height: 36)
                 .overlay(Circle().strokeBorder(Theme.hairline.opacity(enabled ? 1 : 0.5), lineWidth: 0.75))
@@ -372,7 +372,7 @@ private struct TafsirTextCard: View {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
                 HStack(spacing: 6) {
                     Image(systemName: "text.quote")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: Theme.scaled(11), weight: .semibold))
                         .foregroundStyle(accent)
                     Text(entry.rangeTitle)
                         .font(Theme.display(12, weight: .semibold))

@@ -27,6 +27,8 @@ struct MadinahPageView: View {
 
     @EnvironmentObject private var store: AtharStore
     @Environment(\.layoutDirection) private var direction
+    /// القلّاب يسمّي الورقة حاويةً للقارئ الصوتي، فلا يُعاد اسمها عنوانًا داخلها.
+    @Environment(\.mushafPageLabeled) private var pageLabeled
     /// الآيات التي كشفها القارئ بالنقر في وضع الحفظ (تُنسى مع الصفحة).
     @State private var revealed: Set<String> = []
 
@@ -90,7 +92,10 @@ struct MadinahPageView: View {
             // قارئ الشاشة لا يرى في اللوحة شيئًا: يُقدَّم له زرٌّ لكل آية بترتيب الآي.
             .accessibilityRepresentation {
                 VStack {
-                    Text(loc("صفحة %1$@", page.counterText))
+                    if !pageLabeled {
+                        Text(Self.accessibilityLabel(page: page))
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     ForEach(refs, id: \.id) { ref in
                         Button(Quran.text(ref) ?? "") { onTapAyah(ref) }
                             .accessibilityLabel(ayahLabel(ref))
@@ -99,6 +104,16 @@ struct MadinahPageView: View {
                 }
             }
         }
+    }
+
+    /// ما يُنطق عن الصفحة: «سورة البقرة، صفحة 2، الجزء 1» — من بيانات الصفحات المضمّنة
+    /// (أول آية فيها) لا من نصّ مكتوب، فيصلح للقلّاب ولغيره ولو لم تُحمَّل حزمة المدينة.
+    static func accessibilityLabel(page: Int) -> String {
+        let p = max(1, min(Quran.pageCount, page))
+        let first = Quran.firstAyah(ofPage: p)
+        let name = Quran.surah(first.surah)?.name ?? ""
+        return loc("سورة %1$@، صفحة %2$@، الجزء %3$@",
+                   name, p.counterText, Quran.juz(of: first).counterText)
     }
 
     // MARK: الآيات
@@ -392,5 +407,17 @@ struct MushafAyahText: View {
 
     var body: some View {
         AyahText(ref: ref, size: size, scale: scale, color: color, rule: .reader)
+    }
+}
+
+private struct MushafPageLabeledKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// الورقة مسمّاةٌ من حاويتها (القلّاب) — فلا يُنطق اسمها مرّتين.
+    var mushafPageLabeled: Bool {
+        get { self[MushafPageLabeledKey.self] }
+        set { self[MushafPageLabeledKey.self] = newValue }
     }
 }

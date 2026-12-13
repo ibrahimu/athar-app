@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreSpotlight
 import WidgetKit
+import StoreKit
 
 @main
 struct AtharApp: App {
@@ -19,7 +20,14 @@ struct AtharApp: App {
         store.prepareReadingPaths()
         // جدول مصحف المدينة يُفكّ في الخلفية، فلا يتعثّر فتح المصحف أول مرّة.
         MadinahMushaf.warmUp()
+        // والمصحف (١٫٣ م.ب) والحديث (١٫١ م.ب) كذلك: أوّل لمسٍ لهما كان يفكّهما على الخيط
+        // الرئيس — المصحف في تذييل «اليوم» من أوّل إطار. الثوابت الكسولة آمنة بين الخيوط.
+        Task.detached(priority: .userInitiated) { _ = Quran.surahs; _ = HadithLibrary.books }
         WalletRedraw.applyAtLaunch()
+        // نافذة التقييم لا تُفتح في الأيام الأولى: يُحفظ أول تشغيل من هنا.
+        ReviewPrompt.registerLaunch()
+        // أسماء السور في عبارات «سيري» تُبنى من الكيان نفسه، فتُحدَّث مرة عند الإقلاع.
+        AtharShortcuts.updateAppShortcutParameters()
         _store = StateObject(wrappedValue: store)
     }
 
@@ -52,6 +60,7 @@ struct AtharApp: App {
                 .onOpenURL { url in if let r = AppRoute(url: url) { store.pendingRoute = r } }
                 .preferredColorScheme(preferredScheme)
                 .modifier(ShownSchemeProbe())
+                .modifier(KhatmahReviewHook())
                 // المرآة على النافذة نفسها — من أول رسم ومع كل تبدّل (فتح القارئ الليلي، تغيير المظهر).
                 .onChange(of: preferredScheme, initial: true) { _, scheme in WindowStyle.apply(scheme) }
 
@@ -93,6 +102,17 @@ struct AtharApp: App {
     }
 
     private var preferredScheme: ColorScheme? { store.preferredScheme }
+}
+
+/// الختم يقع في المخزن من أي شاشة (القارئ، زرّ الورد)، فطلب التقييم على الجذر لا على
+/// شاشة الختمة — وإلا فات من ختم في المصحف ولم يفتحها.
+private struct KhatmahReviewHook: ViewModifier {
+    @Environment(\.requestReview) private var requestReview
+    func body(content: Content) -> some View {
+        content.onReceive(NotificationCenter.default.publisher(for: .atharKhatmahCompleted)) { _ in
+            ReviewPrompt.request(.khatmah, using: requestReview)
+        }
+    }
 }
 
 extension AtharStore {

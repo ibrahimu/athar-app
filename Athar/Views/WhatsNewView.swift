@@ -8,7 +8,7 @@ struct WhatsNewView: View {
     var onClose: () -> Void = {}
 
     /// يُرفع مع كل إصدار يستحق العرض.
-    static let version = "2.1"
+    static let version = "2.0"
 
     struct Item: Identifiable {
         let id: String

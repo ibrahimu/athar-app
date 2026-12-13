@@ -93,7 +93,7 @@ struct AhkamView: View {
         AtharCard(padding: 22) {
             VStack(spacing: 8) {
                 Image(systemName: "text.badge.checkmark")
-                    .font(.system(size: 26))
+                    .font(.system(size: Theme.scaled(26)))
                     .foregroundStyle(Theme.mark)
                     .accessibilityHidden(true)
                 Text(loc("لا أحكام مضافة بعد"))
@@ -400,7 +400,7 @@ struct AhkamItemView: View {
     private func evidenceHeader(icon: String, label: String) -> some View {
         HStack(spacing: 7) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: Theme.scaled(12), weight: .semibold))
                 .foregroundStyle(Theme.mark)
                 .accessibilityHidden(true)
             Text(label)
@@ -428,7 +428,7 @@ struct AhkamItemView: View {
                 Link(destination: url) {
                     HStack(spacing: 5) {
                         Text(loc("قراءة الفتوى")).font(Theme.display(13, weight: .semibold))
-                        Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
+                        Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(10), weight: .semibold))
                     }
                     // كلمة الرابط وحدها بلون الطابع، بلا رقاقةٍ مصبوغة.
                     .foregroundStyle(Theme.mark)
@@ -496,9 +496,9 @@ struct AhkamItemView: View {
                              enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                if iconFirst { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }
+                if iconFirst { Image(systemName: icon).font(.system(size: Theme.scaled(11), weight: .semibold)) }
                 Text(title).font(Theme.display(13, weight: .semibold))
-                if !iconFirst { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }
+                if !iconFirst { Image(systemName: icon).font(.system(size: Theme.scaled(11), weight: .semibold)) }
             }
             // ورقٌ بحدٍّ شعري ونصٌّ بلون الطابع، كالزرّ الثانوي في سائر الشاشات.
             .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint)

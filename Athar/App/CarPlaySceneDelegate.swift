@@ -1,6 +1,7 @@
 import UIKit
 import CarPlay
 import Combine
+import MediaPlayer
 
 /// لقطةُ ما نُزّل على القرص: أرقامُ السور المحفوظة لكل قارئ.
 ///
@@ -154,6 +155,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             item.playingIndicatorLocation = .trailing
             item.handler = { [weak self] _, done in
                 Task { @MainActor in
+                    CarPlayAdhkar.shared.stop()
                     if Recitation.shared.surah == s { Recitation.shared.resume() }
                     else { Recitation.shared.play(surah: s) }
                     self?.showNowPlaying()
@@ -169,6 +171,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         radio.playingIndicatorLocation = .trailing
         radio.handler = { [weak self] _, done in
             Task { @MainActor in
+                CarPlayAdhkar.shared.stop()
                 RadioPlayer.shared.play(.radio)
                 self?.showNowPlaying()
                 done()
@@ -177,12 +180,41 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         resume.append(radio)
         sections.append(CPListSection(items: resume, header: "استمع الآن", sectionIndexTitle: nil))
 
+        // أذكار الصباح والمساء: ما يوافق الوقتَ أوّلًا، وتُسمع ذكرًا بعد ذكر.
+        let adhkar = CarPlayAdhkar.ordered().compactMap { adhkarItem($0) }
+        if !adhkar.isEmpty {
+            sections.append(CPListSection(items: adhkar, header: loc("الأذكار"), sectionIndexTitle: nil))
+        }
+
         // سورٌ للطريق — وما يسعه السقفُ بعد صفّي المتابعة والإذاعة.
         let picks = CarPlayMenu.favourites.compactMap { Quran.surah($0) }.map { surahItem($0) }
         if !picks.isEmpty {
             sections.append(CPListSection(items: picks, header: "سور للطريق", sectionIndexTitle: nil))
         }
         return build(sections.map { (header: $0.header ?? "", items: ($0.items as? [CPListItem]) ?? []) })
+    }
+
+    /// صفُّ قسمٍ من الأذكار: لا يُعرض إن لم يكن فيه ما يُسمع بصوتٍ بشريّ.
+    private func adhkarItem(_ id: String) -> CPListItem? {
+        guard let category = AdhkarLibrary.category(id: id),
+              !CarPlayAdhkar.playable(category).isEmpty else { return nil }
+        let player = CarPlayAdhkar.shared
+        let live = player.isLive && player.categoryId == id
+        let item = CPListItem(text: category.title,
+                              detailText: live ? player.progressText : nil)
+        item.isPlaying = live
+        item.playingIndicatorLocation = .trailing
+        item.handler = { [weak self] _, done in
+            Task { @MainActor in
+                if !(CarPlayAdhkar.shared.isLive && CarPlayAdhkar.shared.categoryId == id) {
+                    CarPlayAdhkar.shared.play(categoryId: id)
+                }
+                self?.showNowPlaying()
+                self?.scheduleRefresh()
+                done()
+            }
+        }
+        return item
     }
 
     // MARK: السور
@@ -237,6 +269,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         item.playingIndicatorLocation = .trailing
         item.handler = { [weak self] _, done in
             Task { @MainActor in
+                CarPlayAdhkar.shared.stop()
                 Recitation.shared.play(surah: su.id)
                 self?.showNowPlaying()
                 done()
@@ -391,7 +424,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     @MainActor
     private static func snapshot() -> String {
-        "\(Recitation.shared.surah ?? 0)/\(Recitation.shared.isPlaying)/\(Recitation.shared.reciterId)/\(RadioPlayer.shared.isPlaying)"
+        "\(Recitation.shared.surah ?? 0)/\(Recitation.shared.isPlaying)/\(Recitation.shared.reciterId)/\(RadioPlayer.shared.isPlaying)/\(CarPlayAdhkar.shared.stateKey)"
     }
 
     private func scheduleRefresh() {
@@ -409,5 +442,205 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         surahsTemplate?.updateSections(surahSections())
         downloadedTemplate?.updateSections(downloadedSections())
         recitersTemplate?.updateSections(reciterSections())
+    }
+}
+
+// MARK: - أذكار الصباح والمساء في السيارة
+
+/// يُسمِع قسمًا من الأذكار ذكرًا بعد ذكر، كلٌّ بعدد مرّاته، بالمحرّكات نفسها التي في
+/// جلسة الأذكار: تسجيلُ قارئٍ إن وُجد في الحزمة (DhikrAudio)، وإلا فما كان قرآنًا
+/// يُتلى بصوت قارئٍ (AyahAudio). والنطقُ المركَّب لا يُستعمل هنا كما لا يُستعمل في
+/// الجلسة — فما لا صوتَ بشريًّا له يُتخطّى، ومتى أُضيفت التسجيلات سُمعت بلا تعديل.
+/// والنصّ لا يُمسّ: كلّ ذكرٍ يُحلّ بمعرّفه من الدليل المحزوم.
+@MainActor
+final class CarPlayAdhkar {
+    static let shared = CarPlayAdhkar()
+
+    /// ما يُسمع من الذكر: تسجيلُه أو موضعُه من المصحف.
+    enum Voice { case recording, quran(AyahRange) }
+
+    private(set) var categoryId: String?
+    private var queue: [(dhikr: Dhikr, voice: Voice)] = []
+    private var index = 0
+    /// مرّاتٌ بقيت من الذكر الجاري.
+    private var left = 0
+    /// يُبطل ما يصل متأخّرًا من ذكرٍ سابق بعد تخطّيه أو إيقاف التسلسل.
+    private var token = 0
+
+    private init() {}
+
+    /// الصباح أوّلًا من منتصف الليل إلى العصر، والمساء من العصر — بمواقيت المكان
+    /// إن عُرفت، وإلا بالساعة.
+    static func ordered(at date: Date = Date()) -> [String] {
+        let evening: Bool
+        if let asr = AtharStore.shared.prayerTimes(for: date)?[.asr] {
+            evening = date >= asr
+        } else {
+            evening = Calendar.current.component(.hour, from: date) >= 15
+        }
+        return evening ? ["evening", "morning"] : ["morning", "evening"]
+    }
+
+    static func playable(_ category: DhikrCategory) -> [(dhikr: Dhikr, voice: Voice)] {
+        category.items.compactMap { d in
+            if DhikrAudio.has(category: category.id, dhikr: d.id) { return (d, .recording) }
+            if let r = DhikrRecitation.range(category: category.id, dhikr: d.id) { return (d, .quran(r)) }
+            return nil
+        }
+    }
+
+    /// يجري الآن صوتُ هذا التسلسل؟ وإلا فقد بدّله السائق بالإذاعة أو بسورة.
+    var isLive: Bool {
+        guard categoryId != nil, queue.indices.contains(index) else { return false }
+        switch queue[index].voice {
+        case .recording: return DhikrAudio.shared.playing
+        case .quran(let r):
+            guard let cur = AyahAudio.shared.current else { return false }
+            return AyahAudio.shared.stopAt == r.last && cur.surah == r.surah
+                && (r.from...r.to).contains(cur.ayah)
+        }
+    }
+
+    var progressText: String {
+        loc("%1$@ من %2$@", (index + 1).counterText, queue.count.counterText)
+    }
+
+    var stateKey: String { isLive ? "\(categoryId ?? "")#\(index)" : "-" }
+
+    func play(categoryId id: String) {
+        guard let category = AdhkarLibrary.category(id: id) else { return }
+        let items = Self.playable(category)
+        guard !items.isEmpty else { return }
+        stopSound()
+        // لا يجتمع صوتان: الإذاعةُ والسورةُ تُخفَضان قبل الأذكار، كما في DhikrAudio.start.
+        RadioPlayer.shared.pause()
+        Recitation.shared.pause()
+        categoryId = id
+        queue = items
+        addRemoteCommands()
+        start(at: 0)
+    }
+
+    func stop() {
+        stopSound()
+        removeRemoteCommands()
+        categoryId = nil
+        queue = []
+        index = 0
+    }
+
+    private func stopSound() {
+        token += 1
+        guard queue.indices.contains(index) else { return }
+        switch queue[index].voice {
+        case .recording: DhikrAudio.shared.stop()
+        case .quran: if isLive { AyahAudio.shared.stop() }
+        }
+    }
+
+    private func start(at i: Int) {
+        guard queue.indices.contains(i) else { stop(); return }
+        index = i
+        left = max(1, queue[i].dhikr.count)
+        token += 1
+        sound(token)
+    }
+
+    /// مرّةٌ واحدة من الذكر الجاري، أو كلُّ مرّاته للتسجيل (يعدّها DhikrAudio نفسه).
+    private func sound(_ t: Int) {
+        guard t == token, let id = categoryId, queue.indices.contains(index) else { return }
+        let item = queue[index]
+        switch item.voice {
+        case .recording:
+            var heard = 0
+            let times = left
+            DhikrAudio.shared.start(category: id, dhikr: item.dhikr.id, times: times) { [weak self] in
+                heard += 1
+                guard heard >= times else { return }
+                // يُؤجَّل: DhikrAudio يُكمل طيَّ جولته بعد هذا النداء، فلا يُبدأ فوقها.
+                Task { @MainActor in
+                    guard let self, t == self.token else { return }
+                    self.start(at: self.index + 1)
+                }
+            }
+            publishNowPlaying(subtitle: nil)
+        case .quran(let r):
+            let audio = AyahAudio.shared
+            audio.sessionRepeat = 1
+            audio.stopAt = r.last
+            audio.play(from: r.first, onAdvance: { [weak self] _ in
+                guard let self, t == self.token else { return }
+                self.publishNowPlaying(subtitle: MPNowPlayingInfoCenter.default()
+                    .nowPlayingInfo?[MPMediaItemPropertyTitle] as? String)
+            }, onFinish: { [weak self] in
+                guard let self, t == self.token else { return }
+                // تعذّرُ الجلب يعني غالبًا انقطاعَ الشبكة، فلا يُجرَّب ما بعده واحدًا واحدًا.
+                if audio.failed { self.stop(); return }
+                self.left -= 1
+                if self.left > 0 { self.sound(t) } else { self.start(at: self.index + 1) }
+            })
+        }
+    }
+
+    /// شاشة التشغيل تقول اسم القسم وموضع الذكر منه، لا رقم الآية وحده.
+    private func publishNowPlaying(subtitle: String?) {
+        guard let id = categoryId, let category = AdhkarLibrary.category(id: id) else { return }
+        var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+        info[MPMediaItemPropertyTitle] = category.title
+        info[MPMediaItemPropertyArtist] = subtitle ?? progressText
+        info[MPMediaItemPropertyAlbumTitle] = "أثر"
+        info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = index
+        info[MPNowPlayingInfoPropertyPlaybackQueueCount] = queue.count
+        info[MPNowPlayingInfoPropertyPlaybackRate] = 1.0
+        if let art = Recitation.nowPlayingArtwork { info[MPMediaItemPropertyArtwork] = art }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// أهدافُ التالي والسابق ما دام التسلسلُ قائمًا.
+    private var nextTarget: Any?
+    private var previousTarget: Any?
+
+    /// التالي والسابق يقفزان ذكرًا لا آية. يُسجَّلان مع بدء التسلسل ويُزالان بإيقافه،
+    /// فلا يبقيان على الأمر حين تعمل التلاوة أو الآيات وحدها. وأهدافُ AyahAudio قد
+    /// تُنادى معهما، فيُؤجَّل القفزُ حتى تفرغ كلّها ثمّ يُبدأ الذكر من أوّله فوق ما فعلته.
+    private func addRemoteCommands() {
+        guard nextTarget == nil else { return }
+        let c = MPRemoteCommandCenter.shared()
+        nextTarget = c.nextTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            return MainActor.assumeIsolated {
+                guard self.isLive else { return .noActionableNowPlayingItem }
+                Task { @MainActor in self.skip(by: 1) }
+                return .success
+            }
+        }
+        previousTarget = c.previousTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            return MainActor.assumeIsolated {
+                guard self.isLive else { return .noActionableNowPlayingItem }
+                Task { @MainActor in self.skip(by: -1) }
+                return .success
+            }
+        }
+    }
+
+    private func removeRemoteCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        if let t = nextTarget { c.nextTrackCommand.removeTarget(t) }
+        if let t = previousTarget { c.previousTrackCommand.removeTarget(t) }
+        nextTarget = nil
+        previousTarget = nil
+    }
+
+    private func skip(by step: Int) {
+        guard categoryId != nil else { return }
+        let target = index + step
+        guard queue.indices.contains(target) else {
+            // أوّلُ القسم: السابق يعيد الذكر الأوّل. وآخرُه: التالي يختم.
+            if step < 0 { stopSound(); start(at: 0) } else { stop() }
+            return
+        }
+        stopSound()
+        start(at: target)
     }
 }

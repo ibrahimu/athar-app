@@ -228,7 +228,7 @@ struct StoryDesignerView: View {
                                     .overlay {
                                         if on {
                                             Image(systemName: "checkmark")
-                                                .font(.system(size: 14, weight: .bold))
+                                                .font(.system(size: Theme.scaled(14, cap: 1.35), weight: .bold))
                                                 .foregroundStyle(.white)
                                         }
                                     }
@@ -355,7 +355,7 @@ struct StoryDesignerView: View {
                 // الرمز زينةٌ إلى جانب الاسم؛ لولا إخفاؤه لسبق اسمُه النصَّ في القراءة.
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .accessibilityHidden(true)
                 }
                 Text(title).font(font ?? Theme.display(13, weight: .semibold))

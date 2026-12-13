@@ -109,15 +109,18 @@ struct SectionsView: View {
 
 /// شارة «في الشريط»: كلمةٌ صغيرة بلون العلامة على صبغةٍ خفيفة جدًّا منه — بلا حدّ ولا ظلّ.
 /// الصبغة أخفّ من صبغة الرقاقات (٨٪) والخط ١١ كي يبلغ النصّ تباين ٤٫٥:١ في الوضعين.
+/// `ink` يُقرأ في جسم الأب (قيمةً افتراضية) لا هنا، ليتبع الطابع فور تبديله.
 struct InBarBadge: View {
+    var ink: Color = Theme.mark
+
     var body: some View {
         Text(loc("في الشريط"))
             .font(Theme.display(11, weight: .semibold))
-            .foregroundStyle(Theme.mark)
+            .foregroundStyle(ink)
             .lineLimit(1)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(Capsule().fill(Theme.mark.opacity(0.08)))
+            .background(Capsule().fill(ink.opacity(0.08)))
             .accessibilityHidden(true)
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 import WidgetKit
 import CoreLocation
+import MapKit
 
 struct PrayerView: View {
     /// حين تُفتح من شاشة «الأقسام» تكون داخل مكدّس قائم، فلا تصنع مكدّسًا آخر.
@@ -106,7 +107,7 @@ struct PrayerView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "airplane")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: Theme.scaled(12), weight: .semibold))
                             Text(store.travelMode ? loc("مسافر") : loc("سفر"))
                                 .font(Theme.display(13, weight: .medium))
                         }
@@ -120,7 +121,7 @@ struct PrayerView: View {
                     Button { showCityPicker = true } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "location.fill")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: Theme.scaled(11), weight: .semibold))
                             Text(store.placeName)
                                 .font(Theme.display(13, weight: .medium))
                         }
@@ -338,7 +339,7 @@ struct PrayerView: View {
                 // على رأس كل دقيقةٍ بالضبط. الصفُّ لا يتحرّك.
                 TimelineView(.everyMinute) { ctx in
                     Text(Self.elapsedText(since: entry.date, now: ctx.date))
-                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .font(.system(size: Theme.scaled(15), weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.ink)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -347,7 +348,7 @@ struct PrayerView: View {
                 .transition(.opacity)
             } else {
                 Text(Self.time(entry.date, in: store.placeTimeZone))
-                    .font(.system(size: 17, weight: isNext ? .bold : .regular, design: .rounded))
+                    .font(.system(size: Theme.scaled(17), weight: isNext ? .bold : .regular, design: .rounded))
                     .foregroundStyle(isNext ? Theme.mark : Theme.inkSoft)
                     .monospacedDigit()
             }
@@ -511,7 +512,7 @@ struct PrayerView: View {
                 }
                 Spacer(minLength: 6)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18))
+                    .font(.system(size: Theme.scaled(18)))
                     .foregroundStyle(on ? Theme.mark : Theme.inkFaint)
             }
             .padding(.vertical, 10)
@@ -634,7 +635,7 @@ struct PrayerView: View {
                             }
                             Spacer()
                             Button { withAnimation(Motion.snappy) { store.secondaryCity = nil } } label: {
-                                Image(systemName: "xmark").font(.system(size: 13, weight: .regular)).foregroundStyle(Theme.inkFaint)
+                                Image(systemName: "xmark").font(.system(size: Theme.scaled(13), weight: .regular)).foregroundStyle(Theme.inkFaint)
                                     .frame(width: 44, height: 44).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -659,7 +660,7 @@ struct PrayerView: View {
                                         .foregroundStyle(isNext ? Theme.mark : (p.isPrayer ? Theme.ink : Theme.inkSoft))
                                     Spacer()
                                     Text(t[p].map { secondClock($0, tz: city.tz) } ?? "—")
-                                        .font(.system(size: 14, weight: isNext ? .bold : .medium, design: .rounded))
+                                        .font(.system(size: Theme.scaled(14), weight: isNext ? .bold : .medium, design: .rounded))
                                         .foregroundStyle(isNext ? Theme.mark : Theme.ink).monospacedDigit()
                                 }
                                 .padding(.vertical, 8)
@@ -766,7 +767,7 @@ struct PrayerView: View {
             HStack(spacing: 8) {
                 if done { InkDot(state: .inked, size: 9, ink: Theme.iconTint(tint)) }
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
                     .accessibilityHidden(true)
             }
@@ -827,7 +828,7 @@ struct PrayerView: View {
         VStack(spacing: 3) {
             Text(label).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
             Text(Self.time(date, in: store.placeTimeZone))
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.scaled(14, cap: 1.35), weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .monospacedDigit()
         }
@@ -906,6 +907,10 @@ struct LocationPickerView: View {
     /// حين يكون الاختيار للمدينة الثانية لا لمكان المستخدم: بلا بطاقة الموقع، والتحديد يعود عبر onPick.
     var secondary: Bool = false
     var onPick: ((City) -> Void)? = nil
+    /// مدن العالم من بحث الخرائط (للمدينة الثانية): أيُّ مدينةٍ لا القائمةَ المدمجة وحدها.
+    @State private var worldResults: [City] = []
+    @State private var searching = false
+    @State private var searchFailed = false
 
     private var cities: [City] {
         // بمفتاح البحث الموحّد: من كتب «الاحساء» أو «الهفوف» أو «احسا» وجدها.
@@ -956,7 +961,9 @@ struct LocationPickerView: View {
                             }
                         }
 
-                        if groups.isEmpty, !query.isEmpty {
+                        if secondary, !query.searchKey.isEmpty { worldSection }
+
+                        if groups.isEmpty, !query.isEmpty, worldResults.isEmpty, !searching, !searchFailed {
                             ContentUnavailableView.search(text: query)
                                 .padding(.top, 30)
                         }
@@ -970,6 +977,10 @@ struct LocationPickerView: View {
                 .modifier(PaperTopEdge())
             }
             .searchable(text: $query, prompt: loc("ابحث عن مدينة"))
+            .task(id: query) {
+                guard secondary else { return }
+                await searchWorld(query)
+            }
             .navigationTitle(loc("الموقع"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1006,7 +1017,7 @@ struct LocationPickerView: View {
                         ProgressView()
                     } else if store.usesDeviceLocation {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 17))
+                            .font(.system(size: Theme.scaled(17)))
                             .foregroundStyle(Theme.mark)
                     }
                 }
@@ -1039,8 +1050,60 @@ struct LocationPickerView: View {
         }
     }
 
+    // MARK: البحث في مدن العالم
+
+    /// نتائج الخرائط تحت مدن القائمة المطابقة، والبلد بجانب الاسم لأنها من بلدان شتّى.
+    @ViewBuilder
+    private var worldSection: some View {
+        if !worldResults.isEmpty {
+            SettingsCard {
+                ForEach(Array(worldResults.enumerated()), id: \.element.id) { i, city in
+                    cityRow(city, showsCountry: true)
+                    if i < worldResults.count - 1 { InkDivider(inset: 46) }
+                }
+            }
+        } else if searching {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+        } else if searchFailed {
+            Text(loc("البحث يحتاج اتصالًا"))
+                .font(Theme.display(12))
+                .foregroundStyle(Theme.inkSoft)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+        }
+    }
+
+    /// يبحث بعد توقّف الكتابة قليلًا؛ تُلغى المهمّة مع كل حرف جديد فلا تتراكم الطلبات.
+    private func searchWorld(_ text: String) async {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard term.count >= 2 else {
+            worldResults = []; searching = false; searchFailed = false
+            return
+        }
+        searching = true
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        do {
+            let found = try await CitySearch.cities(matching: term)
+            guard !Task.isCancelled else { return }
+            // ما في القائمة المدمجة يظهر فوقُ بإحداثياته المرجعية، فلا يتكرّر من الخرائط.
+            let builtIn = cities
+            worldResults = found.filter { r in
+                !builtIn.contains { abs($0.latitude - r.latitude) < 0.3 && abs($0.longitude - r.longitude) < 0.3 }
+            }
+            searchFailed = false
+        } catch {
+            guard !Task.isCancelled else { return }
+            worldResults = []
+            searchFailed = !CitySearch.isNoResults(error)
+        }
+        searching = false
+    }
+
     /// صفّ مدينة كصفّ القارئ: دائرة تحديد بادئة والاسم وحده — البلد عنوان مجموعته.
-    private func cityRow(_ city: City) -> some View {
+    private func cityRow(_ city: City, showsCountry: Bool = false) -> some View {
         let on = secondary ? store.secondaryCity?.id == city.id : (!store.usesDeviceLocation && store.cityId == city.id)
         return Button {
             if secondary {
@@ -1053,11 +1116,11 @@ struct LocationPickerView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 17))
+                    .font(.system(size: Theme.scaled(17)))
                     // hairline يكاد يختفي على الورق الفاتح (تباين ١٫٣:١)، فتبدو
                     // صفوفُ المدن نصًّا لا خيارًا — كما عولج في سائر قوائم الاختيار.
                     .foregroundStyle(on ? Theme.mark : Theme.inkFaint)
-                Text(city.name)
+                Text(showsCountry && !city.country.isEmpty ? "\(city.name)، \(city.country)" : city.name)
                     .font(Theme.display(15, weight: on ? .semibold : .regular))
                     .foregroundStyle(Theme.ink)
                 Spacer(minLength: 6)
@@ -1067,6 +1130,57 @@ struct LocationPickerView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+// MARK: - البحث عن مدينة في العالم
+
+/// مدنُ العالم من خرائط Apple بالإحداثيات والمنطقة الزمنية والاسم العربي، للمدينة الثانية.
+enum CitySearch {
+    static func cities(matching term: String) async throws -> [City] {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = term
+        request.resultTypes = .address
+        var placemarks: [(CLPlacemark, TimeZone?)] = []
+        do {
+            let response = try await MKLocalSearch(request: request).start()
+            placemarks = response.mapItems.map { ($0.placemark, $0.timeZone) }
+        } catch let error as MKError where error.code == .placemarkNotFound {
+            placemarks = []
+        }
+        // الخرائط لا تعرف كلَّ صيغة؛ الجيوكودر بالعربية مخرجٌ ثانٍ ويعيد الاسم العربي حين يعرفه.
+        if placemarks.isEmpty {
+            let geo = try await CLGeocoder().geocodeAddressString(term, in: nil, preferredLocale: Locale(identifier: "ar"))
+            placemarks = geo.map { ($0, $0.timeZone) }
+        }
+        var seen = Set<String>()
+        var out: [City] = []
+        for (pm, zone) in placemarks {
+            guard let city = city(from: pm, zone: zone), seen.insert(city.id).inserted else { continue }
+            out.append(city)
+        }
+        return Array(out.prefix(12))
+    }
+
+    static func isNoResults(_ error: Error) -> Bool {
+        if let mk = error as? MKError, mk.code == .placemarkNotFound { return true }
+        if let cl = error as? CLError, cl.code == .geocodeFoundNoResult || cl.code == .geocodeFoundPartialResult { return true }
+        return false
+    }
+
+    private static func city(from pm: CLPlacemark, zone: TimeZone?) -> City? {
+        guard let loc = pm.location, let tz = (zone ?? pm.timeZone)?.identifier else { return nil }
+        // الشوارع والعناوين ليست مدنًا: يُؤخذ ما له بلدة أو منطقة ولا شارع فيه.
+        guard pm.thoroughfare == nil,
+              let raw = pm.locality ?? pm.subAdministrativeArea ?? pm.administrativeArea ?? pm.name
+        else { return nil }
+        let name = LocationProvider.isArabic(raw) ? raw : (WorldCitiesAr.name(forEnglish: raw) ?? raw)
+        let country = pm.isoCountryCode.flatMap { Locale(identifier: "ar").localizedString(forRegionCode: $0) }
+            ?? pm.country ?? ""
+        let lat = (loc.coordinate.latitude * 1000).rounded() / 1000
+        let lon = (loc.coordinate.longitude * 1000).rounded() / 1000
+        return City(id: "geo:\(lat),\(lon)", name: name, country: country,
+                    latitude: loc.coordinate.latitude, longitude: loc.coordinate.longitude, tz: tz)
     }
 }
 

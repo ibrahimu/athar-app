@@ -9,6 +9,9 @@ final class CloudSync {
     private let kv = NSUbiquitousKeyValueStore.default
     private let defaults = UserDefaults(suiteName: AtharStore.appGroup) ?? .standard
     private let prefix = "athar."
+    /// رقمُ مخطّط البيانات حالُ هذا التنصيب: إن نزل من جهازٍ أقدم عاد الترحيل إلى خطوةٍ أُتمّت،
+    /// وإن صعد من أحدث تخطّى الترحيلُ خطواتٍ لم تجرِ هنا.
+    private let excluded: Set<String> = ["athar.schema"]
 
     /// يُستدعى عند وصول تغييرات من جهاز آخر — ليعيد المتجر بناء الواجهة.
     var onExternalChange: (() -> Void)?
@@ -25,14 +28,14 @@ final class CloudSync {
 
     /// السحابة ← المحلّي (عند الإقلاع أو وصول تغيير خارجي).
     func pull() {
-        for (k, v) in kv.dictionaryRepresentation where k.hasPrefix(prefix) {
+        for (k, v) in kv.dictionaryRepresentation where k.hasPrefix(prefix) && !excluded.contains(k) {
             defaults.set(v, forKey: k)
         }
     }
 
     /// المحلّي ← السحابة (عند الخلفية/التغيير) — يرفع كل مفاتيح athar.*.
     func push() {
-        for (k, v) in defaults.dictionaryRepresentation() where k.hasPrefix(prefix) {
+        for (k, v) in defaults.dictionaryRepresentation() where k.hasPrefix(prefix) && !excluded.contains(k) {
             kv.set(v, forKey: k)
         }
         kv.synchronize()

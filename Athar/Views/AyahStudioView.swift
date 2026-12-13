@@ -263,7 +263,7 @@ struct AyahStudioView: View {
                     syncVoice()
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .bold))
+                        Image(systemName: "arrow.clockwise").font(.system(size: Theme.scaled(11), weight: .bold))
                         Text(loc("تعذّر تحميل التلاوة")).font(Theme.display(11, weight: .medium))
                     }
                     .foregroundStyle(Theme.ink)
@@ -291,7 +291,7 @@ struct AyahStudioView: View {
                     withAnimation(Motion.snappy) { tool = item }
                 } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: item.icon).font(.system(size: 15, weight: .medium))
+                        Image(systemName: item.icon).font(.system(size: Theme.scaled(15), weight: .medium))
                         Text(item.title)
                             .font(Theme.display(11, weight: on ? .bold : .medium))
                             .lineLimit(1)
@@ -354,7 +354,7 @@ struct AyahStudioView: View {
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
                 .padding(.horizontal, 14)
@@ -455,7 +455,7 @@ struct AyahStudioView: View {
             }
             VStack(spacing: 3) {
                 Image(systemName: photo == nil ? "photo.badge.plus" : "photo.on.rectangle")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: Theme.scaled(15), weight: .medium))
                 Text(loc("صورتي")).font(Theme.display(10, weight: .semibold))
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
@@ -518,7 +518,7 @@ struct AyahStudioView: View {
                             .overlay {
                                 if on {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 12, weight: .bold))
+                                        .font(.system(size: Theme.scaled(12), weight: .bold))
                                         .foregroundStyle(ink.isDark ? .white : .black.opacity(0.75))
                                 }
                             }
@@ -646,7 +646,7 @@ struct AyahStudioView: View {
             withAnimation(Motion.snappy) { design.motion = motion }
         } label: {
             VStack(spacing: 6) {
-                Image(systemName: motion.icon).font(.system(size: 16, weight: .medium))
+                Image(systemName: motion.icon).font(.system(size: Theme.scaled(16), weight: .medium))
                 Text(motion.title)
                     .font(Theme.display(12, weight: .semibold))
                     .lineLimit(1)
@@ -807,7 +807,7 @@ struct AyahStudioView: View {
 
     private func chipLabel(_ title: String, icon: String? = nil, selected: Bool) -> some View {
         HStack(spacing: 6) {
-            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .semibold)) }
+            if let icon { Image(systemName: icon).font(.system(size: Theme.scaled(12), weight: .semibold)) }
             Text(title).font(Theme.display(13, weight: .semibold)).lineLimit(1)
         }
         .foregroundStyle(Theme.choiceInk(selected))
@@ -1044,7 +1044,7 @@ struct StudioPassagePicker: View {
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
             }
             .padding(.horizontal, 14)

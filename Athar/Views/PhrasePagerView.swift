@@ -181,7 +181,7 @@ struct PhrasePagerView: View {
 
     private func barLabel(_ title: String, icon: String) -> some View {
         VStack(spacing: 3) {
-            Image(systemName: icon).font(.system(size: 16, weight: .medium))
+            Image(systemName: icon).font(.system(size: Theme.scaled(16, cap: 1.35), weight: .medium))
             Text(title).font(Theme.display(11, weight: .medium))
         }
         .frame(minWidth: 62, minHeight: 46)

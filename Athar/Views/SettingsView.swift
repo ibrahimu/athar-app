@@ -2,7 +2,7 @@ import SwiftUI
 
 /// جذر الإعدادات: «التفضيلات» أولًا — بطاقةٌ واحدة بأبواب صفحاتها الأربع (الصلاة،
 /// التذكيرات، المصحف، البيانات)، فالموقع والأذان أكثر ما يُفتح له هذا الباب — ثم
-/// المظهر والخط في الجذر لأنهما الأكثر لمسًا، ثم التطبيق، فالعطاء، فعن أثر.
+/// المظهر والخط في الجذر لأنهما الأكثر لمسًا، ثم التطبيق، فعن أثر (والعطاء فيه).
 struct SettingsView: View {
     /// حين تُعرض داخل مكدّس تنقّل قائم، لا نغلّفها بمكدّس آخر.
     var embedded = false
@@ -21,9 +21,8 @@ struct SettingsView: View {
                 preferences.appearStagger(1)
                 appearance.appearStagger(2)
                 app.appearStagger(3)
-                giving.appearStagger(4)
-                about.appearStagger(5)
-                blessing.appearStagger(6)
+                about.appearStagger(4)
+                blessing.appearStagger(5)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 6)
@@ -70,7 +69,7 @@ struct SettingsView: View {
     /// سهم الصفوف التي تفتح شاشة — واحد للجميع فلا يتفرّق مقاسه.
     private var chevron: some View {
         Image(systemName: "chevron.forward")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: Theme.scaled(12), weight: .semibold))
             .foregroundStyle(Theme.inkFaint)
     }
 
@@ -243,7 +242,7 @@ struct SettingsView: View {
             }
 
             HStack(spacing: 10) {
-                Text("أ").font(.system(size: 13)).foregroundStyle(Theme.inkFaint)
+                Text("أ").font(.system(size: Theme.scaled(13))).foregroundStyle(Theme.inkFaint)
                 Slider(
                     value: Binding(get: { store.fontScale }, set: { store.fontScale = $0 }),
                     in: 0.85...1.6, step: 0.05
@@ -251,7 +250,7 @@ struct SettingsView: View {
                 .tint(Theme.mark)
                 .accessibilityLabel(loc("rowFont"))
                 .accessibilityValue(String(format: "%.0f٪", store.fontScale * 100))
-                Text("أ").font(.system(size: 21)).foregroundStyle(Theme.inkFaint)
+                Text("أ").font(.system(size: Theme.scaled(21))).foregroundStyle(Theme.inkFaint)
             }
 
             Text(loc("سُبْحَانَ اللهِ وَبِحَمْدِهِ"))
@@ -299,7 +298,7 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 Image(systemName: mode == .system ? "circle.lefthalf.filled"
                                 : mode == .light ? "sun.max.fill" : "moon.fill")
-                    .font(.system(size: 13))
+                    .font(.system(size: Theme.scaled(13)))
                 Text(mode.title).font(Theme.display(13, weight: on ? .semibold : .regular))
             }
             .foregroundStyle(Theme.choiceInk(on))
@@ -416,20 +415,9 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: العطاء
-
-    /// العطاء بطاقةٌ وحدها لا صفٌّ في «عن أثر»: هناك يُقرأ «تبرّع للتطبيق»، والحقّ
-    /// أنه بابٌ إلى منصات رسمية لا يمرّ منه شيءٌ بأثر.
-    private var giving: some View {
-        SettingsCard {
-            NavigationLink { GivingView() } label: { sadaqahRow }
-                .buttonStyle(.plain)
-        }
-    }
-
     // MARK: عن أثر
 
-    /// ما يُسأل عنه مرةً لا ما يُضبط: المصادر، ثم المشاركة، فالدعم والخصوصية،
+    /// ما يُسأل عنه مرةً لا ما يُضبط: المصادر، ثم العطاء والمشاركة، فالدعم والخصوصية،
     /// والإصدار آخرًا كما يُتوقَّع.
     private var about: some View {
         VStack(spacing: 8) {
@@ -442,6 +430,11 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                SettingsDivider()
+                // العطاء: بابٌ إلى منصّات رسمية لا يمرّ منه شيءٌ بأثر — صفٌّ في «عن أثر»
+                // قبل المشاركة، لا بطاقةٌ وحيدة.
+                NavigationLink { GivingView() } label: { sadaqahRow }
+                    .buttonStyle(.plain)
                 SettingsDivider()
                 ShareLink(item: Self.appStoreURL,
                           message: Text(loc("تطبيق أثر — أذكار وأوقات الصلاة ومسبحة. مجاني بدون إعلانات، ويعمل بدون إنترنت."))) {
@@ -507,6 +500,7 @@ struct SettingsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 
@@ -514,7 +508,7 @@ struct SettingsView: View {
         Link(destination: URL(string: url)!) {
             SettingsRow(icon: icon, tint: tint, title: title) {
                 Image(systemName: "arrow.up.forward")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: Theme.scaled(11), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
             }
         }
@@ -564,8 +558,10 @@ struct SettingsView: View {
         // بخطّ المجمع دائمًا (خاتمةٌ زخرفية)، وبين خطّين دقيقين عن يمينه ويساره.
         VStack(spacing: 8) {
             if let plain = AyahTypography.plainClause(Self.blessingRef, 1) {
-                AyahFlourish {
-                    if let uthmani = Self.uthmaniClause(Self.blessingRef, 1) {
+                let uthmani = Self.uthmaniClause(Self.blessingRef, 1)
+                AyahFlourish(rule: Theme.inkFaint.opacity(0.5),
+                             glyphSize: uthmani != nil ? 16 * AyahTypography.uthmaniScale : 15) {
+                    if let uthmani {
                         Text(uthmani)
                             .font(.custom(AyahTypography.uthmaniFontName,
                                           size: 16 * AyahTypography.uthmaniScale, relativeTo: .body))

@@ -112,7 +112,7 @@ struct HadithView: View {
                             .lineLimit(1)
                         Spacer(minLength: 6)
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                             .accessibilityHidden(true)
                     }
@@ -456,7 +456,7 @@ private struct GradeChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: Theme.scaled(10), weight: .semibold))
                 .foregroundStyle(Theme.mark)
             Text(loc(label))
                 .font(Theme.display(11, weight: .semibold))
@@ -572,7 +572,7 @@ struct HadithDetailView: View {
                     if let title = chapter?.title, title != current.bookTitle {
                         HStack(spacing: 5) {
                             Image(systemName: "text.book.closed")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.system(size: Theme.scaled(10), weight: .semibold))
                                 .foregroundStyle(Theme.mark)
                             Text(title)
                                 .font(Theme.display(11, weight: .medium))
@@ -664,7 +664,7 @@ struct HadithDetailView: View {
     private func actionLabel(icon: String, text: String, on: Bool) -> some View {
         VStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 15))
+                .font(.system(size: Theme.scaled(15)))
                 .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
                 .frame(height: 18)
             Text(text)
@@ -759,7 +759,7 @@ struct SharhCard: View {
                         }
                         Spacer(minLength: 6)
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                             .rotationEffect(.degrees(expanded ? 180 : 0))
                     }

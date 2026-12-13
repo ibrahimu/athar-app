@@ -90,7 +90,7 @@ struct KhatmahView: View {
                         } label: {
                             VStack(spacing: 2) {
                                 Text(d.counterText)
-                                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                                    .font(.system(size: Theme.scaled(19, cap: 1.35), weight: .bold, design: .rounded))
                                 // تمييز العدد: ٧ و١٠ «أيام»، و١٥ و٣٠ و٦٠ «يومًا» — كما في planSummary تحتها.
                                 Text(loc((3...10).contains(d) ? "أيام" : "يومًا")).font(Theme.display(11))
                             }
@@ -121,7 +121,7 @@ struct KhatmahView: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: mode == m ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 18))
+                                    .font(.system(size: Theme.scaled(18)))
                                     // الحلقة غير المختارة بلون الفاصل كانت تكاد تختفي على البطاقة البيضاء؛
                                     // رمادي أوضح يجعل الصفوف الثلاثة تُقرأ مجموعةً واحدة يُختار منها.
                                     .foregroundStyle(mode == m ? ink : Theme.inkFaint.opacity(0.55))
@@ -341,14 +341,14 @@ struct KhatmahView: View {
                     .font(Theme.display(14, weight: .medium))
                     .foregroundStyle(Theme.inkSoft)
                 Text(range.lowerBound.counterText)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: .rounded))
                     .foregroundStyle(percentJewel)
                     .contentTransition(.numericText())
                 Text("–")
-                    .font(.system(size: 26, weight: .regular, design: .rounded))
+                    .font(.system(size: Theme.scaled(26, cap: 1.35), weight: .regular, design: .rounded))
                     .foregroundStyle(Theme.inkFaint)
                 Text(range.upperBound.counterText)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: .rounded))
                     .foregroundStyle(percentJewel)
                     .contentTransition(.numericText())
             }
@@ -430,7 +430,7 @@ struct KhatmahView: View {
                             Text(name).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
                             Spacer()
                             Text(loc("ص %1$@–%2$@", from.counterText, to.counterText))
-                                .font(.system(size: 13, design: .rounded))
+                                .font(.system(size: Theme.scaled(13), design: .rounded))
                                 .foregroundStyle(Theme.inkSoft).monospacedDigit()
                         }
                         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -578,7 +578,7 @@ struct KhatmahView: View {
                                         title: loc("اجعله آخر رمضان"),
                                         subtitle: AtharStore.khatmahDateText(ramadan)) {
                                 Image(systemName: "chevron.forward")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                                     .foregroundStyle(Theme.inkFaint)
                                     .accessibilityHidden(true)
                             }

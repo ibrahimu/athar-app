@@ -25,7 +25,7 @@ struct BookmarkRow: View {
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: Theme.scaled(12), weight: .semibold))
                 .foregroundStyle(Theme.inkFaint)
                 .accessibilityHidden(true)
         }

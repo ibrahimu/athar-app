@@ -78,7 +78,7 @@ struct WatchSetupView: View {
                 SettingsRow(icon: "book.fill", tint: Theme.accent(for: "sea"),
                             title: loc("دليل Apple لتطبيقات الساعة")) {
                     Image(systemName: "arrow.up.forward")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: Theme.scaled(11), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
             }

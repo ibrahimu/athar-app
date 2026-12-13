@@ -71,7 +71,7 @@ struct NamesView: View {
                             Text(loc("الشرح"))
                                 .font(Theme.display(13, weight: .semibold))
                             Image(systemName: "chevron.forward")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: Theme.scaled(11), weight: .semibold))
                         }
                         .foregroundStyle(Theme.mark)
                     }
@@ -104,7 +104,7 @@ struct NamesView: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: Theme.scaled(14), weight: .semibold))
                 .foregroundStyle(Theme.mark)
                 .accessibilityHidden(true)
             TextField(loc("ابحث عن اسم"), text: $query)
@@ -119,7 +119,7 @@ struct NamesView: View {
                     Haptics.tap(enabled: store.hapticsEnabled)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
+                        .font(.system(size: Theme.scaled(16)))
                         .foregroundStyle(Theme.inkFaint)
                 }
                 .buttonStyle(.plain)
@@ -178,7 +178,7 @@ struct NamesView: View {
     private var placeholder: some View {
         VStack(spacing: 10) {
             Image(systemName: "sparkle")
-                .font(.system(size: 30))
+                .font(.system(size: Theme.scaled(30)))
                 .foregroundStyle(Theme.mark)
                 .accessibilityHidden(true)
             Text(loc("الأسماء الحسنى"))
@@ -312,7 +312,7 @@ struct NameDetailView: View {
 
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 11))
+                        .font(.system(size: Theme.scaled(11)))
                         .foregroundStyle(Theme.mark)
                         .accessibilityHidden(true)
                     Text(sourceLine)
@@ -397,7 +397,7 @@ struct NameDetailView: View {
             Button { go(-1) } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.backward")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(hasPrev ? Theme.mark : Theme.inkFaint)
                     if hasPrev {
                         Text(names[index - 1].name)
@@ -432,7 +432,7 @@ struct NameDetailView: View {
                             .font(Theme.display(14, weight: .semibold))
                     }
                     Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(hasNext ? Theme.mark : Theme.inkFaint)
                 }
                 .foregroundStyle(hasNext ? Theme.ink : Theme.inkFaint)

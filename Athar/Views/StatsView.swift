@@ -10,10 +10,12 @@ struct StatsView: View {
     private var stats: MonthlyStats { store.monthlyStats(year: year, month: month) }
 
     var body: some View {
+        // يُحسب مرّةً في كل رسم: كلّ قراءةٍ له تمشي الشهرَ يومًا يومًا في الدفتر.
+        let stats = self.stats
         ScrollView {
             VStack(spacing: 18) {
-                header
-                grid
+                header(stats)
+                grid(stats)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 8)
@@ -28,7 +30,7 @@ struct StatsView: View {
         .toolbar(.hidden, for: .tabBar)
     }
 
-    private var header: some View {
+    private func header(_ stats: MonthlyStats) -> some View {
         HStack {
             // البادئ (يمين الواجهة العربية) هو السابق، والنهائي (يسار) هو التالي — كترتيب التقويم؛ كانا معكوسين فتشير الأسهم إلى الداخل.
             nav("chevron.backward") { shift(-1) }
@@ -49,7 +51,7 @@ struct StatsView: View {
             withAnimation(Motion.snappy) { action() }
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
-            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.mark)
+            Image(systemName: icon).font(.system(size: Theme.scaled(13), weight: .semibold)).foregroundStyle(Theme.mark)
                 .frame(width: 34, height: 34)
                 .background(Circle().fill(Theme.chipFill(Theme.mark)))
                 .frame(width: 44, height: 44)
@@ -65,7 +67,7 @@ struct StatsView: View {
         month = m; year = y
     }
 
-    private var grid: some View {
+    private func grid(_ stats: MonthlyStats) -> some View {
         // الشبكة الكسولة تخبّئ بلاطاتها؛ المفتاح يعيد صبغها مع الطابع و«موحّد/متعدّد».
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             tile("text.book.closed.fill", "sea", stats.dhikr, loc("ذكرًا وتسبيحة"))
@@ -85,7 +87,7 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 IconChip(icon: icon, tint: Theme.accent(for: accent), size: .md)
                 Text(value.counterText)
-                    .font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+                    .font(.system(size: Theme.scaled(28, cap: 1.35), weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
                     .monospacedDigit().contentTransition(.numericText())
                 Text(label).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

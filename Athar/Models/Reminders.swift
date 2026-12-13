@@ -51,6 +51,8 @@ enum Reminders {
     static let whitePrefix = "athar.white."
     static let hadithPrefix = "athar.hadith."
     static let givingPrefix = "athar.giving."
+    /// وضع رمضان: السحور والإفطار، وتنبيه «رمضان مبارك» أولَ الشهر — كلّها تفتح قسم رمضان.
+    static let ramadanPrefix = "athar.ramadan."
     static let coverageId = "athar.coverage"
     /// تنبيه التجربة: يصل بعد ثوانٍ ويُستثنى من الكنس، فلا تمحوه إعادة جدولةٍ تسبقه.
     static let testId = "athar.test"
@@ -575,6 +577,58 @@ enum Reminders {
         }
     }
 
+    /// وضع رمضان. ثلاثة أصناف، والمتون كلامُنا لا أدعية:
+    /// - «رمضان مبارك» مرّةً واحدة صباحَ الأول من رمضان القادم إن وقع في أفق الجدولة —
+    ///   ولو كان الوضع مطفأً (هو دعوةٌ إليه)، صامتًا بلا صوت. لا يُجدوَل لمن فعّل الوضع
+    ///   أو ردّ العرض لسنته.
+    /// - السحور قبل الفجر بما اختاره صاحبه، والإفطار عند المغرب — أيامَ رمضان وحدها
+    ///   وما دام الوضع مفعّلًا.
+    private static func scheduleRamadan(store: AtharStore) {
+        let cal = placeCalendar(store)
+        let horizon = planningDate.addingTimeInterval(Double(athanHorizonDays) * 86400)
+        let year = store.ramadanModeYear
+
+        if !store.ramadanMode, store.ramadanOfferedYear != year {
+            let first = store.ramadanStart
+            if let at = RamadanMode.offerTime(firstDay: first, fajr: store.prayerTimes(for: first)?[.fajr], calendar: cal),
+               at > planningDate, at <= horizon {
+                let c = UNMutableNotificationContent()
+                c.title = loc("رمضان مبارك")
+                c.body = loc("فعّل وضع رمضان")
+                c.sound = nil
+                c.interruptionLevel = .passive
+                collect(UNNotificationRequest(identifier: "\(ramadanPrefix)offer.\(year)", content: c,
+                    trigger: UNCalendarNotificationTrigger(dateMatching: pinned(at, cal), repeats: false)))
+            }
+        }
+
+        guard store.ramadanMode else { return }
+        let minutes = store.ramadanSuhoorMinutes
+        for offset in 0..<athanHorizonDays {
+            guard let day = cal.date(byAdding: .day, value: offset, to: planningDate),
+                  store.isRamadanDay(day), let times = store.prayerTimes(for: day) else { continue }
+            if let fajr = times[.fajr] {
+                let at = RamadanMode.suhoorTime(fajr: fajr, minutes: minutes)
+                if at > planningDate {
+                    let c = UNMutableNotificationContent()
+                    c.title = loc("السحور")
+                    c.body = loc("يؤذّن الفجر بعد %1$@ دقيقة", minutes.counterText)
+                    c.sound = .default
+                    collect(UNNotificationRequest(identifier: "\(ramadanPrefix)suhoor.\(offset)", content: c,
+                        trigger: UNCalendarNotificationTrigger(dateMatching: pinned(at, cal), repeats: false)))
+                }
+            }
+            if store.ramadanIftar, let maghrib = times[.maghrib], maghrib > planningDate {
+                let c = UNMutableNotificationContent()
+                c.title = loc("الإفطار")
+                c.body = loc("حان وقت الإفطار")
+                c.sound = .default
+                collect(UNNotificationRequest(identifier: "\(ramadanPrefix)iftar.\(offset)", content: c,
+                    trigger: UNCalendarNotificationTrigger(dateMatching: pinned(maghrib, cal), repeats: false)))
+            }
+        }
+    }
+
     /// جميع نقاط التغيير تمر بخطة واحدة حتى لا تتنافس مجموعات التنبيهات على سقف النظام.
     static func rescheduleAll(store: AtharStore) async {
         if scheduling { scheduleAgain = true; return }
@@ -650,6 +704,7 @@ enum Reminders {
         scheduleSunan(store: store)
         scheduleGiving(store: store)
         scheduleHadith(store: store)
+        scheduleRamadan(store: store)
         let chronological = planned.sorted {
             (fireDate($0) ?? .distantFuture) < (fireDate($1) ?? .distantFuture)
         }
@@ -664,10 +719,15 @@ enum Reminders {
         // الأذان أوّلًا: أقرب خمسة وعشرين نداءً (خمسة أيام) تُحجز قبل أن تأخذ الأذكارُ
         // والورد والختمة والاستغفار نصيبها — فعائلةٌ تتكاثر لا تُجوّع الفريضة.
         let prayers = athans.prefix(min(25, room))
-        let taken = Set(prayers.map(\.identifier))
+        // ثمّ رمضان: سحورُ أسبوعٍ وإفطارُه (أربعة عشر مقعدًا على الأكثر) قبل الأذكار والعطاء —
+        // من فعّل الوضع لا يفوته سحورٌ لأنّ تذكيرًا آخر سبقه إلى المقعد. وما بعد الأسبوع ينافس الباقي.
+        let ramadan = chronological.filter { $0.identifier.hasPrefix(ramadanPrefix) }
+            .prefix(min(14, room - prayers.count))
+        let taken = Set(prayers.map(\.identifier) + ramadan.map(\.identifier))
         // والبقية بالأقرب موعدًا: ما يصل اليوم أولى بالمقعد ممّا يصل بعد أسبوع.
-        let others = chronological.filter { !taken.contains($0.identifier) }.prefix(room - prayers.count)
-        var result = Array(prayers) + Array(others)
+        let others = chronological.filter { !taken.contains($0.identifier) }
+            .prefix(room - prayers.count - ramadan.count)
+        var result = Array(prayers) + Array(ramadan) + Array(others)
         // ما ضاق عنه السقف كان يُرمى صامتًا، فيظنّ صاحبُه أنّ تذكيراته كلّها قائمة —
         // والأبعدُ موعدًا أوّلُ من يسقط دائمًا (الأيام البيض، ثم الجمعة والصيام).
         // فيُعدّ ويُكتب ليُقرأ في «جاهزية التنبيهات».

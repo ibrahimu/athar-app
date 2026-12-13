@@ -61,9 +61,7 @@ final class DhikrAudio: NSObject, ObservableObject, AVAudioPlayerDelegate {
         remaining = 0
         onEach = nil
         playing = false
-        if !Recitation.shared.isPlaying {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        }
+        AudioSessionGate.deactivateIfIdle()
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {

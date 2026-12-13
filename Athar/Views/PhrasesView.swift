@@ -25,6 +25,8 @@ struct PhrasesView: View {
     }
 
     var body: some View {
+        // التصفية تطبّع المكتبة كلّها؛ تُجرى مرّةً في كل رسم لا في كل موضع.
+        let phrases = self.phrases
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 introduction

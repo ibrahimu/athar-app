@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 struct RamadanView: View {
     var isRootTab = false
@@ -18,6 +19,7 @@ struct RamadanView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
+                if store.showsRamadanOffer { RamadanModeOfferRow() }
                 AtharCard(padding: 18, elevation: .e0) {
                     HStack(alignment: .top, spacing: 14) {
                         chip(preferences.icon, size: .lg)
@@ -26,7 +28,7 @@ struct RamadanView: View {
                                 .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
                             HStack(spacing: 5) {
                                 Image(systemName: "location.fill")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.system(size: Theme.scaled(10), weight: .semibold))
                                     .foregroundStyle(chipTint)
                                     .accessibilityHidden(true)
                                 Text(store.placeName)
@@ -49,6 +51,9 @@ struct RamadanView: View {
                         }
                     }
                 }
+                InkGroupTitle(loc("وضع رمضان"), tint: chipTint)
+                    .padding(.top, 8)
+                RamadanModeRows()
             }
             .padding(Theme.gutter).readableWidth(620)
         }
@@ -106,7 +111,7 @@ struct RamadanView: View {
                 }
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+            Image(systemName: "chevron.forward").font(.system(size: Theme.scaled(12), weight: .semibold)).foregroundStyle(Theme.inkFaint)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
@@ -259,18 +264,26 @@ struct RamadanTimetableView: View {
     /// «8 Feb 2027» لأن `FormatStyle` بـ`ar_SA` وحدها تُبقي أسماء الأشهر بلسان
     /// النظام على المحاكي وتُخرج الأرقامَ هندية على جهازٍ عربيّ.
     private func gregorian(_ day: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
-        f.calendar = Calendar(identifier: .gregorian)
-        f.timeZone = store.placeTimeZone
-        f.dateFormat = "d MMMM yyyy"
-        return f.string(from: day)
+        Self.formatter("d MMMM yyyy", zone: store.placeTimeZone).string(from: day)
     }
 
     private func clock(_ date: Date?) -> String {
         guard let date else { return "غير متاح" }
-        let f = DateFormatter(); f.locale = Locale(identifier: "ar_SA@numbers=latn"); f.timeZone = store.placeTimeZone; f.dateFormat = "h:mm a"
-        return f.string(from: date)
+        return Self.formatter("h:mm a", zone: store.placeTimeZone).string(from: date)
+    }
+
+    /// منسّقٌ لكل صيغةٍ ومنطقة يُبنى مرّةً: كان يُبنى لكل يومٍ ولكل وقتٍ في الإمساكية.
+    @MainActor private static var formatters: [String: DateFormatter] = [:]
+    @MainActor private static func formatter(_ format: String, zone: TimeZone) -> DateFormatter {
+        let key = format + "|" + zone.identifier
+        if let f = formatters[key] { return f }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = zone
+        f.dateFormat = format
+        formatters[key] = f
+        return f
     }
     var body: some View {
         ScrollView {
@@ -311,5 +324,96 @@ struct RamadanTimetableView: View {
         .background { AtharBackground(tint: Theme.accent) }
         .navigationTitle("إمساكية رمضان").navigationBarTitleDisplayMode(.inline)
         .environment(\.layoutDirection, .rightToLeft).environment(\.timeZone, store.placeTimeZone)
+    }
+}
+
+// MARK: - وضع رمضان
+
+/// التفعيل من أيّ موضع: يُلبَس الطابع، ويُطلب إذنُ التنبيهات، وتُعاد الجدولة والودجات.
+@MainActor
+enum RamadanModeActions {
+    static func activate(_ store: AtharStore) {
+        store.activateRamadanMode()
+        WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            _ = await Reminders.requestAuthorization()
+            await Reminders.rescheduleAll(store: store)
+        }
+    }
+    static func deactivate(_ store: AtharStore) {
+        store.deactivateRamadanMode()
+        WidgetCenter.shared.reloadAllTimelines()
+        Task { await Reminders.rescheduleAll(store: store) }
+    }
+}
+
+/// عرضُ «فعّل وضع رمضان» المختصر: زرٌّ بعنوانه وزرُّ ردٍّ — في «اليوم» وأعلى صفحة رمضان.
+struct RamadanModeOfferRow: View {
+    @EnvironmentObject private var store: AtharStore
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button {
+                withAnimation(Motion.smooth) { RamadanModeActions.activate(store) }
+            } label: {
+                HStack(spacing: 10) {
+                    IconChip(icon: "moon.stars.fill", tint: Theme.accent(for: "dusk"), size: .sm)
+                    Text(loc("فعّل وضع رمضان"))
+                        .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.mark)
+                    Spacer(minLength: 6)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button {
+                withAnimation(Motion.smooth) { store.dismissRamadanOffer() }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
+                    .foregroundStyle(Theme.inkFaint)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("إغلاق"))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+    }
+}
+
+/// صفوف الوضع في صفحة رمضان: المفتاح، والعودة إلى الطابع السابق ما دام النيليّ ملبوسًا.
+private struct RamadanModeRows: View {
+    @EnvironmentObject private var store: AtharStore
+
+    var body: some View {
+        InkGroup {
+            InkRow(icon: "moon.stars.fill", tint: Theme.accent(for: "dusk"), title: loc("وضع رمضان")) {
+                Toggle("", isOn: Binding(
+                    get: { store.ramadanMode },
+                    set: { on in
+                        if on { RamadanModeActions.activate(store) } else { RamadanModeActions.deactivate(store) }
+                    }))
+                .labelsHidden()
+                .accessibilityLabel(loc("وضع رمضان"))
+            }
+            if store.ramadanMode, store.ramadanPreviousTheme != nil, store.appTheme == RamadanMode.theme {
+                InkDivider()
+                Button {
+                    withAnimation(Motion.smooth) {
+                        store.revertRamadanTheme()
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
+                } label: {
+                    InkRow(icon: "paintpalette.fill", tint: Theme.accent(for: "gold"), title: loc("استعادة طابعك")) {
+                        EmptyView()
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .animation(Motion.smooth, value: store.ramadanMode)
     }
 }

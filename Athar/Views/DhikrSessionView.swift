@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import WidgetKit
 
 /// The reading screen: one dhikr at a time, tap anywhere to count down.
@@ -8,12 +9,15 @@ struct DhikrSessionView: View {
     var startAt: String? = nil
     @EnvironmentObject private var store: AtharStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
 
     @State private var index = 0
     @ObservedObject private var ayahAudio = AyahAudio.shared
     @ObservedObject private var recorded = DhikrAudio.shared
     /// ما بقي من تكرار التلاوة القرآنية — العدّ يقع عند تمام المقطع لا عند كل آية.
     @State private var recitingLeft = 0
+    /// آخر آيةٍ في ما نتلوه: الإيقاف يُقارَن بها لا بالذكر الحاليّ الذي قد يكون تغيّر.
+    @State private var recitingEnd: AyahRef?
     /// تعذّرت التلاوة (المقطع يُجلب من الشبكة ولا يُنزَّل) — تُقال ولا تُبتلع.
     @State private var recitationFailed = false
     @State private var confirmReset = false
@@ -79,6 +83,7 @@ struct DhikrSessionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onDisappear { stopSound() }
+        .onChange(of: ayahAudio.isActive) { _, on in if !on { recitingLeft = 0 } }
         .confirmationDialog(loc("إعادة عدّ هذا القسم؟"), isPresented: $confirmReset, titleVisibility: .visible) {
             Button(loc("إعادة العدّ"), role: .destructive) { resetCounts() }
             Button(loc("cancel"), role: .cancel) {}
@@ -240,7 +245,7 @@ struct DhikrSessionView: View {
                     if dhikr.hasVirtue {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "sparkle")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: Theme.scaled(12), weight: .semibold))
                                 .foregroundStyle(Theme.mark)
                                 .accessibilityHidden(true)
                                 .padding(.top, 3)
@@ -393,7 +398,9 @@ struct DhikrSessionView: View {
         DhikrRecitation.range(category: category.id, dhikr: current.id)
     }
 
-    private var sounding: Bool { recitingLeft > 0 || recorded.playing }
+    /// من حال المشغّل لا من العدّاد وحده: إيقافه من شاشة القفل أو الإذاعة يمحو نداء
+    /// الختام فيبقى العدّاد معلّقًا وزرّ «الإيقاف» قائمًا.
+    private var sounding: Bool { (recitingLeft > 0 && ayahAudio.isActive) || recorded.playing }
 
     /// أصوات الأذكار المسجَّلة لم تُنجَز بعد، والنطق المركَّب لا يليق بذكرٍ يُتعبَّد به —
     /// فيُخفى الزرّ إلا حيث يوجد تسجيلٌ في الحزمة أو تلاوةٌ لقرآن. ومتى أُضيفت
@@ -422,6 +429,7 @@ struct DhikrSessionView: View {
         // الأذكار: تكرارها للجلسة وحدها لا يُكتب، فلا يضيع الضبط إن قُتل التطبيق.
         ayahAudio.sessionRepeat = 1
         ayahAudio.stopAt = range.last
+        recitingEnd = range.last
         ayahAudio.play(from: range.first, onAdvance: nil) {
             // يُنادى عند تمام المقطع وعند تعذّره جميعًا. فإن تعذّر لم يُعدّ شيء،
             // ولم تبقَ الجلسة معلّقة على آيةٍ لا تُقرأ بلا خبر.
@@ -438,7 +446,11 @@ struct DhikrSessionView: View {
 
     private func stopSound() {
         recorded.stop()
-        if recitingLeft > 0 { recitingLeft = 0; ayahAudio.stop() }
+        if recitingLeft > 0 {
+            recitingLeft = 0
+            // لا نُسكت تلاوةً بدأت بعدنا من مكانٍ آخر.
+            if let end = recitingEnd, ayahAudio.stopAt == end { ayahAudio.stop() }
+        }
         ayahAudio.sessionRepeat = nil
     }
 
@@ -462,6 +474,10 @@ struct DhikrSessionView: View {
                 store.markCompleted(categoryId: category.id)
                 WidgetCenter.shared.reloadAllTimelines()
                 showCompletion = true
+                // أذكار الصباح والمساء كاملةً لحظةُ إنجاز: يُطلب التقييم بعد استقرار ورقة الإتمام.
+                if category.id == "morning" || category.id == "evening" {
+                    ReviewPrompt.request(.adhkarSession, using: requestReview)
+                }
                 // يُنقل تركيز VoiceOver بعد أن تُبنى الورقة، لا في اللحظة نفسها.
                 DispatchQueue.main.async { focusDone = true }
             } else {

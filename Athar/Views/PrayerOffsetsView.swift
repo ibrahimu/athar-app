@@ -66,7 +66,7 @@ struct PrayerOffsetsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.title).font(Theme.display(16)).foregroundStyle(Theme.ink)
                 Text(store.prayerTimes()?[p].map(clock) ?? "—")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(12), weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.inkFaint).monospacedDigit()
             }
             Spacer(minLength: 8)
@@ -76,7 +76,7 @@ struct PrayerOffsetsView: View {
                 step("minus", enabled: offset > -30) { change(p, -1) }
                     .accessibilityLabel(loc("تقديم %1$@ دقيقة", p.title))
                 Text(offsetText(offset))
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: Theme.scaled(15, cap: 1.35), weight: .semibold, design: .rounded))
                     .foregroundStyle(offset == 0 ? Theme.inkFaint : Theme.ink)
                     .monospacedDigit()
                     .frame(minWidth: 48)
@@ -99,7 +99,7 @@ struct PrayerOffsetsView: View {
     private func step(_ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: Theme.scaled(13), weight: .semibold))
                 .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())

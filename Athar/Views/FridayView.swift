@@ -82,7 +82,7 @@ struct FridayView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     Image(systemName: "calendar")
-                        .font(.system(size: 11, weight: .regular))
+                        .font(.system(size: Theme.scaled(11), weight: .regular))
                         .foregroundStyle(Theme.iconTint(tint))
                         .accessibilityHidden(true)
                     Text(hijriLine)
@@ -185,7 +185,7 @@ struct FridayView: View {
                         Spacer(minLength: 4)
                         if ledgerLed {
                             Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: Theme.scaled(12), weight: .semibold))
                                 .foregroundStyle(Theme.inkFaint)
                                 .accessibilityHidden(true)
                         }
@@ -347,7 +347,7 @@ struct FridayView: View {
                             .frame(maxWidth: .infinity)
 
                         Text(count.counterText)
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .font(.system(size: Theme.scaled(46, cap: 1.3), weight: .bold, design: .rounded))
                             .foregroundStyle(count > 0 ? Theme.mark : Theme.inkFaint)
                             .monospacedDigit()
                             .contentTransition(.numericText())
@@ -391,7 +391,7 @@ struct FridayView: View {
                                         .multilineTextAlignment(.leading)
                                     Spacer(minLength: 6)
                                     Image(systemName: "chevron.forward")
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                                         .foregroundStyle(Theme.inkFaint)
                                 }
                                 .contentShape(Rectangle())

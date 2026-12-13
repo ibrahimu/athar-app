@@ -37,9 +37,9 @@ struct AyahPlayerBar: View {
                 Haptics.tap(enabled: store.hapticsEnabled)
             } label: {
                 HStack(spacing: 3) {
-                    Image(systemName: "repeat").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "repeat").font(.system(size: Theme.scaled(11), weight: .semibold))
                     Text(audio.repeatCount == 1 ? loc("مرة") : "×\(audio.repeatCount.counterText)")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: Theme.scaled(11), weight: .bold, design: .rounded))
                 }
                 // التكرار المفعّل حدُّه ونصّه بلون تمييز الصفحة (لون الطابع أو بُنّي السيبيا)،
                 // وغيره بحدٍّ شعري — بلا تعبئة مصمتة.

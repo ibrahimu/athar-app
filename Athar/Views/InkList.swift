@@ -69,10 +69,12 @@ struct InkGroup<Content: View>: View {
 /// فاصلٌ شعريّ بين صفوف `InkGroup`، يبدأ من حيث يبدأ نصّ `InkRow` لا من حافّة البطاقة.
 struct InkDivider: View {
     var inset: CGFloat = InkRow<EmptyView>.textInset
+    /// اللون قيمةٌ من الأب: لو قُرئ ساكنًا لبقي الفاصل بلون الطابع السابق (المدخل الوحيد رقم).
+    var color: Color = Theme.hairline
 
     var body: some View {
         Rectangle()
-            .fill(Theme.hairline)
+            .fill(color)
             .frame(height: 0.7)
             .padding(.leading, inset)
             .accessibilityHidden(true)
@@ -189,7 +191,7 @@ struct InkRowAccessoryView: View {
             InkDot(state: state, size: 10, ink: Theme.iconTint(tint))
         case .check(let on):
             Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 20))
+                .font(.system(size: Theme.scaled(20)))
                 .foregroundStyle(on ? Theme.iconTint(tint) : Theme.inkFaint)
                 .accessibilityHidden(true)
         }
@@ -197,7 +199,7 @@ struct InkRowAccessoryView: View {
 
     private var chevron: some View {
         Image(systemName: "chevron.forward")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: Theme.scaled(12), weight: .semibold))
             .foregroundStyle(Theme.inkFaint)
             .accessibilityHidden(true)
     }
@@ -217,7 +219,7 @@ struct InkChip: View {
         let shape = Capsule()
         Button(action: action) {
             HStack(spacing: 5) {
-                if let icon { Image(systemName: icon).font(.system(size: 12, weight: .semibold)) }
+                if let icon { Image(systemName: icon).font(.system(size: Theme.scaled(12), weight: .semibold)) }
                 Text(title)
             }
             .font(Theme.display(14, weight: selected ? .semibold : .medium))

@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - أدوات مشتركة
 
@@ -56,9 +57,10 @@ struct RecitationView: View {
     @State private var picked: Set<Int> = []
     @State private var confirmAll = false
 
-    private var summary: (count: Int, bytes: Int64) {
-        audio.downloadedSummary(reciter: audio.reciterId)
-    }
+    /// يمسح مجلّد القارئ على القرص، فيُحفظ ويُحدَّث عند تغيّر التنزيلات أو القارئ فقط —
+    /// كان يُحسب مرّاتٍ في كل رسم، والرسم يتكرّر مع كل نبضة تقدّمٍ للتلاوة.
+    @State private var summary: (count: Int, bytes: Int64) = (0, 0)
+    private func refreshSummary() { summary = audio.downloadedSummary(reciter: audio.reciterId) }
 
     private var surahs: [Surah] {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -81,13 +83,15 @@ struct RecitationView: View {
                     toolsRow.appearStagger(2)
                     queueBar
                     listHeader
+                    // تُحسب القائمة مرّةً: كانت تُعاد لكل صفٍّ من الصفوف.
+                    let list = surahs
                     SettingsCard {
-                        ForEach(Array(surahs.enumerated()), id: \.element.id) { i, su in
+                        ForEach(Array(list.enumerated()), id: \.element.id) { i, su in
                             surahRow(su)
-                            if i < surahs.count - 1 { SettingsDivider(inset: 14 + 34 + 12) }
+                            if i < list.count - 1 { SettingsDivider(inset: 14 + 34 + 12) }
                         }
                     }
-                    if surahs.isEmpty { emptyList }
+                    if list.isEmpty { emptyList }
                     credit
                 }
                 .padding(.horizontal, Theme.gutter)
@@ -127,6 +131,8 @@ struct RecitationView: View {
                      (Int64(1600) * 1_048_576).fileSizeText))
         }
         .onChange(of: pendingHere) { _, n in if n == 0 { queueStopped = false } }
+        .task(id: audio.reciterId) { refreshSummary() }
+        .onReceive(audio.$downloads.debounce(for: .milliseconds(300), scheduler: RunLoop.main)) { _ in refreshSummary() }
         .navigationTitle(loc("التلاوة"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
@@ -229,7 +235,7 @@ struct RecitationView: View {
                         .font(Theme.display(12, weight: .medium))
                         .foregroundStyle(Theme.mark)
                     Image(systemName: "chevron.forward")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: Theme.scaled(11), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
             }
@@ -266,7 +272,7 @@ struct RecitationView: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .regular))
+                    .font(.system(size: Theme.scaled(15), weight: .regular))
                     .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
                 Text(title)
                     .font(Theme.display(12, weight: .semibold))
@@ -344,7 +350,7 @@ struct RecitationView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "arrow.down.circle").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "arrow.down.circle").font(.system(size: Theme.scaled(12), weight: .semibold))
                 Text(loc("تنزيل")).font(Theme.display(13, weight: .medium))
             }
             .foregroundStyle(Theme.mark)
@@ -491,7 +497,7 @@ struct RecitationView: View {
         HStack(spacing: 12) {
             if selecting {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 19))
+                    .font(.system(size: Theme.scaled(19, cap: 1.35)))
                     .foregroundStyle(has != deleting ? Theme.hairline : (on ? (deleting ? Theme.danger : Theme.mark) : Theme.inkFaint))
                     .frame(width: 34, height: 34)
             } else {
@@ -531,7 +537,7 @@ struct RecitationView: View {
             Link(destination: URL(string: "https://mp3quran.net")!) {
                 HStack(spacing: 4) {
                     Text("MP3Quran.net").font(Theme.display(12, weight: .medium))
-                    Image(systemName: "arrow.up.forward").font(.system(size: 9, weight: .semibold))
+                    Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(9), weight: .semibold))
                 }
                 .foregroundStyle(Theme.mark)
             }
@@ -651,7 +657,7 @@ struct PlayerView: View {
                 .foregroundStyle(Theme.inkFaint)
             Button { showReciters = true } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "person.wave.2.fill").font(.system(size: 10, weight: .regular))
+                    Image(systemName: "person.wave.2.fill").font(.system(size: Theme.scaled(10), weight: .regular))
                         .foregroundStyle(Theme.mark)
                     Text(audio.reciter.name).font(Theme.display(13, weight: .medium))
                 }
@@ -781,7 +787,7 @@ struct PlayerView: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .regular))
+                    .font(.system(size: Theme.scaled(15), weight: .regular))
                     .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
                     .frame(height: 18)
                 Text(label)
@@ -814,7 +820,7 @@ struct PlayerView: View {
                             }
                             Spacer()
                             Image(systemName: "chevron.forward")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: Theme.scaled(11), weight: .semibold))
                                 .foregroundStyle(Theme.inkFaint)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 9)
@@ -834,7 +840,7 @@ struct PlayerView: View {
                             .font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
                         Spacer()
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: Theme.scaled(11), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 9)
@@ -855,7 +861,7 @@ struct PlayerView: View {
     private var sleepBanner: some View {
         HStack(spacing: 9) {
             Image(systemName: "moon.zzz.fill")
-                .font(.system(size: 12)).foregroundStyle(Theme.iconTint(Theme.accent(for: "dusk")))
+                .font(.system(size: Theme.scaled(12))).foregroundStyle(Theme.iconTint(Theme.accent(for: "dusk")))
             Text(audio.sleep == .endOfSurah
                  ? loc("ستتوقّف التلاوة عند نهاية السورة.")
                  : loc("ستتوقّف التلاوة بعد %1$@.", sleepRemainingText))
@@ -878,7 +884,7 @@ struct PlayerView: View {
     private var failureNote: some View {
         HStack(spacing: 9) {
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 13)).foregroundStyle(Theme.danger)
+                .font(.system(size: Theme.scaled(13))).foregroundStyle(Theme.danger)
             Text(loc("تعذّر التشغيل. تحقّق من الاتصال، أو نزّل السورة لتعمل بدون إنترنت."))
                 .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -913,7 +919,7 @@ struct SleepTimerSheet: View {
                                 } label: {
                                     HStack(spacing: 12) {
                                         Image(systemName: audio.sleep == t ? "checkmark.circle.fill" : "circle")
-                                            .font(.system(size: 17))
+                                            .font(.system(size: Theme.scaled(17)))
                                             .foregroundStyle(audio.sleep == t ? Theme.mark : Theme.inkFaint.opacity(0.55))
                                         Text(t.title)
                                             .font(Theme.display(15, weight: audio.sleep == t ? .semibold : .regular))
@@ -999,6 +1005,14 @@ struct ReciterPicker: View {
     @EnvironmentObject private var store: AtharStore
     @StateObject private var audio = Recitation.shared
     @Environment(\.dismiss) private var dismiss
+    /// حجم تنزيلات كل قارئ: مسحُ مجلّداتهم يُجرى عند الفتح وعند تغيّر التنزيلات، لا مع كل رسم.
+    @State private var sums: [String: (count: Int, bytes: Int64)] = [:]
+
+    private func refreshSums() {
+        var out: [String: (count: Int, bytes: Int64)] = [:]
+        for r in RecitationLibrary.reciters { out[r.id] = audio.downloadedSummary(reciter: r.id) }
+        sums = out
+    }
 
     var body: some View {
         NavigationStack {
@@ -1015,7 +1029,7 @@ struct ReciterPicker: View {
                         Link(destination: URL(string: "https://mp3quran.net")!) {
                             HStack(spacing: 4) {
                                 Text("MP3Quran.net").font(Theme.display(12, weight: .medium))
-                                Image(systemName: "arrow.up.forward").font(.system(size: 9, weight: .semibold))
+                                Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(9), weight: .semibold))
                             }
                             .foregroundStyle(Theme.mark)
                         }
@@ -1048,11 +1062,13 @@ struct ReciterPicker: View {
             } message: {
                 Text(loc("تُحذف من جهازك ولا يمكن استرجاعها إلا بتنزيلها من جديد."))
             }
+            .task { refreshSums() }
+            .onReceive(audio.$downloads.debounce(for: .milliseconds(300), scheduler: RunLoop.main)) { _ in refreshSums() }
         }
     }
 
     private func reciterRow(_ r: Reciter) -> some View {
-        let sum = audio.downloadedSummary(reciter: r.id)
+        let sum = sums[r.id] ?? (0, 0)
         let on = audio.reciterId == r.id
         return Button {
             audio.select(r)
@@ -1060,7 +1076,7 @@ struct ReciterPicker: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 17))
+                    .font(.system(size: Theme.scaled(17)))
                     .foregroundStyle(on ? Theme.mark : Theme.inkFaint.opacity(0.55))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.name)
@@ -1082,7 +1098,7 @@ struct ReciterPicker: View {
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
-                            .font(.system(size: 15))
+                            .font(.system(size: Theme.scaled(15)))
                             .foregroundStyle(Theme.inkFaint)
                             .frame(width: 34, height: 34)
                             .contentShape(Rectangle().inset(by: -5))
@@ -1226,7 +1242,7 @@ struct ProgressStrip: View {
                     Spacer()
                     Text(duration > 0 ? "−" + max(0, duration - elapsed).clockText : "—")
                 }
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(size: Theme.scaled(12), weight: .medium, design: .rounded))
                 .foregroundStyle(inkFaint)
                 .monospacedDigit()
             }
@@ -1300,7 +1316,7 @@ struct MiniPlayer: View {
                 // فاسمه المنطوق يقول ذلك بدل وصف الرمز الافتراضي.
                 Button { audio.next() } label: {
                     Image(systemName: "forward.end.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: Theme.scaled(13), weight: .semibold))
                         .foregroundStyle(Theme.inkSoft)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -1311,7 +1327,7 @@ struct MiniPlayer: View {
 
                 Button { audio.stop() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -1353,7 +1369,7 @@ struct DownloadGlyph: View {
             let failed = audio.state(reciter: audio.reciterId, surah: surah) == .failed
             Button { audio.download(surah: surah) } label: {
                 Image(systemName: failed ? "exclamationmark.arrow.circlepath" : "arrow.down.circle")
-                    .font(.system(size: 18))
+                    .font(.system(size: Theme.scaled(18, cap: 1.35)))
                     .foregroundStyle(failed ? danger : inkFaint)
                     .frame(width: 34, height: 34)
                     .contentShape(hitArea)
@@ -1383,7 +1399,7 @@ struct DownloadGlyph: View {
                 // علامة صحّ مفرّغة لا قرصًا مصمتًا: القرص المملوء كان أعلى عنصرٍ في الصفّ
                 // وقرأه الناس دعوةً للتنزيل على السور التي لا تحتاج شيئًا.
                 Image(systemName: "checkmark.circle")
-                    .font(.system(size: 18))
+                    .font(.system(size: Theme.scaled(18, cap: 1.35)))
                     .foregroundStyle(tint)
                     .frame(width: 34, height: 34)
                     .contentShape(hitArea)
@@ -1398,7 +1414,7 @@ struct DownloadGlyph: View {
         Button { audio.cancel(surah: surah) } label: {
             content()
                 .overlay(Image(systemName: "xmark")
-                    .font(.system(size: 7, weight: .bold))
+                    .font(.system(size: Theme.scaled(7), weight: .bold))
                     .foregroundStyle(tint))
                 .frame(width: 34, height: 34)
                 .contentShape(hitArea)

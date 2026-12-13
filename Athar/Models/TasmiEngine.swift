@@ -55,8 +55,15 @@ final class TasmiEngine: NSObject, ObservableObject {
 
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        // بلا مدخلٍ (مكالمة، أو تطبيقٌ آخر يمسك الميكروفون) تأتي الصيغة صفرية فيُسقط المحرّكُ التطبيق.
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            request = nil
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            self.error = "تعذّر فتح الميكروفون."; return
+        }
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in self?.request?.append(buffer) }
+        // الطلب المحلّي لا خاصية الكائن: خيط الصوت لا يقرأ حالة الخيط الرئيس.
+        input.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in req.append(buffer) }
         engine.prepare()
         do { try engine.start() } catch {
             // لا نترك اللاقط مثبَّتًا والجلسة مفتوحة إن فشل التشغيل.
@@ -98,6 +105,6 @@ final class TasmiEngine: NSObject, ObservableObject {
         request?.endAudio()
         task?.cancel(); task = nil; request = nil
         listening = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AudioSessionGate.deactivateIfIdle()
     }
 }

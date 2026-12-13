@@ -17,6 +17,7 @@ extension AtharStore {
         static let iqamahMinutes         = "athar.iqamahMinutes"
         static let whatsNewVersion       = "athar.whatsNewVersion"
         static let secondaryCity         = "athar.secondaryCityId"
+        static let secondaryCityData     = "athar.secondaryCityData"
         static let ayahSoundMode         = "athar.ayahSoundMode"
         static let adhkarByPrayer        = "athar.adhkarReminderByPrayer"
         static let prayerPrefsPrefix     = "athar.prayerPref."
@@ -88,14 +89,35 @@ extension AtharStore {
 
     // MARK: مدينة ثانية (للمسافر أو لأهلٍ في بلد آخر)
 
+    /// المدينة الثانية قيمةٌ كاملة (الاسم والإحداثيات والمنطقة الزمنية) لأنها قد تكون أيَّ
+    /// مدينةٍ في العالم من البحث لا من القائمة المدمجة. من حفظها قبلُ بمعرّفها وحده تُقرأ
+    /// من المفتاح القديم وتُنقل إلى الجديد.
     var secondaryCity: City? {
         get {
-            guard let id = defaults.string(forKey: FKey.secondaryCity) else { return nil }
-            return City.all.first { $0.id == id }
+            if let data = defaults.data(forKey: FKey.secondaryCityData),
+               let city = try? JSONDecoder().decode(City.self, from: data) {
+                return city
+            }
+            guard let id = defaults.string(forKey: FKey.secondaryCity),
+                  let city = City.all.first(where: { $0.id == id }) else { return nil }
+            if let data = try? JSONEncoder().encode(city) {
+                defaults.set(data, forKey: FKey.secondaryCityData)
+            }
+            return city
         }
         set {
-            if let c = newValue { defaults.set(c.id, forKey: FKey.secondaryCity) }
-            else { defaults.removeObject(forKey: FKey.secondaryCity) }
+            if let c = newValue, let data = try? JSONEncoder().encode(c) {
+                defaults.set(data, forKey: FKey.secondaryCityData)
+                // المفتاح القديم يبقى للمدن المدمجة (يُزامَن ويُصدَّر)، ويُمحى لغيرها كي لا يُرجِعَ قديمًا.
+                if City.all.contains(where: { $0.id == c.id }) {
+                    defaults.set(c.id, forKey: FKey.secondaryCity)
+                } else {
+                    defaults.removeObject(forKey: FKey.secondaryCity)
+                }
+            } else {
+                defaults.removeObject(forKey: FKey.secondaryCityData)
+                defaults.removeObject(forKey: FKey.secondaryCity)
+            }
             objectWillChange.send()
         }
     }
@@ -325,5 +347,61 @@ enum AyahSoundMode: String, CaseIterable, Identifiable {
         case .recite: return "waveform.and.mic"
         case .tafsir: return "text.bubble.fill"
         }
+    }
+}
+
+// MARK: - وضع رمضان
+
+extension AtharStore {
+    enum RamadanModeKey {
+        static let mode           = "athar.ramadanMode"
+        static let suhoorMinutes  = "athar.ramadan.suhoorMinutes"
+        static let iftar          = "athar.ramadan.iftar"
+        /// محليٌّ للجهاز: طابعُ هذا الجهاز قبل رمضان لا يُزامَن إلى غيره.
+        static let previousTheme  = "athar.ramadan.previousTheme"
+        static let offeredYear    = "athar.ramadan.offeredYear"
+    }
+
+    /// وضع رمضان مفعّل (لا يعمل إلا أيامَ الشهر — انظر `ramadanModeActive`).
+    var ramadanMode: Bool {
+        get { defaults.bool(forKey: RamadanModeKey.mode) }
+        set { defaults.set(newValue, forKey: RamadanModeKey.mode); objectWillChange.send() }
+    }
+
+    /// تنبيه السحور قبل الفجر بكم دقيقة — ٣٠ أو ٤٥ أو ٦٠ أو ٩٠، والافتراض ٤٥.
+    var ramadanSuhoorMinutes: Int {
+        get {
+            guard let v = defaults.object(forKey: RamadanModeKey.suhoorMinutes) as? Int else {
+                return RamadanMode.defaultSuhoorMinutes
+            }
+            return RamadanMode.nearestSuhoorChoice(v)
+        }
+        set {
+            defaults.set(RamadanMode.nearestSuhoorChoice(newValue), forKey: RamadanModeKey.suhoorMinutes)
+            objectWillChange.send()
+        }
+    }
+
+    /// تنبيه الإفطار عند المغرب — مفعّلٌ افتراضًا مع الوضع.
+    var ramadanIftar: Bool {
+        get { defaults.object(forKey: RamadanModeKey.iftar) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: RamadanModeKey.iftar); objectWillChange.send() }
+    }
+
+    /// الطابع الذي كان قبل أن يُلبَس طابعُ رمضان — يُعاد إليه بانقضاء الشهر.
+    var ramadanPreviousTheme: AppTheme? {
+        get { defaults.string(forKey: RamadanModeKey.previousTheme).flatMap(AppTheme.init(rawValue:)) }
+        set {
+            if let newValue { defaults.set(newValue.rawValue, forKey: RamadanModeKey.previousTheme) }
+            else { defaults.removeObject(forKey: RamadanModeKey.previousTheme) }
+            objectWillChange.send()
+        }
+    }
+
+    /// السنة الهجرية التي عُرض فيها «فعّل وضع رمضان» (فقُبل أو رُدّ) — وهي سنةُ رمضان
+    /// الذي فُعّل له الوضع، فبها يُعرف انقضاؤه.
+    var ramadanOfferedYear: Int {
+        get { defaults.integer(forKey: RamadanModeKey.offeredYear) }
+        set { defaults.set(newValue, forKey: RamadanModeKey.offeredYear); objectWillChange.send() }
     }
 }

@@ -216,7 +216,7 @@ struct GlobalSearchView: View {
                 .font(Theme.display(14, weight: .semibold))
                 .foregroundStyle(Theme.mark)
             Image(systemName: open ? "chevron.up" : "chevron.down")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: Theme.scaled(11), weight: .semibold))
                 .foregroundStyle(Theme.inkFaint)
             Spacer(minLength: 0)
         }
@@ -274,7 +274,7 @@ struct GlobalSearchView: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
                     .accessibilityHidden(true)
             }
@@ -312,7 +312,7 @@ struct GlobalSearchView: View {
                     .foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Theme.scaled(12), weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
             }
         }

@@ -54,7 +54,10 @@ struct MushafCurlPager: UIViewControllerRepresentable {
         }
         if let target = jumpTo {
             let first = Self.leaf(of: target, spread: spread)
-            if first != c.shownFirst { c.show(first: first, in: pvc, animated: false) }
+            if first != c.shownFirst {
+                c.show(first: first, in: pvc, animated: false)
+                Coordinator.announce(first)
+            }
             DispatchQueue.main.async {
                 onJumpHandled()
                 onSettle(first)
@@ -94,7 +97,18 @@ struct MushafCurlPager: UIViewControllerRepresentable {
         func content(_ page: Int) -> AnyView {
             AnyView(parent.page(page)
                 .environmentObject(AtharStore.shared)
-                .environment(\.layoutDirection, parent.layoutDirection))
+                .environment(\.layoutDirection, parent.layoutDirection)
+                .environment(\.mushafPageLabeled, true)
+                // كل ورقة حاوية مسمّاة للقارئ الصوتي: «سورة X، صفحة N، الجزء M»، وآياتها داخلها.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(MadinahPageView.accessibilityLabel(page: page)))
+        }
+
+        /// يُعلن للقارئ الصوتي الصفحة التي استقرّ عليها التقليب.
+        static func announce(_ first: Int) {
+            guard UIAccessibility.isVoiceOverRunning else { return }
+            UIAccessibility.post(notification: .pageScrolled,
+                                 argument: MadinahPageView.accessibilityLabel(page: first))
         }
 
         private func host(_ page: Int) -> PageHost { PageHost(page: page, root: content(page)) }
@@ -139,6 +153,7 @@ struct MushafCurlPager: UIViewControllerRepresentable {
             guard settled != shownFirst else { return }
             shownFirst = settled
             parent.onSettle(settled)
+            Self.announce(settled)
         }
     }
 }

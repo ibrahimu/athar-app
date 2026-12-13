@@ -67,7 +67,7 @@ struct GivingView: View {
                     Button { open(Giving.ehsanURL) } label: {
                         HStack(spacing: 6) {
                             Text(loc("افتح منصة إحسان"))
-                            Image(systemName: "arrow.up.forward").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(11), weight: .bold))
                         }
                         .font(Theme.display(14, weight: .semibold))
                         .softButton()
@@ -126,7 +126,7 @@ struct GivingView: View {
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "arrow.up.forward")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: Theme.scaled(12), weight: .semibold))
                                 .foregroundStyle(Theme.inkFaint)
                                 .accessibilityHidden(true)
                         }
@@ -149,7 +149,7 @@ struct GivingView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: Theme.scaled(12), weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
                             .accessibilityHidden(true)
                     }
@@ -172,7 +172,7 @@ struct GivingView: View {
                     Button { choose(mode) } label: {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: store.givingReminder == mode ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18))
+                                .font(.system(size: Theme.scaled(18)))
                                 .foregroundStyle(store.givingReminder == mode ? Theme.mark : Theme.inkFaint)
                                 .accessibilityHidden(true)
                             Text(mode.title)
@@ -277,7 +277,7 @@ struct GivingPickCard: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text(loc("تبرّع الآن"))
-                            Image(systemName: "arrow.up.forward").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(11), weight: .bold))
                         }
                         .font(Theme.display(14, weight: .semibold))
                         .gradientButton()

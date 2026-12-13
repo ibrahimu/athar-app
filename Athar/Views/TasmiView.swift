@@ -146,7 +146,7 @@ struct TasmiView: View {
         let pct = Int((score * 100).rounded())
         return AtharCard(padding: 16) {
             VStack(spacing: 8) {
-                Text(verbatim: "\(pct.counterText)٪").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Theme.iconTint(tint))
+                Text(verbatim: "\(pct.counterText)٪").font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: .rounded)).foregroundStyle(Theme.iconTint(tint))
                 InkStroke(progress: score, weight: 2, ink: Theme.iconTint(tint))
                     .frame(maxWidth: 180)
                     .accessibilityHidden(true)

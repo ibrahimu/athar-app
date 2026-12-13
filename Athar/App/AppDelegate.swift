@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // قبل العودة بـtrue: نقرةُ الإشعار التي أيقظت التطبيق من إقلاعٍ بارد تُسلَّم
         // للمندوب في هذه اللحظة، فمن نصّبه بعدها فقدها وفُتحت الشاشة الخطأ.
         let center = UNUserNotificationCenter.current()
-        center.delegate = NotificationDelegate.shared
+        center.delegate = NotificationRelay.shared
         center.setNotificationCategories(NotificationDelegate.makeCategories())
 
         // التسجيل يجب أن يتمّ قبل انتهاء الإقلاع وإلا رفضه النظام.
@@ -85,5 +85,25 @@ private final class RefreshGuard {
         done = true
         lock.unlock()
         if first { task.setTaskCompleted(success: success) }
+    }
+}
+
+/// يسبق مندوبَ الإشعارات بخطوة واحدة: فتحُ التطبيق من إشعارٍ يُسكت طلبَ التقييم مهلةً
+/// (من جاء لأذانٍ أو تذكير جاء لشأنه)، ثم يسلّم كل شيء لـ`NotificationDelegate` كما هو.
+private final class NotificationRelay: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationRelay()
+    private let target = NotificationDelegate.shared
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        target.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in ReviewPrompt.noteNotificationOpen() }
+        target.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
     }
 }

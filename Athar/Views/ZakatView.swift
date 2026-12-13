@@ -118,7 +118,7 @@ struct ZakatView: View {
 
                 // الرقم الكبير بلون العلامة — ذروة الشاشة كلها.
                 Text(ZakatNumber.string(r.due))
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(40, cap: 1.35), weight: .bold, design: .rounded))
                     .foregroundStyle(r.due > 0 ? Theme.mark : Theme.ink)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -144,7 +144,7 @@ struct ZakatView: View {
     private func figure(title: String, value: String) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.scaled(18), weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -237,7 +237,7 @@ struct ZakatView: View {
                 .focused($focused, equals: field)
                 // بلا تسمية ينطق VoiceOver الحقول الثمانية كلها «0» فلا يُعرف أيّها.
                 .accessibilityLabel(title)
-                .font(.system(size: 16, weight: .medium, design: .rounded))
+                .font(.system(size: Theme.scaled(16), weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 140)
@@ -264,7 +264,7 @@ struct ZakatView: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: Theme.scaled(13), weight: .semibold))
                 Text(loc("تصفير"))
                     .font(Theme.display(15, weight: .semibold))
             }
@@ -332,7 +332,7 @@ struct ZakatView: View {
         let isHadith = source.hasPrefix("رواه") || source.hasPrefix("متفق")
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: isHadith ? "quote.opening" : "book.closed.fill")
-                .font(.system(size: 13, weight: .regular))
+                .font(.system(size: Theme.scaled(13), weight: .regular))
                 .foregroundStyle(Theme.iconTint(tint))
                 .frame(width: 20)
                 .padding(.top, 4)

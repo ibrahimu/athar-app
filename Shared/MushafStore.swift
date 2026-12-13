@@ -437,7 +437,15 @@ extension AtharStore {
     /// صفحات قُرئت من أول المصحف — الختمة تتقدّم بالترتيب.
     var khatmahPagesDone: Int {
         get { min(Quran.pageCount, defaults.integer(forKey: MKey.khatmahDone)) }
-        set { defaults.set(min(Quran.pageCount, max(0, newValue)), forKey: MKey.khatmahDone); objectWillChange.send() }
+        set {
+            let was = khatmahPagesDone
+            let now = min(Quran.pageCount, max(0, newValue))
+            defaults.set(now, forKey: MKey.khatmahDone); objectWillChange.send()
+            // الختم من أيّ طريق (القارئ، زرّ الورد): الانتقال إلى الإتمام وحده يُعلَن.
+            if khatmahActive, was < Quran.pageCount, now == Quran.pageCount {
+                NotificationCenter.default.post(name: .atharKhatmahCompleted, object: nil)
+            }
+        }
     }
 
     var khatmahMode: KhatmahMode {
@@ -770,4 +778,9 @@ extension String {
         }
         return Int(digits)
     }
+}
+
+extension Notification.Name {
+    /// ختمةٌ بلغت صفحتها الأخيرة الآن — يلتقطها الجذر لطلب التقييم.
+    static let atharKhatmahCompleted = Notification.Name("athar.khatmahCompleted")
 }

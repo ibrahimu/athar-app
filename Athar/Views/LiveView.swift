@@ -190,7 +190,7 @@ private struct LiveVideoCard: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text(loc("افتحه في YouTube"))
-                            Image(systemName: "arrow.up.forward").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "arrow.up.forward").font(.system(size: Theme.scaled(11), weight: .bold))
                         }
                         .font(Theme.display(13, weight: .semibold))
                         .softButton()

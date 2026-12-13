@@ -109,17 +109,18 @@ struct TasbihChoiceButton: View {
     let title: String
     var selected: Bool
     var action: () -> Void
+    var palette = TasbihInk()
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
         Button(action: action) {
             Text(title)
                 .font(Theme.display(14, weight: selected ? .bold : .medium))
-                .foregroundStyle(selected ? Theme.mark : Theme.inkSoft)
+                .foregroundStyle(selected ? palette.mark : palette.inkSoft)
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
-                .background(shape.fill(selected ? Theme.chipFill(Theme.mark) : Theme.surface))
-                .overlay(shape.strokeBorder(selected ? Theme.mark : Theme.hairline,
+                .background(shape.fill(selected ? palette.chip : palette.surface))
+                .overlay(shape.strokeBorder(selected ? palette.mark : palette.hairline,
                                             lineWidth: selected ? 1.25 : 0.75))
                 .contentShape(shape)
         }

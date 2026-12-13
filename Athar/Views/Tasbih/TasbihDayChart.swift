@@ -9,11 +9,25 @@ import SwiftUI
 //
 // `compact`: سطرٌ واحد للرئيسية — خيطٌ بطول الهدف، مُحبَّرٌ بقدر التسبيح، وعقدُه عليه.
 
+/// ألوان الطابع لرسوم المسبحة، تُقرأ من Theme عند إنشائها — قيمةً افتراضية تُحسب في جسم
+/// الأب — لا في جسم الرسم: SwiftUI لا يعيد رسم بنيةٍ لم تتغيّر مدخلاتها، فلو قُرئ Theme
+/// داخلها لبقي لون الطابع القديم بعد تبديله. ولأنها مدخلٌ متساوٍ، تبديلُ الطابع يغيّرها فيُعاد الرسم.
+struct TasbihInk: Equatable {
+    var mark = Theme.mark
+    var ink = Theme.ink
+    var inkSoft = Theme.inkSoft
+    var inkFaint = Theme.inkFaint
+    var surface = Theme.surface
+    var hairline = Theme.hairline
+    var chip = Theme.chipFill(Theme.mark)
+}
+
 struct TasbihDayChart: View {
     var compact: Bool = false
     var day: Date = Date()
     /// false: السطر المختصر بلا بطاقته، حين يسكن بطاقةً أخرى (الرئيسية).
     var framed: Bool = true
+    var palette = TasbihInk()
 
     @EnvironmentObject private var store: AtharStore
 
@@ -23,9 +37,9 @@ struct TasbihDayChart: View {
         let goal = store.tasbihDailyGoal
 
         if compact {
-            TasbihStrandLine(count: total, goal: goal, framed: framed)
+            TasbihStrandLine(count: total, goal: goal, framed: framed, palette: palette)
         } else {
-            TasbihStrandFull(hours: hours, count: total, goal: goal)
+            TasbihStrandFull(hours: hours, count: total, goal: goal, palette: palette)
         }
     }
 
@@ -185,6 +199,7 @@ struct TasbihStrand {
 /// يرسم السُّبحة بإحداثيات القراءة ويقلبها في العربية — اللوحة لا تنقلب وحدها.
 private struct StrandCanvas: View {
     let strand: TasbihStrand
+    var palette = TasbihInk()
 
     @Environment(\.layoutDirection) private var direction
 
@@ -192,9 +207,9 @@ private struct StrandCanvas: View {
 
     var body: some View {
         // الحبّات والعقد والخيط المسبَّح بلون الطابع؛ الخيط الباقي باهت.
-        let ink = Theme.mark
-        let faint = Theme.inkFaint
-        let paper = Theme.surface
+        let ink = palette.mark
+        let faint = palette.inkFaint
+        let paper = palette.surface
         let rtl = direction == .rightToLeft
         let s = strand
         Canvas { ctx, size in
@@ -265,6 +280,7 @@ struct TasbihStrandFull: View {
     let hours: [Int]
     let count: Int
     let goal: Int
+    var palette = TasbihInk()
 
     @Environment(\.layoutDirection) private var direction
     @State private var width: CGFloat = 0
@@ -277,7 +293,7 @@ struct TasbihStrandFull: View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             header
 
-            StrandCanvas(strand: strand)
+            StrandCanvas(strand: strand, palette: palette)
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                 .overlay {
@@ -287,7 +303,7 @@ struct TasbihStrandFull: View {
                         let x = direction == .rightToLeft ? width - end : end
                         // x مقلوبٌ هنا بالفعل، و`position` داخل InkSoak تنقلب وحدها في
                         // العربية؛ فيُثبَّت اتجاهها يسارًا لئلا يُقلب مرّتين فيقع في أوّل الخيط.
-                        InkSoak(tint: Theme.mark,
+                        InkSoak(tint: palette.mark,
                                 origin: UnitPoint(x: x / width, y: 0.5),
                                 mark: 5, ring: 13, spread: 44,
                                 animated: (countOnAppear ?? count) < goal)
@@ -301,7 +317,7 @@ struct TasbihStrandFull: View {
 
             // لا مسطرة ساعاتٍ فارغة: تظهر حين يُسبَّح في ساعةٍ ما.
             if hours.contains(where: { $0 > 0 }) {
-                HourRuler(hours: hours)
+                HourRuler(hours: hours, palette: palette)
             }
         }
         .onAppear { if countOnAppear == nil { countOnAppear = count } }
@@ -313,17 +329,17 @@ struct TasbihStrandFull: View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
             Text(loc("السُّبحة"))
                 .font(Theme.display(13, weight: .medium))
-                .foregroundStyle(Theme.inkFaint)
+                .foregroundStyle(palette.inkFaint)
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
                 Text(count.counterText)
                     .font(Theme.display(40, weight: .bold, cap: 1.6))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(palette.ink)
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(loc("من هدف %1$@", goal.counterText))
                     .font(Theme.display(14, weight: .regular))
-                    .foregroundStyle(Theme.inkSoft)
+                    .foregroundStyle(palette.inkSoft)
                 Spacer(minLength: 0)
             }
         }
@@ -350,13 +366,14 @@ struct TasbihStrandFull: View {
 /// فيها — أطولُ قليلًا إن كثر — وتحتها أربع علاماتٍ باهتة للساعات.
 private struct HourRuler: View {
     let hours: [Int]
+    var palette = TasbihInk()
 
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let ink = Theme.mark
-        let faint = Theme.inkFaint
-        let hair = Theme.hairline
+        let ink = palette.mark
+        let faint = palette.inkFaint
+        let hair = palette.hairline
         let rtl = direction == .rightToLeft
         let peak = max(1, hours.max() ?? 0)
         VStack(spacing: 5) {
@@ -408,27 +425,28 @@ struct TasbihStrandLine: View {
     let count: Int
     let goal: Int
     var framed: Bool = true
+    var palette = TasbihInk()
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             HStack(alignment: .firstTextBaseline) {
                 Text(loc("تسبيح اليوم"))
                     .font(Theme.display(13, weight: .medium))
-                    .foregroundStyle(Theme.inkFaint)
+                    .foregroundStyle(palette.inkFaint)
                 Spacer(minLength: 0)
                 Text(count.counterText)
                     .font(Theme.display(20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(palette.ink)
                     .contentTransition(.numericText())
                 Text(loc("/ %1$@", goal.counterText))
                     .font(Theme.display(12, weight: .regular))
-                    .foregroundStyle(Theme.inkFaint)
+                    .foregroundStyle(palette.inkFaint)
             }
-            StrandLine(count: count, goal: goal)
+            StrandLine(count: count, goal: goal, palette: palette)
                 .frame(height: 18)
         }
         .padding(framed ? Theme.Space.lg : 0)
-        .background { if framed { TasbihFlatSurface() } }
+        .background { if framed { TasbihFlatSurface(palette: palette) } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TasbihDayChart.summary(count: count, goal: goal))
     }
@@ -438,12 +456,13 @@ struct TasbihStrandLine: View {
 private struct StrandLine: View {
     let count: Int
     let goal: Int
+    var palette = TasbihInk()
 
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let ink = Theme.mark
-        let faint = Theme.inkFaint
+        let ink = palette.mark
+        let faint = palette.inkFaint
         let rtl = direction == .rightToLeft
         Canvas { ctx, size in
             let pad: CGFloat = 6
@@ -515,6 +534,7 @@ struct TasbihWeekStrands: View {
 
     let days: [Day]
     let goal: Int
+    var palette = TasbihInk()
 
     /// أسماء الأيام من نظام التاريخ العربي لا من نصٍّ مكتوب — بمنطقة الوقت نفسها التي
     /// حُسبت بها بدايات الأيام.
@@ -538,15 +558,15 @@ struct TasbihWeekStrands: View {
                 HStack(spacing: Theme.Space.md) {
                     Text(d.isToday ? loc("اليوم") : name(d.date))
                         .font(Theme.display(13, weight: d.isToday ? .bold : .regular))
-                        .foregroundStyle(d.isToday ? Theme.ink : Theme.inkSoft)
+                        .foregroundStyle(d.isToday ? palette.ink : palette.inkSoft)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(width: 58, alignment: .leading)
-                    MiniStrand(total: d.total, goal: goal, domain: domain, emphasized: d.isToday)
+                    MiniStrand(total: d.total, goal: goal, domain: domain, emphasized: d.isToday, palette: palette)
                         .frame(height: 14)
                     Text(d.total.counterText)
                         .font(Theme.display(13, weight: d.total > 0 ? .semibold : .regular))
-                        .foregroundStyle(d.total > 0 ? Theme.ink : Theme.inkFaint)
+                        .foregroundStyle(d.total > 0 ? palette.ink : palette.inkFaint)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -570,13 +590,14 @@ private struct MiniStrand: View {
     let goal: Int
     let domain: Int
     let emphasized: Bool
+    var palette = TasbihInk()
 
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let ink = Theme.mark
-        let faint = Theme.inkFaint
-        let paper = Theme.surface
+        let ink = palette.mark
+        let faint = palette.inkFaint
+        let paper = palette.surface
         let rtl = direction == .rightToLeft
         Canvas { ctx, size in
             let pad: CGFloat = 4
@@ -632,11 +653,12 @@ private struct MiniStrand: View {
 /// بطاقة مصمتة بشعرة رفيعة — لا تدرّج ولا بريق.
 struct TasbihFlatSurface: View {
     var radius: CGFloat = Theme.corner
+    var palette = TasbihInk()
 
     var body: some View {
         // سطح InkGroup نفسه: ورقٌ وحدٌّ شعري ٠٫٧٥.
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(Theme.surface)
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 0.75))
+        shape.fill(palette.surface)
+            .overlay(shape.strokeBorder(palette.hairline, lineWidth: 0.75))
     }
 }

@@ -22,5 +22,11 @@ struct AtharWidgetBundle: WidgetBundle {
         #if canImport(ActivityKit)
         NextPrayerActivity()
         #endif
+        // أزرار مركز التحكّم وشاشة القفل وزرّ الإجراء — iOS 18 فما فوق.
+        if #available(iOS 18.0, *) {
+            TasbihControl()
+            LogPrayerControl()
+            QiblaControl()
+        }
     }
 }

@@ -1,10 +1,12 @@
 import SwiftUI
+import StoreKit
 
 /// سجل الصلاة: يسجّل المستخدم كل فريضة (في وقتها / متأخّرة / فائتة) ليوم من آخر سبعة،
 /// ويرى حصيلة أسبوعه، ويتابع الفوائت التي عليه قضاؤها.
 /// عونٌ شخصي على المحاسبة لا أكثر — لا يحكم ولا يذكّر.
 struct PrayerLogView: View {
     @EnvironmentObject private var store: AtharStore
+    @Environment(\.requestReview) private var requestReview
     var isRootTab = false
 
     /// اليوم المختار لحظةً من نهاره بتوقيت المكان (ظهره) — أيام السجل أيامُ المدينة لا الجهاز،
@@ -88,7 +90,7 @@ struct PrayerLogView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(gregorianDay(day).counterText)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(16, cap: 1.35), weight: .bold, design: .rounded))
                 Circle()
                     .fill(logged ? Theme.mark : Color.clear)
                     .frame(width: 5, height: 5)
@@ -162,7 +164,7 @@ struct PrayerLogView: View {
                     .font(Theme.display(16))
                     .foregroundStyle(Theme.ink)
                 Text(times?[p].map(timeText) ?? "—")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(12), weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.inkFaint)
                     .monospacedDigit()
             }
@@ -226,6 +228,10 @@ struct PrayerLogView: View {
 
     /// تسجيل «فائتة» يضيفها إلى الفوائت تلقائيًا، والعدول عنها يُنقصها — حتى لا يُعدّ الشيء مرّتين.
     private func apply(_ new: AtharStore.PrayerStatus, to p: Prayer, from old: AtharStore.PrayerStatus) {
+        let weekBefore = fullPrayerWeek
+        defer {
+            if !weekBefore, fullPrayerWeek { ReviewPrompt.request(.prayerWeek, using: requestReview) }
+        }
         withAnimation(Motion.snappy) {
             store.setPrayerStatus(new, for: p, on: selectedDay)
             loggedKeys = Set(store.loggedDayKeys)
@@ -233,6 +239,16 @@ struct PrayerLogView: View {
                 store.setQadaCount(store.qadaCount(p) + 1, for: p)
             } else if old == .missed, new != .missed {
                 store.setQadaCount(store.qadaCount(p) - 1, for: p)
+            }
+        }
+    }
+
+    /// سبعة أيام متتالية حتى اليوم صُلّيت فيها الفرائض الخمس كلها (في وقتها أو متأخّرة).
+    private var fullPrayerWeek: Bool {
+        lastSevenDays.allSatisfy { day in
+            prayers.allSatisfy { p in
+                let s = store.prayerStatus(p, on: day)
+                return s == .onTime || s == .late
             }
         }
     }
@@ -299,7 +315,7 @@ struct PrayerLogView: View {
         HStack(spacing: 4) {
             InkDot(state: dot, size: 7, ink: Theme.mark)
             Text(n.counterText)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(.system(size: Theme.scaled(12), weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .monospacedDigit()
             Text(title)
@@ -342,7 +358,7 @@ struct PrayerLogView: View {
                 stepButton("minus", enabled: n > 0) { setQada(p, n - 1) }
                     .accessibilityLabel(loc("إنقاص فوائت %1$@", p.title))
                 Text(n.counterText)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .font(.system(size: Theme.scaled(16, cap: 1.35), weight: .semibold, design: .rounded))
                     .foregroundStyle(n > 0 ? Theme.ink : Theme.inkFaint)
                     .monospacedDigit()
                     .frame(minWidth: 34)
@@ -365,7 +381,7 @@ struct PrayerLogView: View {
     private func stepButton(_ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .bold))
+                .font(.system(size: Theme.scaled(12), weight: .bold))
                 .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint.opacity(0.5))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -389,7 +405,7 @@ struct PrayerLogView: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.system(size: Theme.scaled(14), weight: .regular))
                         .foregroundStyle(Theme.mark)
                     Text(loc("قضيت واحدة"))
                         .font(Theme.display(15, weight: .semibold))

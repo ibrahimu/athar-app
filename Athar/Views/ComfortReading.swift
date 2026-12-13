@@ -191,11 +191,11 @@ struct ComfortAyahList: View {
     private func marks(_ ref: AyahRef) -> some View {
         HStack(spacing: 6) {
             if noted.contains(ref) {
-                Image(systemName: "leaf").font(.system(size: 12))
+                Image(systemName: "leaf").font(.system(size: Theme.scaled(12)))
                     .foregroundStyle(palette.secondary)
             }
             if bookmarks.contains(ref) {
-                Image(systemName: "bookmark.fill").font(.system(size: 13))
+                Image(systemName: "bookmark.fill").font(.system(size: Theme.scaled(13)))
                     .foregroundStyle(palette.secondary)
             }
         }

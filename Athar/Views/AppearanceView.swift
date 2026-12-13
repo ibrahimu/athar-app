@@ -134,7 +134,7 @@ struct AppearanceView: View {
                             // لون الورق لا الأبيض: بعض الطوابع لها لون فاتح في الوضع
                             // الداكن، فالأبيض عليه يختفي. الورق دائمًا نقيض اللون.
                             Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.system(size: Theme.scaled(12), weight: .bold))
                                 .foregroundStyle(canvas)
                         }
                     }
@@ -349,7 +349,7 @@ struct AppearanceView: View {
             .overlay(alignment: .bottomTrailing) {
                 if on {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(size: Theme.scaled(17), weight: .bold))
                         .foregroundStyle(Theme.mark)
                         // قرص بلون الورق تحت العلامة: الأيقونات ملوّنة، والعلامة عليها بلا سندٍ تضيع.
                         .background(Circle().fill(Theme.canvas).padding(1))
@@ -378,7 +378,7 @@ struct AppearanceView: View {
         if suggested != appIcon {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 12))
+                    .font(.system(size: Theme.scaled(12)))
                     .foregroundStyle(Theme.mark)
                     .accessibilityHidden(true)
                 Text(loc("أيقونة تناسب لون التطبيق: %1$@", suggested.title))
@@ -464,7 +464,7 @@ struct AppearanceView: View {
             HStack(spacing: 6) {
                 Image(systemName: mode == .system ? "circle.lefthalf.filled"
                                 : mode == .light ? "sun.max.fill" : "moon.fill")
-                    .font(.system(size: 13))
+                    .font(.system(size: Theme.scaled(13)))
                 Text(mode.title).font(Theme.display(13, weight: on ? .semibold : .regular))
             }
             .foregroundStyle(Theme.choiceInk(on))
@@ -567,7 +567,7 @@ struct AppearanceView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 if on {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: Theme.scaled(20), weight: .bold))
                         .foregroundStyle(Theme.mark)
                         .background(Circle().fill(Theme.surface).padding(2))
                 }
@@ -595,7 +595,7 @@ struct AppearanceView: View {
                     Button { resetTabs() } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "arrow.counterclockwise")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.system(size: Theme.scaled(10), weight: .semibold))
                             Text(loc("basicBtn"))
                         }
                         .font(Theme.display(12, weight: .semibold))
@@ -645,7 +645,7 @@ struct AppearanceView: View {
                                 arrowButton("chevron.down", label: loc("تأخير"), enabled: i < store.visibleTabs.count - 1) { move(i, 1) }
                                 Button { remove(tab) } label: {
                                     Image(systemName: "minus.circle.fill")
-                                        .font(.system(size: 18))
+                                        .font(.system(size: Theme.scaled(18)))
                                         .foregroundStyle(Theme.danger)
                                         // الرمز ١٨ نقطة؛ نوسّع منطقة اللمس إلى ٤٤ دون تغيير التخطيط.
                                         .contentShape(Rectangle().inset(by: -13))
@@ -699,7 +699,7 @@ struct AppearanceView: View {
                 Text(tab.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
                 Spacer()
                 Image(systemName: "plus.circle")
-                    .font(.system(size: 18))
+                    .font(.system(size: Theme.scaled(18)))
                     // المعطَّل «حاضر لكن خامل»: hairline لون الفواصل الشعرية ويكاد يختفي في رمز بحجم ١٨.
                     .foregroundStyle(store.visibleTabs.count >= AppTab.maxVisible
                                      ? Theme.inkFaint : Theme.mark)
@@ -727,7 +727,7 @@ struct AppearanceView: View {
                         Haptics.done(enabled: store.hapticsEnabled)
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "arrow.counterclockwise").font(.system(size: 10, weight: .semibold))
+                            Image(systemName: "arrow.counterclockwise").font(.system(size: Theme.scaled(10), weight: .semibold))
                             Text(loc("basicBtn"))
                         }
                         .font(Theme.display(12, weight: .semibold))
@@ -772,7 +772,7 @@ struct AppearanceView: View {
                                     Haptics.tap(enabled: store.hapticsEnabled)
                                 } label: {
                                     Image(systemName: "minus.circle.fill")
-                                        .font(.system(size: 18))
+                                        .font(.system(size: Theme.scaled(18)))
                                         .foregroundStyle(Theme.danger)
                                         .contentShape(Rectangle().inset(by: -13))
                                 }
@@ -801,7 +801,7 @@ struct AppearanceView: View {
                                 Text(card.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
                                 Spacer()
                                 Image(systemName: "plus.circle")
-                                    .font(.system(size: 18))
+                                    .font(.system(size: Theme.scaled(18)))
                                     .foregroundStyle(Theme.mark)
                                     .modifier(AddHitArea())
                             }

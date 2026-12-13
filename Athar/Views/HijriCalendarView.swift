@@ -263,7 +263,7 @@ struct HijriCalendarView: View {
                         step("minus", enabled: offset > Hijri.bounds.lowerBound) { change(-1) }
                             .accessibilityLabel(loc("أنقص يومًا"))
                         Text(offsetText(offset))
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.system(size: Theme.scaled(15), weight: .semibold, design: .rounded))
                             .foregroundStyle(offset == 0 ? Theme.inkFaint : Theme.ink)
                             .monospacedDigit()
                             .frame(minWidth: 40)
@@ -357,7 +357,7 @@ struct HijriCalendarView: View {
                         ForEach(marks) { o in
                             HStack(spacing: 7) {
                                 Image(systemName: o.icon)
-                                    .font(.system(size: 11, weight: .regular))
+                                    .font(.system(size: Theme.scaled(11), weight: .regular))
                                     .foregroundStyle(Theme.mark)
                                 Text(o.title)
                                     .font(Theme.display(12, weight: .semibold))
@@ -412,7 +412,7 @@ struct HijriCalendarView: View {
                     }
                     Spacer(minLength: 6)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                         .rotationEffect(.degrees(open ? 180 : 0))
                 }

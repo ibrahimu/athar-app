@@ -62,6 +62,7 @@ struct RemindersSettingsView: View {
             VStack(spacing: 30) {
                 daily
                 sunan
+                ramadan
                 health
             }
             .padding(.horizontal, Theme.gutter)
@@ -321,6 +322,40 @@ struct RemindersSettingsView: View {
         }
     }
 
+    // MARK: رمضان
+
+    private var ramadan: some View {
+        VStack(spacing: 8) {
+            SettingsGroupTitle(text: loc("رمضان"), tint: Theme.accent(for: "dusk"))
+            SettingsCard {
+                SettingsRow(icon: "moon.stars.fill", tint: Theme.accent(for: "dusk"), title: loc("وضع رمضان")) {
+                    Toggle("", isOn: Binding(
+                        get: { store.ramadanMode },
+                        set: { on in
+                            if on { RamadanModeActions.activate(store) } else { RamadanModeActions.deactivate(store) }
+                        }))
+                    .labelsHidden()
+                    .accessibilityLabel(loc("وضع رمضان"))
+                }
+                SettingsDivider()
+                SettingsPickerRow(
+                    icon: "fork.knife", tint: Theme.accent(for: "night"),
+                    title: loc("السحور قبل الفجر"), options: SuhoorLead.allCases,
+                    selection: Binding(
+                        get: { SuhoorLead(rawValue: store.ramadanSuhoorMinutes) ?? .m45 },
+                        set: { choice in
+                            store.ramadanSuhoorMinutes = choice.rawValue
+                            Task { await Reminders.rescheduleAll(store: store) }
+                        }))
+                SettingsDivider()
+                SettingsRow(icon: "sunset.fill", tint: Theme.accent(for: "gold"), title: loc("الإفطار")) {
+                    Toggle("", isOn: alertToggle({ store.ramadanIftar }, { store.ramadanIftar = $0 })).labelsHidden()
+                        .accessibilityLabel(loc("الإفطار"))
+                }
+            }
+        }
+    }
+
     // MARK: الجاهزية
 
     /// التنبيهات كلها تمرّ من طريقٍ واحد، فمن لم يصله تذكير الأذكار يسأل هنا كما يسأل
@@ -331,7 +366,7 @@ struct RemindersSettingsView: View {
                 SettingsRow(icon: "checkmark.seal.fill", tint: Theme.accent(for: "sea"),
                             title: loc("جاهزية التنبيهات")) {
                     Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: Theme.scaled(12), weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
                 }
             }
@@ -407,6 +442,16 @@ private enum IstighfarInterval: Int, CaseIterable, SettingsChoice {
     static func from(hours: Int) -> IstighfarInterval {
         allCases.min { abs($0.rawValue - hours) < abs($1.rawValue - hours) } ?? .h3
     }
+}
+
+/// «السحور قبل الفجر»: خيارات `RamadanMode.suhoorChoices` نفسها.
+private enum SuhoorLead: Int, CaseIterable, SettingsChoice {
+    case m30 = 30, m45 = 45, m60 = 60, m90 = 90
+
+    var id: Int { rawValue }
+    var title: String { loc("%1$@ دقيقة", rawValue.counterText) }
+    var shortTitle: String { title }
+    var detail: String { "" }
 }
 
 extension AtharStore {

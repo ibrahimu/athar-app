@@ -108,10 +108,24 @@ struct PrayerLineProvider: TimelineProvider {
 
 struct PrayerLineWidgetView: View {
     let entry: PrayerLineEntry
+    @Environment(\.widgetFamily) private var family
 
     private var m: AtharStyle.Moment { entry.moment }
 
     var body: some View {
+        if family == .systemSmall {
+            BareAware(moment: m) {
+                PrayerLineSmallView(entry: entry, ink: nil)
+            } bare: { ink in
+                PrayerLineSmallView(entry: entry, ink: ink)
+            }
+            .widgetURL(URL(string: "athar://open/prayer"))
+        } else {
+            mediumBody
+        }
+    }
+
+    private var mediumBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Spacer(minLength: 8)
@@ -197,6 +211,91 @@ struct PrayerLineWidgetView: View {
     }
 }
 
+/// المربّع الصغير: الحدث القادم كبيرًا ووقته، وتحته الخطّ بنقاط الصلوات الخمس.
+/// وجهٌ واحد بلونين: فوق الخلفية بألوان اللحظة، وفي CarPlay وStandBy بلا خلفية
+/// بحبر النظام (GlanceInk) ليُقرأ على أي لوحة بنظرةٍ من مقعد السائق.
+private struct PrayerLineSmallView: View {
+    let entry: PrayerLineEntry
+    /// nil = فوق الخلفية.
+    let ink: GlanceInk?
+
+    private var m: AtharStyle.Moment { entry.moment }
+    private var bare: Bool { ink != nil }
+    private var main: Color { ink?.ink ?? m.ink }
+    private var soft: Color { ink?.soft ?? m.inkSoft }
+    private var tint: Color { ink?.tint ?? m.tint }
+
+    /// الحاضرة في فترة أذانها أولى بالذكر من القادمة.
+    private var shown: (prayer: Prayer, date: Date)? { entry.due ?? entry.next }
+
+    private func time(_ d: Date) -> String { WidgetClock.time(d, zone: entry.zone) }
+
+    var body: some View {
+        Group {
+            if let up = shown {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 6) {
+                        if entry.due != nil {
+                            InkDot(state: .current, size: bare ? 11 : 8, ink: tint,
+                                   paper: bare ? .clear : m.background)
+                                .widgetAccentable()
+                        }
+                        Text(up.prayer.title)
+                            .font(.system(size: bare ? 34 : 24, weight: .bold))
+                            .foregroundStyle(bare ? main : tint)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    Text(entry.due != nil ? loc("حان الآن · %1$@", time(up.date)) : time(up.date))
+                        .font(.system(size: bare ? 22 : 20, weight: .semibold, design: .rounded))
+                        .foregroundStyle(bare ? soft : main)
+                        .monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                    if !bare, entry.due == nil {
+                        Text(up.date, style: .relative)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(soft)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .padding(.top, 2)
+                    }
+                    Spacer(minLength: 6)
+                    if let line {
+                        InkDayLineView(line: line, now: entry.date, states: entry.dots,
+                                       ink: tint, paper: ink?.hairline ?? m.hairline,
+                                       ground: bare ? .clear : m.background,
+                                       faint: soft, sun: main,
+                                       dot: bare ? 9 : 8, weight: bare ? 2 : 1.5)
+                            .frame(height: 14)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(entry.due != nil
+                    ? loc("حان الآن وقت %1$@، %2$@", up.prayer.title, time(up.date))
+                    : loc("الصلاة القادمة %1$@، الساعة %2$@", up.prayer.title, time(up.date)))
+            } else if let ink {
+                GlanceCard(ink: ink, icon: "moon.stars.fill", label: loc("أوقات الصلاة")) {
+                    glanceHeadline(entry.place, size: 22)
+                }
+            } else {
+                Text(loc("حدّد مدينتك في التطبيق لتظهر المواقيت"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(soft)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, WidgetClock.locale)
+    }
+
+    private var line: DayLine? {
+        guard entry.prayers.count == 5 else { return nil }
+        var times = Dictionary(uniqueKeysWithValues: entry.prayers.map { ($0.prayer, $0.date) })
+        if let sunrise = entry.sunrise { times[.sunrise] = sunrise }
+        return DayLine(times: times, zone: entry.zone, spacing: .even)
+    }
+}
+
 /// الخطّ نفسه بلغة الحبر (Shared/Ink.swift): ما مضى من اليوم مُحبَّر، ونقطة كل صلاةٍ
 /// بحالها — تمتلئ متى سُجّلت — وشرطة الشروق، والشمس ☉ عند الآن.
 /// بالتوزيع المتساوي: الصلوات على مراكز أعمدتها تحتها، وكل لحظةٍ في قطعتها بنسبة ما مضى
@@ -231,6 +330,6 @@ struct PrayerTimelineWidget: Widget {
         }
         .configurationDisplayName("خطّ الصلوات")
         .description("الصلوات الخمس على خطّ اليوم، وموضعك الآن منه، وما بقي للصلاة القادمة.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
