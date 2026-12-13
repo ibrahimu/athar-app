@@ -51,7 +51,7 @@ final class TabOrderTests: XCTestCase {
         let order = HomeCard.defaultOrder
         XCTAssertEqual(Set(order), Set(HomeCard.allCases))
         XCTAssertEqual(order.count, HomeCard.allCases.count)
-        XCTAssertEqual(Array(order.prefix(5)), [.prayer, .checkin, .day, .continueReading, .dailyDhikr])
+        XCTAssertEqual(Array(order.prefix(4)), [.prayer, .checkin, .continueReading, .dailyDhikr])
         XCTAssertLessThan(order.firstIndex(of: .suggestion)!, order.firstIndex(of: .stats)!)
         XCTAssertLessThan(order.firstIndex(of: .quickGrid)!, order.firstIndex(of: .stats)!)
     }
@@ -65,8 +65,18 @@ final class TabOrderTests: XCTestCase {
         XCTAssertFalse(merged.contains(.occasion))
         XCTAssertEqual(Set(merged), Set(HomeCard.allCases).subtracting([.occasion]))
         XCTAssertEqual(merged[merged.firstIndex(of: .prayer)! + 1], .checkin)
-        XCTAssertEqual(merged[merged.firstIndex(of: .prayer)! + 2], .day)
         XCTAssertLessThan(merged.firstIndex(of: .quickGrid)!, merged.firstIndex(of: .sections)!)
+    }
+
+    /// بطاقة «اليوم والتاريخ» سقطت: اسمها الخام في مخزونٍ قديم يُهمَل وحده، ولا يُسقط
+    /// ما حوله من الترتيب ولا يُعيده إلى الافتراضيّ.
+    func testRemovedDayCardInStoredOrderIsIgnored() {
+        let store = freshStore()
+        store.homeCards = [.stats, .prayer]
+        store.defaults.set(["stats", "day", "prayer", "checkin"], forKey: "athar.home.cards")
+        let cards = store.homeCards
+        XCTAssertEqual(Array(cards.prefix(3)), [.stats, .prayer, .checkin])
+        XCTAssertNil(HomeCard(rawValue: "day"))
     }
 
     /// من لم يخصّص شيئًا يرى الافتراضيّ الجديد، ومن خصّص يبقى على ترتيبه.

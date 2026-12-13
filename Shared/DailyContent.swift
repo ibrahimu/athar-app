@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - «يومك»: آية اليوم وحديثه ودعاؤه
+// MARK: - «وقفة اليوم»: نصٌّ واحدٌ يختاره سياقُ اليوم
 //
 // اختيارٌ لا كتابة: هنا مراجعُ آياتٍ ومعرّفاتُ أدعيةٍ فحسب، والنصّ كلّه يُقرأ من
 // البيانات المدقّقة — الآية من quran.json بمرجعها، والحديث من hadith.json، والدعاء
@@ -67,5 +67,66 @@ enum DailyContent {
         let pool = duaPool
         guard !pool.isEmpty else { return nil }
         return pool[(dayIndex(date, calendar: calendar) + 7) % pool.count]
+    }
+
+    // MARK: وقفة اليوم
+
+    /// آياتٌ من سورة الكهف تقوم بنفسها، ليوم الجمعة. مراجع فقط — والنصّ من `Quran.text`.
+    /// (أوّلها وخاتمتها، ودعاء الفتية، و«واصبر نفسك»، و«الباقيات الصالحات»، و«لو كان البحر مدادًا».)
+    static let kahfRefs: [AyahRef] = [1, 10, 28, 46, 107, 109, 110]
+        .map { AyahRef(surah: 18, ayah: $0) }
+
+    /// آيات الصيام من سورة البقرة، لأيام رمضان. (والآية ١٨٤ في الرُّخَص فتُركت للبطاقة.)
+    static let ramadanRefs: [AyahRef] = [183, 185, 186]
+        .map { AyahRef(surah: 2, ayah: $0) }
+
+    /// ساعة اليوم كما تُقرأ بالصلوات: نهارٌ إلى العصر، ثم ما بعد العصر إلى المغرب، ثم الليل.
+    enum Moment: Equatable { case day, afterAsr, night }
+
+    /// ما تعرضه «وقفة اليوم»: نصٌّ واحد بسياقه. الآية بمرجعها، والدعاء والحديث من بياناتهما.
+    enum Pause {
+        case kahf(AyahRef), ramadan(AyahRef), ayah(AyahRef), dua(Dhikr), hadith(Hadith)
+    }
+
+    /// موضع اللحظة من اليوم بمواقيته؛ وحيث لا مواقيت فبالساعة: العصر الثالثة، والمغرب السادسة.
+    static func moment(at date: Date, times: [Prayer: Date]?, calendar: Calendar = .current) -> Moment {
+        if let fajr = times?[.fajr], let asr = times?[.asr], let maghrib = times?[.maghrib] {
+            if date >= fajr && date < asr { return .day }
+            if date >= asr && date < maghrib { return .afterAsr }
+            return .night
+        }
+        switch calendar.component(.hour, from: date) {
+        case 4..<15:  return .day
+        case 15..<18: return .afterAsr
+        default:      return .night
+        }
+    }
+
+    /// وقفة اليوم: يوم الجمعة آيةٌ من الكهف، وفي رمضان آيةٌ من آيات الصيام، وإلا
+    /// فالنهار لآية اليوم، وما بعد العصر لدعائه، والليل لحديثه. وإن غاب نصٌّ (الحزمة
+    /// بلا قرآن) نزل الاختيار إلى ما يليه فلا تبقى البطاقة فارغة.
+    static func pause(at date: Date, times: [Prayer: Date]?, isRamadan: Bool,
+                      calendar: Calendar = .current) -> Pause? {
+        let day = dayIndex(date, calendar: calendar)
+        if calendar.component(.weekday, from: date) == 6 {
+            // الجمعات بينها سبعة أيام، فيُختار برقم الأسبوع لا برقم اليوم —
+            // وإلا وافق كلَّ جمعةٍ الموضعُ نفسه من قائمةٍ من سبع.
+            if let ref = pick(kahfRefs, day / 7) { return .kahf(ref) }
+        }
+        if isRamadan, let ref = pick(ramadanRefs, day) { return .ramadan(ref) }
+        let ayahPause = ayah(for: date, calendar: calendar).map(Pause.ayah)
+        let duaPause = dua(for: date, calendar: calendar).map(Pause.dua)
+        let hadithPause = hadith(for: date).map(Pause.hadith)
+        switch moment(at: date, times: times, calendar: calendar) {
+        case .day:      return ayahPause ?? duaPause ?? hadithPause
+        case .afterAsr: return duaPause ?? ayahPause ?? hadithPause
+        case .night:    return hadithPause ?? duaPause ?? ayahPause
+        }
+    }
+
+    private static func pick(_ refs: [AyahRef], _ index: Int) -> AyahRef? {
+        let pool = refs.filter { Quran.text($0) != nil }
+        guard !pool.isEmpty else { return nil }
+        return pool[((index % pool.count) + pool.count) % pool.count]
     }
 }

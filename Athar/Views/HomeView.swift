@@ -135,14 +135,14 @@ struct HomeView: View {
     private func homeCard(_ card: HomeCard) -> some View {
         switch card {
         case .prayer:      prayerStrip
-        case .checkin:     HomeCheckInCard(now: now, tint: dayTint)
-        case .day:         HomeDayCard(now: now, tint: dayTint)
+        // «خطّ اليوم»: الصلوات نقاطٌ على خطّ حبرٍ واحد، تُحبَّر بلمسة (Home/HomeDayLineCard).
+        case .checkin:     HomeDayLineCard(now: now, tint: dayTint)
         case .radio:       radioStrip
         case .continueReading: continueReadingCard
         case .stats:       statsRow
         case .suggestion:  if let suggested { suggestionCard(suggested) }
-        // «يومك»: آية اليوم وحديثه ودعاؤه في بطاقةٍ واحدة (Home/HomeDailyCard).
-        case .dailyDhikr:  HomeDailyCard(now: now, tint: Theme.accent(for: "gold"))
+        // «وقفة اليوم»: نصٌّ واحد يختاره سياق اليوم (Home/HomePauseCard).
+        case .dailyDhikr:  HomePauseCard(now: now, tint: Theme.accent(for: "gold"))
         case .occasion:    if let next = Occasions.upcoming(from: now, limit: 1).first { occasionCard(next) }
         case .friday:      if Calendar.current.component(.weekday, from: now) == 6 { fridayCard }
         case .ramadan:     if store.isRamadanDay(now) { ramadanCard }
@@ -354,24 +354,41 @@ struct HomeView: View {
         }
     }
 
+    /// التحيّة، وتحتها سطرُ التاريخين صغيرًا: الهجريّ في أوّل السطر (اليمين) بعلامة
+    /// الوقت، والميلاديّ في آخره (اليسار)، وبينهما خطُّ حبرٍ شعريّ كخطّ الدليل في
+    /// فهرس كتاب. يُفتح منه التقويم الهجري.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(greeting)
                 .font(Theme.display(28, weight: .bold))
                 .foregroundStyle(Theme.ink)
-            // بطاقة اليوم تحمل التاريخين، فلا يُكرَّر الهجريّ في الرأس ما دامت ظاهرة.
-            if !store.homeCards.contains(.day) {
-                HStack(spacing: 6) {
-                    Image(systemName: timeSymbol)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(dayTint)
-                    Text(hijriDate)
+            NavigationLink { HijriCalendarView() } label: {
+                HStack(alignment: .center, spacing: Theme.Space.sm) {
+                    HStack(spacing: 6) {
+                        Image(systemName: timeSymbol)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(dayTint)
+                        Text(hijriDate)
+                            .font(Theme.display(12, weight: .medium))
+                            .foregroundStyle(Theme.inkSoft)
+                            .lineLimit(1)
+                    }
+                    .layoutPriority(1)
+                    InkStroke(progress: 0, weight: 0.5, paper: Theme.hairline)
+                        .frame(minWidth: 12)
+                    Text(gregorianDate)
                         .font(Theme.display(12, weight: .medium))
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(Theme.inkFaint)
+                        .lineLimit(1)
+                        .layoutPriority(1)
                 }
-                .padding(.horizontal, 11).padding(.vertical, 6)
-                .background(Capsule().fill(Theme.surfaceAlt))
+                .minimumScaleFactor(0.8)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(loc("%1$@، الموافق %2$@", hijriDate, gregorianDate))
+            .accessibilityHint(loc("يفتح التقويم الهجري"))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 10)
@@ -397,6 +414,15 @@ struct HomeView: View {
         f.locale = Locale(identifier: "ar_SA@numbers=latn")
         f.dateFormat = "EEEE"
         return "\(f.string(from: now))، \(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ"
+    }
+
+    /// «13 ديسمبر 2026 م» — بلا اسم اليوم، فقد سبق في الهجريّ.
+    private var gregorianDate: String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.dateFormat = "d MMMM yyyy"
+        return loc("%1$@ م", f.string(from: now))
     }
 
     // MARK: Next prayer
