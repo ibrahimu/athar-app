@@ -123,7 +123,19 @@ struct DhikrWidgetView: View {
             .environment(\.layoutDirection, .rightToLeft)
 
         case .systemSmall:
-            homeCard(textSize: 15, lines: 5, showFooter: false)
+            BareAware(moment: entry.moment) {
+                homeCard(textSize: 15, lines: 5, showFooter: false)
+            } bare: { ink in
+                // في السيارة وعلى StandBy: الذكر وحده بخطّ النسخ كبيرًا، يُقرأ بلمحة.
+                GlanceCard(ink: ink, icon: "sparkles", label: entry.categoryTitle) {
+                    Text(text)
+                        .font(Theme.dhikrFont(fixed: 22))
+                        .lineSpacing(4)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.5)
+                        .multilineTextAlignment(.leading)
+                }
+            }
 
         case .systemLarge:
             homeCard(textSize: 24, lines: 10, showFooter: true)

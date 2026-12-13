@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// هوية أثر البصرية في الويدجتات: تدرّج يتبع ساعة اليوم، ودوائر أثر القطرة.
+/// هوية أثر البصرية في الويدجتات: لونٌ مسطّح واحد يتبع ساعة اليوم، ودوائر أثر القطرة
+/// خطوطًا رفيعة — بلا تدرّج ولا وهج، على نسق المطبوعة الهادئة.
 enum AtharStyle {
 
     /// لحظة اليوم — تُشتق من أوقات الصلاة لا من الساعة، فتصدق مع كل موقع.
@@ -28,23 +29,29 @@ enum AtharStyle {
             return .sunset
         }
 
-        /// تدرّج الخلفية — هادئ لا صارخ، يبقى النص فوقه مقروءًا.
-        var gradient: [Color] {
+        /// لون الخلفية المسطّح — هادئ لا صارخ، يبقى النص فوقه مقروءًا. لونٌ واحد لكل لحظة:
+        /// لا تدرّج ولا وهج، فالهويّة في اللون نفسه وفي ترتيب الكتابة فوقه.
+        var background: Color {
             switch self {
-            case .night:     return [Color(hex: 0x0B1220), Color(hex: 0x121B2E)]
-            case .dawn:      return [Color(hex: 0x1B2340), Color(hex: 0x3A3350)]
-            case .morning:   return [Color(hex: 0x123A2E), Color(hex: 0x1B5140)]
-            case .noon:      return [Color(hex: 0x14332A), Color(hex: 0x1E4B3A)]
-            case .afternoon: return [Color(hex: 0x2A2A20), Color(hex: 0x4A3A24)]
-            case .sunset:    return [Color(hex: 0x2B1E2C), Color(hex: 0x3E2438)]
-            // ورق الطابع الداكن وسطحه البديل — العمق نفسه الذي للّحظات، فالنص فوقه مقروء.
-            case .theme:
-                let t = AtharStore.shared.effectiveTheme
-                return [Color(hex: t.canvas.dark), Color(hex: t.surfaceAlt.dark)]
+            case .night:     return Color(hex: 0x0E1626)
+            case .dawn:      return Color(hex: 0x262A45)
+            case .morning:   return Color(hex: 0x154536)
+            case .noon:      return Color(hex: 0x173D30)
+            case .afternoon: return Color(hex: 0x37301F)
+            case .sunset:    return Color(hex: 0x352133)
+            // ورق الطابع الداكن — العمق نفسه الذي للّحظات، فالنص فوقه مقروء.
+            case .theme:     return Color(hex: AtharStore.shared.effectiveTheme.canvas.dark)
             }
         }
 
-        /// لون التمييز فوق التدرّج.
+        /// الاسم القديم باقٍ لمن يقرؤه (النشاط الحيّ يأخذ أوّله لونَ خلفيته): لونان متطابقان،
+        /// فمن رسمه تدرّجًا رسمه مسطّحًا.
+        var gradient: [Color] { [background, background] }
+
+        /// خطٌّ رفيع فوق الخلفية — للفواصل ومسارات الخطوط الزمنية.
+        var hairline: Color { ink.opacity(0.14) }
+
+        /// لون التمييز فوق الخلفية.
         var tint: Color {
             switch self {
             case .night:     return Color(hex: 0x8FB4E8)
@@ -135,7 +142,7 @@ enum AtharStyle {
                     ForEach(0..<4, id: \.self) { i in
                         let r = (28.0 + Double(i) * 26.0) * scale
                         Circle()
-                            .stroke(tint.opacity(0.16 - Double(i) * 0.03), lineWidth: 1.4)
+                            .stroke(tint.opacity(0.16 - Double(i) * 0.03), lineWidth: 1)
                             .frame(width: r * 2, height: r * 2)
                             .position(c)
                     }
@@ -168,19 +175,15 @@ enum AtharStyle {
         }
     }
 
-    /// خلفية الويدجت كاملة: تدرّج اللحظة + وهج علوي عند منبع القطرة +
-    /// حلقات الأثر + نجمة زخرفية باهتة في الركن السفلي — عمق أنعم بلا مساس بوضوح النص.
+    /// خلفية الويدجت كاملة: لون اللحظة المسطّح، وحلقات الأثر خطوطًا رفيعة باهتة،
+    /// ونجمة زخرفية باهتة في الركن السفلي — بلا تدرّج ولا وهج.
     struct Backdrop: View {
         let moment: Moment
         var rippleScale: CGFloat = 1
 
         var body: some View {
             ZStack {
-                LinearGradient(colors: moment.gradient, startPoint: .topTrailing, endPoint: .bottomLeading)
-
-                // وهج علوي قرب منبع القطرة (أعلى اليمين)
-                RadialGradient(colors: [moment.tint.opacity(0.16), .clear],
-                               center: .init(x: 0.86, y: 0.20), startRadius: 0, endRadius: 150)
+                moment.background
 
                 // نجمة زخرفية باهتة في الركن السفلي (اتجاه عربي: أسفل اليمين)
                 GeometryReader { g in

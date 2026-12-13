@@ -69,7 +69,26 @@ struct HadithWidgetView: View {
                 }
             case .accessoryCircular:
                 ZStack { AccessoryWidgetBackground(); Image(systemName: "quote.opening").font(.system(size: 18, weight: .medium)) }
+            case .systemSmall:
+                BareAware(moment: entry.moment) { card(ink: ink, soft: soft) } bare: { glance in
+                    // في السيارة وعلى StandBy: صدرُ المتن بخطّ النسخ، أكبر وأسطرٌ أقل.
+                    GlanceCard(ink: glance, icon: "quote.opening", label: loc("حديث اليوم")) {
+                        Text(entry.hadith?.text ?? "")
+                            .font(Theme.dhikrFont(fixed: 17))
+                            .lineSpacing(2)
+                            .lineLimit(4)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
             default:
+                card(ink: ink, soft: soft)
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .widgetURL(URL(string: "athar://open/hadith"))
+    }
+
+    private func card(ink: Color, soft: Color) -> some View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 5) {
                         Image(systemName: "quote.opening").font(.system(size: 11, weight: .semibold))
@@ -95,10 +114,6 @@ struct HadithWidgetView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .widgetURL(URL(string: "athar://open/hadith"))
     }
 }
 
@@ -160,7 +175,24 @@ struct NameWidgetView: View {
                     Text(entry.name?.name ?? "").font(Theme.naskhFont(fixed: 16, bold: true))
                     Text(entry.name?.meaning ?? "").font(.system(size: 11)).lineLimit(2)
                 }
+            case .systemSmall:
+                BareAware(moment: entry.moment) { card(ink: ink, soft: soft) } bare: { glance in
+                    GlanceCard(ink: glance, icon: "sparkle", label: loc("اسم اليوم")) {
+                        Text(entry.name?.name ?? "")
+                            .font(Theme.naskhFont(fixed: 34, bold: true))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
+                    }
+                }
             default:
+                card(ink: ink, soft: soft)
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .widgetURL(URL(string: "athar://open/names"))
+    }
+
+    private func card(ink: Color, soft: Color) -> some View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("اسم اليوم").font(.system(size: 12, weight: .semibold)).foregroundStyle(soft)
                     // اسمٌ من أسماء الله لا يُقطع في وسطه: أطولها يتجاوز عرض المربّع الصغير
@@ -186,10 +218,6 @@ struct NameWidgetView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .widgetURL(URL(string: "athar://open/names"))
     }
 }
 
@@ -283,7 +311,40 @@ struct SunnahWidgetView: View {
                         Text(entry.before.first?.rakaat ?? entry.after.first?.rakaat ?? "—").font(.system(size: 14, weight: .bold, design: .rounded))
                     }
                 }
+            case .systemSmall:
+                BareAware(moment: entry.moment) { card(ink: ink, soft: soft) } bare: { glance in
+                    GlanceCard(ink: glance, icon: "rays", label: loc("رواتب %1$@", entry.prayer.title)) {
+                        glanceHeadline(line, size: 26)
+                    } detail: {
+                        Text(entry.prayerTime, style: .time)
+                            .font(.system(size: 17, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                }
             default:
+                card(ink: ink, soft: soft)
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // أرقام لاتينية في الوقت كبقية التطبيق
+        .environment(\.timeZone, entry.zone)
+        .widgetURL(URL(string: "athar://open/sunan"))
+    }
+
+    private func pill(_ s: SunnahPrayer, label: String, ink: Color) -> some View {
+        let strong = s.emphasis == .muakkadah
+        return VStack(spacing: 1) {
+            Text(s.rakaat).font(.system(size: 14, weight: .bold, design: .rounded))
+            Text(label).font(.system(size: 9, weight: .medium))
+        }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 9).padding(.vertical, 4)
+        .background(Capsule().fill(ink.opacity(strong ? 0.18 : 0.07)))
+        .overlay(Capsule().strokeBorder(ink.opacity(strong ? 0 : 0.35), lineWidth: 0.8))
+    }
+
+    private func card(ink: Color, soft: Color) -> some View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 5) {
                         Image(systemName: "rays").font(.system(size: 11, weight: .semibold))
@@ -306,24 +367,6 @@ struct SunnahWidgetView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // أرقام لاتينية في الوقت كبقية التطبيق
-        .environment(\.timeZone, entry.zone)
-        .widgetURL(URL(string: "athar://open/sunan"))
-    }
-
-    private func pill(_ s: SunnahPrayer, label: String, ink: Color) -> some View {
-        let strong = s.emphasis == .muakkadah
-        return VStack(spacing: 1) {
-            Text(s.rakaat).font(.system(size: 14, weight: .bold, design: .rounded))
-            Text(label).font(.system(size: 9, weight: .medium))
-        }
-        .foregroundStyle(ink)
-        .padding(.horizontal, 9).padding(.vertical, 4)
-        .background(Capsule().fill(ink.opacity(strong ? 0.18 : 0.07)))
-        .overlay(Capsule().strokeBorder(ink.opacity(strong ? 0 : 0.35), lineWidth: 0.8))
     }
 }
 
