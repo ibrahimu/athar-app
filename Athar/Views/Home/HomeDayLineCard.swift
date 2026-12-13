@@ -5,7 +5,8 @@ import SwiftUI
 // يومٌ واحد خطًّا رفيعًا من الحبر: يبدأ من أوّل السطر (اليمين) عند منتصف الليل وينتهي
 // عند منتصف ليل الغد، وما مضى منه مُحبَّر وما بقي باهت، وعلامةُ الشمس ☉ حيث «الآن».
 // والصلوات الخمس نقاطٌ عليه بأسمائها ومواقيتها (بتوقيت المدينة). من صلّى صلاةً دخل
-// وقتُها ضغط نقطتها فتشرّبت الحبر، والضغطةُ الثانية تمحوها. والنقاط المُحبَّرة على
+// وقتُها ضغط نقطتها فتشرّبت الحبر، والضغطةُ الثانية تمحوها (وما عُلِّم «بعد وقتها» في
+// سجلّ الصلاة لا تمحوه ضغطةٌ عابرة: محوُه من قائمة النقطة). والنقاط المُحبَّرة على
 // خطّ اليوم هي «أثر يومك». لا سؤال ولا أزرار: النقطةُ نفسها هي الفعل.
 //
 // والتعليم يُكتب في سجل الصلاة نفسه (`setPrayerStatus`) فيظهر هناك وفي الإحصاءات
@@ -42,6 +43,8 @@ struct HomeDayLineCard: View {
                     week
                 }
             }
+            // حبرٌ ينتشر مرّةً واحدة: إذا غابت البطاقة ثمّ عادت رُسمت النقاط مستقرّة.
+            .onDisappear { justInked.removeAll() }
         }
     }
 
@@ -111,6 +114,7 @@ struct HomeDayLineCard: View {
         let arrived = m.date <= now
         let st = state(of: m, line: line)
         let time = clock(m.date)
+        let status = store.prayerStatus(m.prayer, on: now)
         return Button { toggle(m) } label: {
             VStack(spacing: Theme.Space.sm) {
                 // ما دخل وقتُه ولم يُعلَّم حلقتُه أدكن قليلًا من القادم: تنتظر يدًا.
@@ -139,25 +143,70 @@ struct HomeDayLineCard: View {
         }
         .buttonStyle(.plain)
         .disabled(!arrived)
+        .contextMenu {
+            if arrived, st == .inked {
+                Button(role: .destructive) { clear(m) } label: {
+                    Label(loc("إلغاء التعليم"), systemImage: "arrow.uturn.backward")
+                }
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("%1$@، %2$@، %3$@", m.prayer.title, time,
                                 !arrived ? loc("لم يحن وقتها")
+                                : status == .late ? loc("صلّيتها بعد وقتها")
                                 : st == .inked ? loc("صلّيتها")
                                 : loc("لم تُعلَّم بعد")))
-        .accessibilityHint(!arrived ? "" : st == .inked ? loc("المس مرّتين لمحو العلامة")
-                                                       : loc("المس مرّتين لتعليمها صلاةً صلّيتها"))
+        .accessibilityHint(!arrived ? ""
+                           : status == .late ? loc("تُلغى العلامة من الإجراءات")
+                           : st == .inked ? loc("المس مرّتين لمحو العلامة")
+                           : loc("المس مرّتين لتعليمها صلاةً صلّيتها"))
         .accessibilityAddTraits(.isButton)
+        .accessibilityActions {
+            if arrived, st == .inked {
+                Button(loc("إلغاء التعليم")) { clear(m) }
+            }
+        }
     }
 
     /// النقطة تُحبَّر بضغطة وتُمحى بأخرى. التحبير «في وقتها» — فالتفصيل بين الوقت وما
-    /// بعده مكانُه سجلُّ الصلاة لا هذا الخطّ — والمحوُ يُرجعها إلى لا شيء.
+    /// بعده مكانُه سجلُّ الصلاة لا هذا الخطّ — والمحوُ يُرجعها إلى لا شيء. أمّا ما عُلِّم
+    /// «بعد وقتها» فلا تمحوه ضغطة (فيضيع التفصيل): نبضةٌ خفيفة فقط، ومحوُه من القائمة.
     private func toggle(_ m: DayLine.Mark) {
         guard m.date <= now else { return }
-        let inked = prayed(m.prayer, on: now)
         Haptics.tap(enabled: store.hapticsEnabled)
-        if inked { justInked.remove(m.prayer) } else { justInked.insert(m.prayer) }
+        switch store.prayerStatus(m.prayer, on: now) {
+        case .late:
+            return
+        case .onTime:
+            write(.none, for: m.prayer)
+        case .none, .missed:
+            soak(m.prayer)
+            write(.onTime, for: m.prayer)
+        }
+    }
+
+    /// محوٌ صريح من القائمة — يمحو «في وقتها» و«بعد وقتها» معًا.
+    private func clear(_ m: DayLine.Mark) {
+        guard m.date <= now else { return }
+        Haptics.tap(enabled: store.hapticsEnabled)
+        write(.none, for: m.prayer)
+    }
+
+    private func write(_ s: Status, for p: Prayer) {
+        if s == .none { justInked.remove(p) }
         withAnimation(reduceMotion ? nil : Motion.smooth) {
-            store.setPrayerStatus(inked ? .none : .onTime, for: m.prayer, on: now)
+            store.setPrayerStatus(s, for: p, on: now)
+        }
+    }
+
+    /// يُرى الحبر ينتشر مرّةً ثمّ تُنسى النقطة، فلا يُعاد الانتشار إذا أُعيد بناء البطاقة.
+    /// (مع «تقليل الحركة» لا انتشار أصلًا.)
+    private func soak(_ p: Prayer) {
+        guard !reduceMotion else { return }
+        justInked.insert(p)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.1))
+            justInked.remove(p)
         }
     }
 
@@ -173,7 +222,15 @@ struct HomeDayLineCard: View {
 
     /// الأيام السبعة المنتهية باليوم، أقدمُها في أوّل السطر كما يجري خطّ اليوم.
     private var weekDays: [Date] {
-        (0..<7).reversed().compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: now) }
+        let cal = placeCalendar
+        return (0..<7).reversed().compactMap { cal.date(byAdding: .day, value: -$0, to: now) }
+    }
+
+    /// تقويم المدينة: أيامُ الأسبوع وأرقامُها بتوقيتها لا بتوقيت الجهاز.
+    private var placeCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = store.placeTimeZone
+        return cal
     }
 
     private var week: some View {
@@ -196,7 +253,8 @@ struct HomeDayLineCard: View {
 
     /// يومٌ مصغّر: خطٌّ شعريّ وخمسُ نقاطٍ صغيرة — المصلّاة حبرٌ مصمت، والباقية حلقةٌ باهتة.
     private func miniDay(_ day: Date, isToday: Bool) -> some View {
-        VStack(spacing: 5) {
+        let dayNumber = placeCalendar.component(.day, from: day)
+        return VStack(spacing: 5) {
             ZStack {
                 Rectangle().fill(Theme.hairline).frame(height: 0.5)
                 HStack(spacing: 0) {
@@ -212,7 +270,7 @@ struct HomeDayLineCard: View {
                 }
             }
             .frame(height: 6)
-            Text(verbatim: String(Calendar.current.component(.day, from: day)))
+            Text(verbatim: String(dayNumber))
                 .font(Theme.display(9, weight: isToday ? .bold : .regular))
                 .foregroundStyle(isToday ? Theme.inkSoft : Theme.inkFaint)
                 .monospacedDigit()

@@ -5,7 +5,12 @@ import SwiftUI
 /// فوق علامة الموضع حبرٌ تشرّب الورق، وما بقي تحتها ورقٌ لم يُمسّ؛ فطولُ كلٍّ منهما
 /// هو سُمكُ ما قُرئ وما بقي. الحزب نجمةٌ صغيرة (۞ مرسومةً لا مكتوبة)، والجزء خطٌّ أطول
 /// وأثبت. يُسحب الإبهام عليها فتُعاين الوجهة (السورة والجزء والحزب والصفحة) بنقرةٍ
-/// لمسيّة عند كل حزب، وعند الإفلات يُقفز إليها؛ والنقر يفتح «اذهب إلى موضع».
+/// لمسيّة عند كل حزب، وعند الإفلات يُقفز إليها. لا نقر عليها: كان النقر في الشريط
+/// يفتح «اذهب إلى موضع» بلا قصد؛ ذاك يفتحه سطر الموضع، وVoiceOver بالنقر المزدوج.
+///
+/// لا تسرق إيماءات الصفحة: في أوضاع الصفحة لا يُقلَّب إلا بسحبٍ عموديّ في الغالب
+/// (فالسحب الأفقيّ تقليبُ صفحةٍ لا قفز)، وفي أوضاع القائمة (الآية، والمريحة) يلزم
+/// ضغطٌ قصير قبل السحب، فلا يُؤخذ تمريرُ القائمة قرب الحافة على أنه تقليب.
 ///
 /// أيّ الطرفين؟ المصحف يُفتح من اليمين: كعبه يمين الغلاف، فإذا فُتح كانت الأوراق
 /// التي لم تُقرأ بعدُ تحت الصفحة اليسرى، وحافتها الأمامية في أقصى اليسار — هناك
@@ -19,7 +24,9 @@ struct MushafForeEdge: View {
     let page: Int
     let palette: ReadingPalette
     let hapticsEnabled: Bool
-    /// نقرٌ: يفتح «اذهب إلى موضع».
+    /// أوضاع القائمة: ضغطٌ قصير قبل السحب، لأنّ التمرير العموديّ نفسه تمريرُ القائمة.
+    var requiresHold: Bool = false
+    /// إجراء VoiceOver: يفتح «اذهب إلى موضع».
     let onTap: () -> Void
     /// إفلاتٌ على صفحةٍ أخرى، أو خطوةٌ من VoiceOver.
     let onJump: (Int) -> Void
@@ -34,9 +41,14 @@ struct MushafForeEdge: View {
 
     private var shown: Int { dragPage ?? page }
 
-    /// عرض الحافة المرسومة، وعرض منطقة اللمس (أوسع منها ليسهل الإمساك).
+    /// عرض الحافة المرسومة، وعرض منطقة اللمس (أوسع منها قليلًا ليسهل الإمساك، وضيّقةٌ
+    /// كي لا تأخذ من الصفحة ما يُقلَّب منه أو يُمرَّر).
     static let edgeWidth: CGFloat = 11
-    static let hitWidth: CGFloat = 30
+    static let hitWidth: CGFloat = 20
+    /// السحب تقليبٌ إن غلب العموديّ الأفقيَّ بهذه النسبة.
+    private static let verticalBias: CGFloat = 1.5
+    /// مدّة الضغط قبل السحب في أوضاع القائمة.
+    private static let holdDuration: Double = 0.2
     /// فسحةٌ عن حافة الشاشة نفسها — زوايا الشاشة مستديرة.
     private static let outerInset: CGFloat = 3
 
@@ -54,11 +66,7 @@ struct MushafForeEdge: View {
             }
             .frame(width: Self.hitWidth, height: h, alignment: .topLeading)
             .contentShape(Rectangle())
-            .gesture(drag(height: h))
-            .onTapGesture {
-                Haptics.tap(enabled: hapticsEnabled)
-                onTap()
-            }
+            .gesture(scrub(height: h))
             .overlay(alignment: .topLeading) {
                 if let p = dragPage {
                     preview(for: p)
@@ -80,7 +88,7 @@ struct MushafForeEdge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("حافة المصحف: %1$@", Self.accessibilityText(for: page)))
         .accessibilityValue(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
-        .accessibilityHint(loc("اسحب للأعلى أو الأسفل لتقليب الصفحات، أو انقر مرّتين للانتقال إلى موضع"))
+        .accessibilityHint(loc("مرّر بإصبعٍ واحدة للأعلى أو الأسفل لتقليب الصفحات، أو انقر مرّتين للانتقال إلى موضع"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onTap() }
         .accessibilityAdjustableAction { direction in
@@ -99,8 +107,10 @@ struct MushafForeEdge: View {
         let w = size.width
         let h = size.height
         let cut = Self.y(of: current, height: h)
-        let read = palette.ink.opacity(0.55)
-        let unread = palette.faint.opacity(0.35)
+        // لغة الحبر (Shared/Ink.swift): ما قُرئ حبر، وما بقي باهت. حواف الورق بالحبر
+        // الثاني لأنها كثيفة (خطٌّ كل ثلاث نقاط)، والأجزاء والأحزاب بالحبر نفسه.
+        let read = palette.secondary
+        let unread = palette.faint
 
         // الخطّ الخارجيّ: حدّ كتلة الورق نفسها، شعريّ.
         ctx.fill(Path(CGRect(x: 0, y: 0, width: 1, height: h)), with: .color(palette.hairline))
@@ -122,7 +132,7 @@ struct MushafForeEdge: View {
         for p in Self.juzPages {
             let yy = Self.y(of: p, height: h)
             ctx.fill(Path(CGRect(x: 0, y: yy - 0.6, width: w, height: 1.2)),
-                     with: .color(yy <= cut ? palette.ink.opacity(0.85) : palette.faint.opacity(0.75)))
+                     with: .color(yy <= cut ? palette.ink : unread))
         }
         // الأحزاب: نجمةٌ ثمانية صغيرة في داخل الحافة — ۞ مرسومةً.
         for p in Self.hizbPages {
@@ -130,7 +140,7 @@ struct MushafForeEdge: View {
             let s: CGFloat = 5
             let rect = CGRect(x: w - s - 0.5, y: yy - s / 2, width: s, height: s)
             ctx.fill(EightPointStar(innerRatio: 0.55).path(in: rect),
-                     with: .color(yy <= cut ? palette.ink.opacity(0.8) : palette.faint.opacity(0.6)))
+                     with: .color(yy <= cut ? palette.ink : unread))
         }
     }
 
@@ -174,23 +184,50 @@ struct MushafForeEdge: View {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.hairline, lineWidth: 1))
     }
 
-    private func drag(height: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 4)
-            .updating($dragPage) { v, state, transaction in
+    /// إيماءة التقليب بقيمةٍ واحدة لكلا الوضعين: قيمة السحب، أو nil ما دام الضغط لم يكتمل.
+    private var scrubGesture: AnyGesture<DragGesture.Value?> {
+        if requiresHold {
+            return AnyGesture(
+                LongPressGesture(minimumDuration: Self.holdDuration)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .map { v -> DragGesture.Value? in
+                        if case .second(true, let d) = v { return d }
+                        return nil
+                    }
+            )
+        }
+        return AnyGesture(DragGesture(minimumDistance: 4).map { v -> DragGesture.Value? in v })
+    }
+
+    /// أهو سحبٌ عموديّ في الغالب؟ بعد الضغط القصير في أوضاع القائمة القصدُ معلوم.
+    private func isScrub(_ v: DragGesture.Value) -> Bool {
+        if requiresHold { return true }
+        return abs(v.translation.height) > Self.verticalBias * abs(v.translation.width)
+    }
+
+    private func scrub(height: CGFloat) -> some Gesture {
+        scrubGesture
+            .updating($dragPage) { value, state, transaction in
+                guard let v = value else { return }
+                // السحب الأفقيّ تقليبُ صفحةٍ لا قفز: لا يبدأ التقليب إلا عموديًّا.
+                if state == nil, !isScrub(v) { return }
                 let p = Self.page(atY: v.location.y, height: height)
                 let t = Self.tickIndex(of: p)
                 if state == nil {
-                    // أول السحب: تظهر المعاينة بحركة، ولا نقرة لمسيّة على حزب البدء.
+                    // أول السحب: تظهر المعاينة بحركة، ونقرةٌ لمسيّة بعد الضغط في أوضاع
+                    // القائمة تقول إنّ الحافة أمسكت؛ ولا نقرة على حزب البدء غير ذلك.
                     transaction.animation = reduceMotion ? nil : Motion.snappy
                     lastTick = t
+                    if requiresHold { Haptics.tap(enabled: hapticsEnabled) }
                 } else if t != lastTick {
                     lastTick = t
                     Haptics.tap(enabled: hapticsEnabled)
                 }
                 if state != p { state = p }
             }
-            .onEnded { v in
-                // المعاينة تعود nil وحدها؛ هنا القفز فقط.
+            .onEnded { value in
+                // المعاينة تعود nil وحدها؛ هنا القفز فقط، وبالشرط نفسه.
+                guard let v = value, isScrub(v) else { return }
                 let p = Self.page(atY: v.location.y, height: height)
                 if p != page {
                     Haptics.tap(enabled: hapticsEnabled)

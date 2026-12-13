@@ -70,12 +70,11 @@ struct LogPrayerIntent: AppIntent {
         let p = prayer.prayer
         let store = AtharStore.shared
         // عشاءٌ يُسجَّل بعد منتصف الليل وقبل الفجر عشاءُ الليلة الماضية، فيُكتب في يومها
-        // كما يفعل زرّ بطاقة الأذان بموعده. ومواقيت اليوم من ظهره كي يبقى التاريخ تاريخ الجهاز.
+        // كما يفعل زرّ بطاقة الأذان بموعده. والأيام أيام المكان كسجل الصلاة، ومواقيت اليوم من ظهره.
         let now = Date()
         var day = now
-        let noon = Calendar.current.startOfDay(for: now).addingTimeInterval(12 * 3600)
-        if p == .isha, let fajr = store.prayerTimes(for: noon)?[.fajr], now < fajr {
-            day = Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now
+        if p == .isha, let fajr = store.prayerTimes(for: store.placeNoon(of: now))?[.fajr], now < fajr {
+            day = store.placeCalendar.date(byAdding: .day, value: -1, to: now) ?? now
         }
         store.setPrayerStatus(.onTime, for: p, on: day)
         return .result(dialog: IntentDialog(stringLiteral: loc("سُجّلت %1$@ في وقتها — تقبّل الله.", p.title)))

@@ -123,6 +123,9 @@ struct SurahReaderView: View {
     /// ارتفاع الشريط السفلي كما قِيس أثناء التلاوة (المشغّل مع شريط الآية إن كان)؛
     /// صفرٌ قبل أوّل قياس فتُستعمل الثوابت أعلاه.
     @State private var measuredReserve: CGFloat = 0
+    /// ارتفاع الشريط السفلي كما رُسم الآن، تلاوةً أو لا (شريط الموضع، و«القراءة
+    /// المريحة» متوقّفةً فوقه): به تقف «حافة المصحف» فوقه فلا يُخفي أسفلَها.
+    @State private var measuredBottomBar: CGFloat = 0
     /// حجز المشغّل: صفرٌ حين لا تلاوة، فلا تتغيّر الصفحة.
     private var bottomReserve: CGFloat {
         guard audio.surah != nil || ayahAudio.isActive else { return 0 }
@@ -310,6 +313,7 @@ struct SurahReaderView: View {
             }
         }
         .onPreferenceChange(BottomBarHeightKey.self) { h in
+            measuredBottomBar = h
             // يُسجَّل أثناء التلاوة فقط: بلا تلاوة يُقاس شريط الموضع وهو ثابتٌ أصلًا.
             if audio.surah != nil || ayahAudio.isActive { measuredReserve = h }
         }
@@ -704,13 +708,15 @@ struct SurahReaderView: View {
                     page: readerPage,
                     palette: palette,
                     hapticsEnabled: store.hapticsEnabled,
+                    // أوضاع القائمة تُمرَّر عموديًّا: ضغطٌ قصير قبل التقليب.
+                    requiresHold: store.readingMode == .ayah || store.readingMode == .comfort,
                     onTap: { showGoToPage = true },
                     onJump: { jumpPage = $0 }
                 )
                 Spacer(minLength: 0)
             }
             .padding(.top, Theme.Space.md)
-            .padding(.bottom, Self.positionBarHeight + Theme.Space.md)
+            .padding(.bottom, max(Self.positionBarHeight, measuredBottomBar) + Theme.Space.md)
             .environment(\.layoutDirection, .leftToRight)
             .transition(.opacity)
         }

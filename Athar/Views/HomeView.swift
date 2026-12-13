@@ -530,20 +530,31 @@ struct HomeView: View {
 
     /// الإحصاءات تُفتح إلى صفحتها كاملة.
     private var statsRow: some View {
-        NavigationLink { StatsView() } label: {
-            HStack(spacing: 12) {
-                statTile(value: store.displayStreak.counterText,
-                         label: loc("statStreak"),
-                         icon: "flame.fill",
-                         color: Theme.accent2)
-                statTile(value: store.totalDhikrCount.counterText,
-                         label: loc("statTotal"),
-                         icon: "infinity",
-                         color: Theme.accent)
+        VStack(spacing: 12) {
+            NavigationLink { StatsView() } label: {
+                HStack(spacing: 12) {
+                    statTile(value: store.displayStreak.counterText,
+                             label: loc("statStreak"),
+                             icon: "flame.fill",
+                             color: Theme.accent2)
+                    statTile(value: store.totalDhikrCount.counterText,
+                             label: loc("statTotal"),
+                             icon: "infinity",
+                             color: Theme.accent)
+                }
             }
+            .pressable()
+            .accessibilityHint(loc("يفتح الإحصاءات"))
+
+            // تسبيح اليوم: خيطٌ رفيع بطول الهدف تحت البلاطتين، يفتح إحصاء التسبيح.
+            NavigationLink { TasbihStatsView() } label: {
+                AtharCard(padding: 14, tint: Theme.accent) {
+                    TasbihDayChart(compact: true, framed: false)
+                }
+            }
+            .pressable()
+            .accessibilityHint(loc("يفتح إحصاء التسبيح"))
         }
-        .pressable()
-        .accessibilityHint(loc("يفتح الإحصاءات"))
     }
 
     private func statTile(value: String, label: String, icon: String, color: Color) -> some View {

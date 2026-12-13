@@ -7,7 +7,9 @@ struct PrayerLogView: View {
     @EnvironmentObject private var store: AtharStore
     var isRootTab = false
 
-    @State private var selectedDay = Calendar.current.startOfDay(for: Date())
+    /// اليوم المختار لحظةً من نهاره بتوقيت المكان (ظهره) — أيام السجل أيامُ المدينة لا الجهاز،
+    /// كخطّ اليوم والمواقيت. يبدأ بـ«الآن» وهو في يوم المكان الحاضر يقينًا.
+    @State private var selectedDay = Date()
     /// المواقيت تُحلّ فلكيًّا مرة عند تغيّر اليوم لا في كل رسمة (كانت تُحلّ ~١٥ مرة لكل رسمة).
     @State private var times: PrayerTimes?
     /// الأيام المسجَّلة تُقرأ من التفضيلات مرة، وتُجدَّد بعد كل تسجيل — لا مسحًا لكل المفاتيح في كل رسمة.
@@ -18,12 +20,19 @@ struct PrayerLogView: View {
 
     private var tint: Color { Theme.accent(for: "night") }
     private var prayers: [Prayer] { Prayer.allCases.filter(\.isPrayer) }
-    private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
+    private var isToday: Bool { store.placeCalendar.isDate(selectedDay, inSameDayAs: Date()) }
+
+    /// آخر سبعة أيام بتوقيت المكان، اليوم أولها — كلٌّ ظهرُ يومه كي لا يزلقه منتصف ليل الجهاز.
+    private var lastSevenDays: [Date] {
+        let cal = store.placeCalendar
+        let today = store.placeNoon(of: Date())
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: -$0, to: today) }
+    }
 
     private func reload() {
-        // ظهرُ اليوم المختار بتوقيت الجهاز لا منتصف ليله: المواقيت تأخذ التاريخ بتوقيت
+        // ظهرُ اليوم المختار بتوقيت المدينة لا منتصف ليله: المواقيت تأخذ التاريخ بتوقيت
         // المدينة، ومنتصف الليل عند جهازٍ يسبقها يقع في أمسها فتُحلّ مواقيت الأمس.
-        times = store.prayerTimes(for: selectedDay.addingTimeInterval(12 * 3600))
+        times = store.prayerTimes(for: store.placeNoon(of: selectedDay))
         loggedKeys = Set(store.loggedDayKeys)
     }
 
@@ -59,18 +68,17 @@ struct PrayerLogView: View {
     /// آخر سبعة أيام، اليوم أولها (يمينًا في الاتجاه العربي).
     private var dayStrip: some View {
         HStack(spacing: 6) {
-            ForEach(0..<7, id: \.self) { back in
-                if let day = Calendar.current.date(byAdding: .day, value: -back, to: Calendar.current.startOfDay(for: Date())) {
-                    dayPill(day)
-                }
+            ForEach(Array(lastSevenDays.enumerated()), id: \.offset) { _, day in
+                dayPill(day)
             }
         }
     }
 
     private func dayPill(_ day: Date) -> some View {
-        let on = Calendar.current.isDate(day, inSameDayAs: selectedDay)
-        let today = Calendar.current.isDateInToday(day)
-        let logged = loggedKeys.contains(AtharStore.dayKey(day))
+        let cal = store.placeCalendar
+        let on = cal.isDate(day, inSameDayAs: selectedDay)
+        let today = cal.isDate(day, inSameDayAs: Date())
+        let logged = loggedKeys.contains(store.prayerDayKey(day))
         return Button {
             withAnimation(Motion.snappy) { selectedDay = day }
             Haptics.tap(enabled: store.hapticsEnabled)
@@ -237,9 +245,7 @@ struct PrayerLogView: View {
     /// آخر سبعة أيام بما فيها اليوم.
     private var weekStats: WeekStats {
         var s = WeekStats()
-        let start = Calendar.current.startOfDay(for: Date())
-        for back in 0..<7 {
-            guard let day = Calendar.current.date(byAdding: .day, value: -back, to: start) else { continue }
+        for day in lastSevenDays {
             for p in prayers {
                 switch store.prayerStatus(p, on: day) {
                 case .onTime: s.onTime += 1
@@ -449,25 +455,25 @@ struct PrayerLogView: View {
     private func weekdayName(_ date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar")
-        f.calendar = Calendar(identifier: .gregorian)
+        f.calendar = store.placeCalendar
+        f.timeZone = store.placeTimeZone
         f.dateFormat = "EEEE"
         return f.string(from: date)
     }
 
     private func fullDate(_ date: Date) -> String {
-        let h = Occasions.hijriComponents(date)
+        let h = Occasions.hijriComponents(store.placeNoon(of: date))
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar_SA@numbers=latn")
-        f.calendar = Calendar(identifier: .gregorian)
+        f.calendar = store.placeCalendar
+        f.timeZone = store.placeTimeZone
         f.dateFormat = "d MMMM"
         return "\(h.day.counterText) \(Occasions.monthName(h.month)) · \(f.string(from: date))"
     }
 
-    /// رقم اليوم بالتقويم الميلادي الثابت — نفسه الذي يُبنى عليه مفتاح السجل.
+    /// رقم اليوم بالتقويم الميلادي الثابت بتوقيت المكان — نفسه الذي يُبنى عليه مفتاح السجل.
     private func gregorianDay(_ date: Date) -> Int {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .current
-        return cal.component(.day, from: date)
+        store.placeCalendar.component(.day, from: date)
     }
 }
 

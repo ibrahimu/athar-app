@@ -203,26 +203,59 @@ extension AtharStore {
     }
 
     /// مفتاح اليوم الميلادي yyyy-MM-dd بتقويم غريغوري ثابت — لا يتأثر بلغة الجهاز.
-    static func dayKey(_ date: Date) -> String {
+    /// المنطقة منطقةُ الجهاز ما لم تُمرَّر غيرها؛ وسجل الصلاة يمرّر منطقة المكان (`prayerDayKey`).
+    static func dayKey(_ date: Date, in zone: TimeZone = .current) -> String {
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .current
+        cal.timeZone = zone
         let c = cal.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
+    /// تقويمٌ غريغوري بمنطقة المكان المختار — به تُعدّ أيام سجل الصلاة كما يُعدّ بها خطّ اليوم
+    /// ومواقيت الصلاة. فبين منتصفَي الليل (منتصف ليل الجهاز ومنتصف ليل المدينة) لا يُكتب
+    /// تعليمُ صلاةٍ في يومٍ غير يومها.
+    var placeCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = placeTimeZone
+        return cal
+    }
+
+    /// مفتاح يوم سجل الصلاة: اليوم الميلادي الذي تقع فيه اللحظة بتوقيت المكان. الصيغة نفسها
+    /// yyyy-MM-dd، فما خُزِّن من قبلُ يبقى مقروءًا (وهو هو حين يتّفق المكان والجهاز).
+    func prayerDayKey(_ date: Date) -> String {
+        Self.dayKey(date, in: placeTimeZone)
+    }
+
+    /// ظهرُ اليوم نفسه (بتوقيت المكان) — لحظةٌ آمنة تمثّل يوم السجل عند من يبني أيامه بعدّ
+    /// الأيام، فلا يُزلقها منتصف ليل الجهاز إلى أمسها أو غدها.
+    func placeNoon(of date: Date) -> Date {
+        let cal = placeCalendar
+        return cal.date(byAdding: .hour, value: 12, to: cal.startOfDay(for: date)) ?? date
+    }
+
+    /// لحظةٌ تقع، بتوقيت الجهاز، في اليوم الميلادي نفسه الذي يقع فيه `date` بتوقيت المكان —
+    /// كي يُقيَّد «في وقتها» في دفتر اليوم (المبنيّ بتوقيت الجهاز) تحت تاريخ يوم الصلاة نفسه.
+    private func deviceDate(sameDayAsPlace date: Date) -> Date {
+        let c = placeCalendar.dateComponents([.year, .month, .day], from: date)
+        var device = Calendar(identifier: .gregorian)
+        device.timeZone = .current
+        return device.date(from: DateComponents(year: c.year, month: c.month, day: c.day, hour: 12)) ?? date
+    }
+
     func prayerStatus(_ prayer: Prayer, on day: Date) -> PrayerStatus {
-        let dict = defaults.dictionary(forKey: FKey.prayerLogPrefix + Self.dayKey(day)) as? [String: String] ?? [:]
+        let dict = defaults.dictionary(forKey: FKey.prayerLogPrefix + prayerDayKey(day)) as? [String: String] ?? [:]
         return PrayerStatus(rawValue: dict[prayer.rawValue] ?? "") ?? .none
     }
 
     func setPrayerStatus(_ status: PrayerStatus, for prayer: Prayer, on day: Date) {
-        let key = FKey.prayerLogPrefix + Self.dayKey(day)
+        let key = FKey.prayerLogPrefix + prayerDayKey(day)
         var dict = defaults.dictionary(forKey: key) as? [String: String] ?? [:]
         let was = PrayerStatus(rawValue: dict[prayer.rawValue] ?? "") ?? .none
         if status == .none { dict.removeValue(forKey: prayer.rawValue) } else { dict[prayer.rawValue] = status.rawValue }
         if dict.isEmpty { defaults.removeObject(forKey: key) } else { defaults.set(dict, forKey: key) }
-        if status == .onTime, was != .onTime { updateLedger(for: day) { $0.prayersOnTime += 1 } }
-        else if was == .onTime, status != .onTime { updateLedger(for: day) { $0.prayersOnTime = max(0, $0.prayersOnTime - 1) } }
+        let ledgerDay = deviceDate(sameDayAsPlace: day)
+        if status == .onTime, was != .onTime { updateLedger(for: ledgerDay) { $0.prayersOnTime += 1 } }
+        else if was == .onTime, status != .onTime { updateLedger(for: ledgerDay) { $0.prayersOnTime = max(0, $0.prayersOnTime - 1) } }
         objectWillChange.send()
     }
 

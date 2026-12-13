@@ -20,6 +20,8 @@ import SwiftUI
 struct TasbihDayChart: View {
     var compact: Bool = false
     var day: Date = Date()
+    /// false: السطر المختصر بلا بطاقته، حين يسكن بطاقةً أخرى (الرئيسية).
+    var framed: Bool = true
 
     @EnvironmentObject private var store: AtharStore
 
@@ -29,7 +31,7 @@ struct TasbihDayChart: View {
         let goal = store.tasbihDailyGoal
 
         if compact {
-            TasbihStrandLine(count: total, goal: goal)
+            TasbihStrandLine(count: total, goal: goal, framed: framed)
         } else {
             TasbihStrandFull(hours: hours, count: total, goal: goal)
         }
@@ -294,7 +296,12 @@ private struct StrandCanvas: View {
                 p.addLine(to: CGPoint(x: X(b), y: y))
                 ctx.stroke(p, with: .color(c), lineWidth: w)
             }
-            line(layout.threadStart, ringStart, ink, 1.2)
+            // لا تسبيح بعد: الخيط كلّه باهت، فلا يُرى طرفٌ مُحبَّر قبل الحلقة.
+            if layout.count > 0 {
+                line(layout.threadStart, ringStart, ink, 1.2)
+            } else {
+                line(layout.threadStart, ringStart, faint.opacity(0.5), 1)
+            }
             line(ringEnd, layout.threadEnd, faint.opacity(0.5), 1)
 
             // الشاهد: خيطٌ قصير يتدلّى عند نهاية الهدف وفي طرفه حبّة.
@@ -384,6 +391,8 @@ struct TasbihStrandFull: View {
     /// العقدة المختارة — nil: الحلقة الجارية.
     @State private var selectedID: Int?
     @State private var width: CGFloat = 0
+    /// العدد عند ظهور الصفحة — يتحرّك أثرُ الإتمام إن بُلغ الهدف في هذه الزيارة وحدها.
+    @State private var countOnAppear: Int?
 
     private let ringDiameter: CGFloat = 56
     private var canvasHeight: CGFloat { ringDiameter + 30 }
@@ -407,7 +416,8 @@ struct TasbihStrandFull: View {
                         InkSoak(tint: Theme.ink,
                                 origin: UnitPoint(x: x / width,
                                                   y: (ringDiameter / 2 + 4 + 15.5) / canvasHeight),
-                                mark: 0, ring: 14, spread: 44)
+                                mark: 0, ring: 14, spread: 44,
+                                animated: (countOnAppear ?? count) < goal)
                     }
                 }
                 .contentShape(Rectangle())
@@ -442,7 +452,10 @@ struct TasbihStrandFull: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)
         }
+        .onAppear { if countOnAppear == nil { countOnAppear = count } }
         .onChange(of: count) { _, _ in selectedID = nil }
+        // معرّفات العقد تتبع عرض الخيط (التجميع يتغيّر)، فلا يبقى اختيارٌ على عقدةٍ أخرى.
+        .onChange(of: width) { _, _ in selectedID = nil }
     }
 
     // MARK: الرأس
@@ -454,7 +467,7 @@ struct TasbihStrandFull: View {
                 .foregroundStyle(Theme.inkFaint)
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
                 Text(count.counterText)
-                    .font(.system(size: Theme.scaled(40, cap: 1.6), weight: .bold, design: .rounded))
+                    .font(Theme.display(40, weight: .bold, cap: 1.6))
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
                     .lineLimit(1)
@@ -592,6 +605,7 @@ private struct HourRuler: View {
 struct TasbihStrandLine: View {
     let count: Int
     let goal: Int
+    var framed: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
@@ -601,7 +615,7 @@ struct TasbihStrandLine: View {
                     .foregroundStyle(Theme.inkFaint)
                 Spacer(minLength: 0)
                 Text(count.counterText)
-                    .font(.system(size: Theme.scaled(20), weight: .bold, design: .rounded))
+                    .font(Theme.display(20, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
                 Text(loc("/ %1$@", goal.counterText))
@@ -611,8 +625,8 @@ struct TasbihStrandLine: View {
             StrandLine(count: count, goal: goal)
                 .frame(height: 18)
         }
-        .padding(Theme.Space.lg)
-        .background(TasbihFlatSurface())
+        .padding(framed ? Theme.Space.lg : 0)
+        .background { if framed { TasbihFlatSurface() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TasbihDayChart.summary(count: count, goal: goal))
     }
@@ -698,11 +712,27 @@ struct TasbihWeekStrands: View {
     let days: [Day]
     let goal: Int
 
-    /// أوائل أسماء الأيام بترتيب Calendar (الأحد = 1).
-    private static let initials = ["ح", "ن", "ث", "ر", "خ", "ج", "س"]
-    private static let names = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+    /// أسماء الأيام من نظام التاريخ العربي لا من نصٍّ مكتوب — بمنطقة الوقت نفسها التي
+    /// حُسبت بها بدايات الأيام.
+    private static func weekdayFormatter(_ format: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = Calendar.current.timeZone
+        f.dateFormat = format
+        return f
+    }
+    private static let initialFormatter = weekdayFormatter("EEEEE")
+    private static let nameFormatter = weekdayFormatter("EEEE")
 
-    private func weekday(_ d: Date) -> Int { Calendar.current.component(.weekday, from: d) - 1 }
+    private func initial(_ d: Date) -> String {
+        Self.initialFormatter.timeZone = Calendar.current.timeZone
+        return Self.initialFormatter.string(from: d)
+    }
+    private func name(_ d: Date) -> String {
+        Self.nameFormatter.timeZone = Calendar.current.timeZone
+        return Self.nameFormatter.string(from: d)
+    }
 
     var body: some View {
         let domain = max(goal, days.map(\.total).max() ?? 0, 1)
@@ -719,14 +749,14 @@ struct TasbihWeekStrands: View {
                             .foregroundStyle(d.total > 0 ? Theme.ink : Theme.inkFaint)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
-                        Text(Self.initials[weekday(d.date)])
+                        Text(verbatim: initial(d.date))
                             .font(Theme.display(12, weight: d.isToday ? .bold : .regular))
                             .foregroundStyle(d.isToday ? Theme.ink : Theme.inkFaint)
                         Circle().fill(d.isToday ? Theme.ink : .clear).frame(width: 3, height: 3)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(d.isToday ? loc("اليوم") : Self.names[weekday(d.date)])
+                    .accessibilityLabel(d.isToday ? loc("اليوم") : name(d.date))
                     .accessibilityValue(d.total >= goal
                         ? loc("%1$@ تسبيحة، بلغ الهدف", d.total.counterText)
                         : loc("%1$@ تسبيحة", d.total.counterText))

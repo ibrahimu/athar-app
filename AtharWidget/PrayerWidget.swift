@@ -16,7 +16,8 @@ struct PrayerEntry: TimelineEntry {
     var shown: (prayer: Prayer, date: Date)? { due ?? upcoming }
     var isDue: Bool { due != nil }
     let moment: AtharStyle.Moment
-    /// حال نقطة كل صلاة على خطّ اليوم: مُحبَّرة متى سُجّلت في سجل الصلاة.
+    /// حال نقطة كل صلاة على خطّ اليوم (WidgetInkState): مُحبَّرة متى سُجّلت صلاةً وحدها،
+    /// وحلقةٌ بقلبٍ لما حان وقته، وما مضى بلا تسجيل حلقةٌ فارغة لا «فائتة».
     let dots: [Prayer: InkDot.State]
     /// سطر التاريخ تحت الصلوات في الوسطى: الهجريّ في البداية والميلاديّ في الطرف المقابل.
     let hijri: String
@@ -58,7 +59,7 @@ struct PrayerProvider: TimelineProvider {
                            today: ordered,
                            moment: .resolved(at: date, times: today),
                            dots: dots,
-                           hijri: WidgetDates.hijri(date),
+                           hijri: WidgetDates.hijri(date, zone: store.placeTimeZone),
                            gregorian: WidgetDates.gregorian(date, zone: store.placeTimeZone))
     }
 
@@ -175,7 +176,8 @@ struct PrayerWidgetView: View {
         if let up = entry.shown {
             VStack(alignment: .leading, spacing: 0) {
                 if let line = entry.line(.clock) {
-                    InkDayArc(line: line, now: entry.date,
+                    InkDayArc(line: line, now: entry.date, states: entry.dots,
+                              focus: entry.shown?.prayer,
                               ink: ink.ink, paper: ink.hairline, sun: ink.tint,
                               weight: 2.5, sunSize: 15)
                         .frame(height: 36)
@@ -183,8 +185,8 @@ struct PrayerWidgetView: View {
                 Spacer(minLength: 4)
                 HStack(spacing: 8) {
                     if entry.isDue {
-                        // دخل الوقت: نقطةٌ مُحبَّرة قبل الاسم.
-                        InkDot(state: .inked, size: 11, ink: ink.tint, paper: .clear)
+                        // دخل الوقت: حلقةٌ بقلبٍ قبل الاسم — المُحبَّرة للمسجَّلة وحدها.
+                        InkDot(state: .current, size: 11, ink: ink.tint, paper: .clear)
                             .widgetAccentable()
                     }
                     Text(up.prayer.title)
@@ -229,7 +231,7 @@ struct PrayerWidgetView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 6) {
                             if entry.isDue {
-                                InkDot(state: .inked, size: 8, ink: entry.moment.tint,
+                                InkDot(state: .current, size: 8, ink: entry.moment.tint,
                                        paper: entry.moment.background)
                             }
                             Text(up.prayer.title)
@@ -281,7 +283,7 @@ struct PrayerWidgetView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     if let up = entry.shown {
                         if entry.isDue {
-                            InkDot(state: .inked, size: 8, ink: entry.moment.tint,
+                            InkDot(state: .current, size: 8, ink: entry.moment.tint,
                                    paper: entry.moment.background)
                         }
                         // الصفّ أعرض من الودجة على الشاشات الصغيرة، فيُضغط ما فيه: و«المغرب»

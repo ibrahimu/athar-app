@@ -101,7 +101,6 @@ struct HomePauseCard: View {
                     .font(Theme.dhikrFont(size: 18, scale: store.fontScale))
                     .foregroundStyle(Theme.ink)
                     .lineSpacing(8)
-                    .lineLimit(8)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)

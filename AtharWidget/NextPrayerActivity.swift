@@ -17,7 +17,8 @@ private let prayerLink = URL(string: "athar://open/prayer")
 /// مسطّح بلا تدرّج ولا وهج: أرضيّةٌ واحدة من لوحة لحظة اليوم (أعمق ألوانها)، ولون تمييزٍ
 /// واحد، وتراتبٌ بالحرف لا بالزخرفة — عنوانٌ صغير ملوّن، فاسم الصلاة كبيرًا، فسطرٌ هادئ.
 /// وبلغة الحبر (WidgetInk.swift): خطّ اليوم والشمس ☉ عليه في شاشة القفل والجزيرة الموسّعة،
-/// وقوسٌ صغير بالشمس في المضغوطة والصغرى والهيئة الصغرى، ونقطةٌ مُحبَّرة متى حان الوقت.
+/// وقوسٌ صغير بالشمس في المضغوطة والصغرى والهيئة الصغرى، وحلقةٌ بقلبٍ متى حان الوقت.
+/// والقرص المُحبَّر لا يعني إلا صلاةً سُجّلت في سجل الصلاة.
 /// اللوحة من هوية الويدجت (AtharStyle) محمولةً في حالة النشاط وقت طلبه، فلا يخالف لونُ
 /// شاشة القفل لونَ الشاشة الرئيسية. شاشة القفل لا تُعاد رسمها من تلقاء نفسها.
 /// هدف النشر iOS 17، فواجهات ActivityKit (iOS 16.2) متاحة بلا حراسة #available.
@@ -43,9 +44,10 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
                 HStack(spacing: 7) {
-                    // نقطة الصلاة: حلقةٌ بقلبٍ تنتظر، ومُحبَّرةٌ حين يحين الوقت.
-                    InkDot(state: look.isDue ? .inked : .current, size: 10,
-                           ink: look.tint, paper: .black)
+                    // نقطة الصلاة: حلقةٌ فارغة تنتظر، وحلقةٌ بقلبٍ حين يحين الوقت — والقرص
+                    // المُحبَّر لا يكون إلا لصلاةٍ سُجّلت.
+                    InkDot(state: look.dotState, size: 10,
+                           ink: look.tint, paper: .black, faint: look.tint)
                     Text(look.headline)
                         .font(.system(size: 17, weight: .bold))
                         .lineLimit(1)
@@ -91,12 +93,12 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
                 .padding(.top, 2)
             }
         } compactLeading: {
-            // قوس اليوم الصغير والشمس عليه، وتحته اسم الصلاة — وعند دخول الوقت نقطةٌ
-            // مُحبَّرة قبل الاسم بدل القوس. الاسم أطوله «العشاء» نحو 34 نقطة عند 11pt.
+            // قوس اليوم الصغير والشمس عليه، وتحته اسم الصلاة — وعند دخول الوقت حلقةٌ
+            // بقلبٍ قبل الاسم بدل القوس (المُحبَّرة لما سُجّل وحده). الاسم أطوله «العشاء» نحو 34 نقطة عند 11pt.
             Group {
                 if look.isDue {
                     HStack(spacing: 4) {
-                        InkDot(state: .inked, size: 6, ink: look.tint, paper: .clear)
+                        InkDot(state: look.dueState, size: 6, ink: look.tint, paper: .clear)
                         Text(look.state.prayerTitle)
                     }
                 } else {
@@ -140,10 +142,10 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
             .foregroundStyle(look.tint)
             .frame(width: 40)
         } minimal: {
-            // دائرةٌ صغيرة: القوس والشمس في العدّ، ونقطةٌ مُحبَّرة حين يحين الوقت.
+            // دائرةٌ صغيرة: القوس والشمس في العدّ، وحلقةٌ بقلبٍ حين يحين الوقت.
             Group {
                 if look.isDue {
-                    InkDot(state: .inked, size: 9, ink: look.tint, paper: .clear)
+                    InkDot(state: look.dueState, size: 9, ink: look.tint, paper: .clear)
                 } else {
                     ActivityDayArc(look: look, weight: 1.5, sunSize: 7)
                         .frame(width: 20, height: 11)
@@ -201,8 +203,8 @@ private struct NextPrayerLockScreenView: View {
                         .lineLimit(1)
                     HStack(spacing: 8) {
                         if look.isDue {
-                            // «حان الآن أذان …»: نقطةٌ مُحبَّرة قبل الاسم — الوقت ترك أثره.
-                            InkDot(state: .inked, size: 10, ink: look.tint, paper: look.ground)
+                            // «حان الآن أذان …»: حلقةٌ بقلبٍ قبل الاسم — والقرص المُحبَّر لما سُجّل وحده.
+                            InkDot(state: look.dueState, size: 10, ink: look.tint, paper: look.ground)
                         }
                         Text(look.headline)
                             .font(.system(size: 24, weight: .bold))
@@ -264,7 +266,7 @@ private struct NextPrayerLockScreenView: View {
 // MARK: - الهيئة الصغرى (CarPlay ورزمة الساعة الذكية)
 
 /// مساحةٌ صغيرة تُقرأ بنظرة وهو يقود أو يرفع معصمه: قوس اليوم والشمس عليه، ثم اسم الصلاة
-/// كبيرًا، والوقت والعدّ — وعند دخول الوقت نقطةٌ مُحبَّرة قبل الاسم بدل القوس.
+/// كبيرًا، والوقت والعدّ — وعند دخول الوقت حلقةٌ بقلبٍ قبل الاسم بدل القوس.
 private struct NextPrayerSmallView: View {
     let look: NextPrayerLook
 
@@ -281,7 +283,7 @@ private struct NextPrayerSmallView: View {
             }
             HStack(spacing: 6) {
                 if look.isDue {
-                    InkDot(state: .inked, size: 9, ink: look.tint, paper: look.ground)
+                    InkDot(state: look.dueState, size: 9, ink: look.tint, paper: look.ground)
                 }
                 Text(look.state.prayerTitle)
                     .font(.system(size: 22, weight: .bold))
@@ -341,7 +343,8 @@ private struct ActivityDayArc: View {
 
     var body: some View {
         if let line = look.line {
-            InkDayArc(line: line, now: look.now,
+            InkDayArc(line: line, now: look.now, states: look.dots(on: line),
+                      focus: look.prayer,
                       ink: look.tint, paper: look.tint.opacity(0.3), sun: look.moment.ink,
                       weight: weight, sunSize: sunSize, showsMarks: showsMarks)
         }
@@ -364,7 +367,7 @@ private struct NextPrayerLook {
         isStale = context.isStale
     }
 
-    private var prayer: Prayer { Prayer(rawValue: state.prayerKey) ?? .isha }
+    var prayer: Prayer { Prayer(rawValue: state.prayerKey) ?? .isha }
 
     /// دخل الوقت: نشاط «حان الآن»، أو عدٌّ بلغ أذانه — فتُعرض ساعة الأذان لا عدٌّ صفري.
     var isDue: Bool { state.isArrival || isStale }
@@ -423,10 +426,20 @@ private struct NextPrayerLook {
         isDue ? max(Date(), state.time) : min(max(Date(), range.lowerBound), state.time)
     }
 
-    /// حال نقاط الصلوات بقاعدة الودجات نفسها، ونقطة هذه الصلاة مُحبَّرةٌ متى حان وقتها.
+    /// هل سُجّلت هذه الصلاة صلاةً؟ يومُ السجلّ يومُ أذانها.
+    var isLogged: Bool { WidgetInkState.isLogged(prayer, on: state.time) }
+
+    /// نقطة «حان الوقت»: حلقةٌ بقلب — والقرص المُحبَّر إن سُجّلت فعلًا.
+    var dueState: InkDot.State { isLogged ? .inked : .current }
+
+    /// نقطة هذه الصلاة في الجزيرة الموسّعة: تنتظر حلقةً فارغة، وحين يحين وقتها حلقةٌ بقلب.
+    var dotState: InkDot.State { isDue ? dueState : (isLogged ? .inked : .upcoming) }
+
+    /// حال نقاط الصلوات بقاعدة الودجات نفسها، ونقطة هذه الصلاة حلقةٌ بقلبٍ متى حان وقتها
+    /// (ما لم تُسجَّل صلاةً فتبقى مُحبَّرة).
     func dots(on line: DayLine) -> [Prayer: InkDot.State] {
         var out = WidgetInkState.dots(on: line, now: now, current: line.current(at: now)?.prayer)
-        if isDue { out[prayer] = .inked }
+        if isDue, out[prayer] != .inked { out[prayer] = .current }
         return out
     }
 

@@ -12,18 +12,36 @@ import SwiftUI
 // نفسه مع الاتجاه، فيبدأ اليوم من اليمين يقينًا.
 
 /// حالة نقطة الصلاة على خطّ اليوم في الودجات والنشاط الحيّ — قاعدةٌ واحدة لكليهما:
-/// سُجّلت → قرصٌ مُحبَّر، وهي الحاضرة → حلقةٌ بقلب، مضى وقتها بلا تسجيل → نقطةٌ باهتة،
-/// ولم يحن → حلقةٌ فارغة.
+/// القرص المُحبَّر لا يعني إلا «سُجّلت صلّيتُها» (في وقتها أو متأخّرة) — لا يعني دخول
+/// الوقت. وما حان وقته (الحاضرة، أو «حان الآن») حلقةٌ بقلب. وما سُجّل فائتًا صراحةً نقطةٌ
+/// باهتة. وما مضى بلا تسجيل لا يُتّهم بالفوات: حلقةٌ فارغة كالقادمة، والحبرُ على الخطّ
+/// تحته يقول إن وقتها مضى.
 enum WidgetInkState {
+    /// سجلّ الصلاة في دفاتر مجموعة التطبيقات (AtharStore يقرؤها من المجموعة نفسها). فإن لم
+    /// تُتَح المجموعة للامتداد قرأ المخزن دفاتره الخاصة الفارغة — فلا يُحبَّر شيءٌ ولا يُفوَّت،
+    /// بدل أن يُعرض سجلٌّ لا صلة له بما في التطبيق.
+    static let logReadable: Bool = UserDefaults(suiteName: AtharStore.appGroup) != nil
+
     static func dot(for prayer: Prayer, at date: Date, now: Date,
                     current: Prayer?, store: AtharStore = .shared) -> InkDot.State {
-        switch store.prayerStatus(prayer, on: date) {
-        case .onTime, .late: return .inked
-        case .missed:        return .missed
-        case .none:          break
+        if logReadable {
+            switch store.prayerStatus(prayer, on: date) {
+            case .onTime, .late: return .inked
+            case .missed:        return .missed
+            case .none:          break
+            }
         }
-        if prayer == current { return .current }
-        return date <= now ? .missed : .upcoming
+        if prayer == current, date <= now { return .current }
+        return .upcoming
+    }
+
+    /// هل سُجّلت هذه الصلاة صلاةً؟ — وحدها تملأ النقطة حبرًا.
+    static func isLogged(_ prayer: Prayer, on date: Date, store: AtharStore = .shared) -> Bool {
+        guard logReadable else { return false }
+        switch store.prayerStatus(prayer, on: date) {
+        case .onTime, .late: return true
+        default:             return false
+        }
     }
 
     /// حالات الصلوات الخمس على خطٍّ واحد.
@@ -79,7 +97,7 @@ struct InkDayLineView: View {
                 }
 
                 ForEach(line.prayers) { m in
-                    InkDot(state: states[m.prayer] ?? (m.date <= now ? .missed : .upcoming),
+                    InkDot(state: states[m.prayer] ?? .upcoming,
                            size: dot, ink: ink, paper: ground, faint: faint)
                         .position(x: x(m.fraction), y: mid)
                 }
@@ -100,7 +118,7 @@ struct InkDayLineView: View {
 /// قوسٌ قصير مسطّح كمسار الشمس: من منتصف الليل إلى منتصف الليل بمقياس الساعة، فأعلاه
 /// قرب الظهر. ما مضى مُحبَّر وما بقي باهت، والشمس ☉ عند الآن في فُرجةٍ من القوس —
 /// لا ورقَ تحتها، فتصلح بلا خلفية (CarPlay وStandBy والجزيرة). والصلوات نُقَطٌ صغيرة
-/// مصمتة عليه، أكبرها القادمة.
+/// عليه: مصمتةٌ بالحبر ما سُجّل صلاةً وحده، وحلقةٌ لما حان أو للقادمة، وباهتةٌ ما سواها.
 struct InkDayArc: View {
     /// موضع الآن من صفرٍ إلى واحد.
     let progress: Double
@@ -114,7 +132,9 @@ struct InkDayArc: View {
 
     struct Mark: Hashable {
         let fraction: Double
-        let passed: Bool
+        /// سُجّلت صلاةً — وحدها تُملأ حبرًا.
+        let inked: Bool
+        /// الصلاة التي تتحدّث عنها الودجة (حان وقتها أو القادمة): حلقةٌ بالحبر.
         let isNext: Bool
     }
 
@@ -138,12 +158,19 @@ struct InkDayArc: View {
                 }
                 ForEach(marks, id: \.self) { m in
                     let d = m.isNext ? weight * 3 : weight * 2.2
-                    Circle()
-                        .fill(m.passed || m.isNext ? ink : paper)
-                        .frame(width: d, height: d)
-                        .position(geo.point(m.fraction))
-                        // ما يقع تحت الشمس يغيب فيها.
-                        .opacity(abs(m.fraction - p) < gap ? 0 : 1)
+                    ZStack {
+                        if m.inked {
+                            Circle().fill(ink)
+                        } else if m.isNext {
+                            Circle().strokeBorder(ink, lineWidth: max(1, weight * 0.6))
+                        } else {
+                            Circle().fill(paper)
+                        }
+                    }
+                    .frame(width: d, height: d)
+                    .position(geo.point(m.fraction))
+                    // ما يقع تحت الشمس يغيب فيها.
+                    .opacity(abs(m.fraction - p) < gap ? 0 : 1)
                 }
                 InkSunMark(size: sunSize, ink: sun, paper: .clear)
                     .position(geo.point(p))
@@ -201,13 +228,18 @@ private struct ArcGeometry {
 }
 
 extension InkDayArc {
-    /// القوس من خطّ اليوم بمقياس الساعة: الصلوات نُقَطٌ عليه، والقادمة أكبرها.
-    init(line: DayLine, now: Date, ink: Color, paper: Color, sun: Color,
+    /// القوس من خطّ اليوم بمقياس الساعة. النقطة المصمتة لما سُجّل صلاةً وحده (`states`
+    /// بقاعدة WidgetInkState)، والحلقة للصلاة التي تتحدّث عنها الودجة — `focus`: ما حان
+    /// وقته أو القادمة — وإلا فالقادمة بعد الآن.
+    init(line: DayLine, now: Date, states: [Prayer: InkDot.State] = [:], focus: Prayer? = nil,
+         ink: Color, paper: Color, sun: Color,
          weight: CGFloat = 2, sunSize: CGFloat = 11, showsMarks: Bool = true) {
-        let next = line.next(after: now)?.prayer
+        let ring = focus ?? line.next(after: now)?.prayer
         self.init(progress: line.fraction(of: now),
-                  marks: showsMarks ? line.prayers.map {
-                      Mark(fraction: $0.fraction, passed: $0.date <= now, isNext: $0.prayer == next)
+                  marks: showsMarks ? line.prayers.map { m in
+                      Mark(fraction: m.fraction,
+                           inked: states[m.prayer] == .inked,
+                           isNext: m.prayer == ring)
                   } : [],
                   ink: ink, paper: paper, sun: sun, weight: weight, sunSize: sunSize)
     }
@@ -218,12 +250,39 @@ extension InkDayArc {
 /// التاريخان في سطرٍ واحد: الهجريّ بتقويم أم القرى (بتعديل المستخدم) في البداية —
 /// اليمين — والميلاديّ في الطرف المقابل، بأرقام لاتينية. التاريخ تحت المحتوى لا ودجةً وحده.
 enum WidgetDates {
-    static func hijri(_ date: Date) -> String {
-        let c = Occasions.hijriComponents(date)
+    /// اليوم الهجريّ بمنطقةٍ بعينها — منطقة المكان، كي يتبدّل مع الميلاديّ في اللحظة
+    /// نفسها. `Hijri.components` يحسب بمنطقة الجهاز، فإن اختلفت عن منطقة المكان وقع
+    /// التاريخان في يومين مختلفين قرب منتصف الليل. والإزاحة (اختلاف المطالع) هي نفسها.
+    static func hijriComponents(_ date: Date, zone: TimeZone) -> (year: Int, month: Int, day: Int) {
+        var greg = Calendar(identifier: .gregorian)
+        greg.timeZone = zone
+        let offset = Hijri.offset
+        let shifted = offset == 0 ? date : (greg.date(byAdding: .day, value: offset, to: date) ?? date)
+        var cal = Calendar(identifier: .islamicUmmAlQura)
+        cal.timeZone = zone
+        let c = cal.dateComponents([.year, .month, .day], from: shifted)
+        return (c.year ?? 1, c.month ?? 1, c.day ?? 1)
+    }
+
+    static func hijri(_ date: Date, zone: TimeZone) -> String {
+        let c = hijriComponents(date, zone: zone)
         return loc("%1$@ %2$@ %3$@ هـ", c.day.counterText, Occasions.monthName(c.month), String(c.year))
     }
 
     static func gregorian(_ date: Date, zone: TimeZone) -> String {
         loc("%1$@ م", WidgetClock.formatter("d MMMM yyyy", zone: zone).string(from: date))
+    }
+
+    /// اسم اليوم بمنطقة المكان.
+    static func weekday(_ date: Date, zone: TimeZone) -> String {
+        WidgetClock.formatter("EEEE", zone: zone).string(from: date)
+    }
+
+    /// منتصف الليل القادم بمنطقة المكان — عنده يتبدّل التاريخان معًا.
+    static func nextMidnight(after date: Date, zone: TimeZone) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        let start = cal.startOfDay(for: date)
+        return cal.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
     }
 }
