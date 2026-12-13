@@ -203,15 +203,9 @@ struct FridayShareSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     IconChip(icon: "sparkles", tint: Theme.accent(for: "gold"), size: .lg)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(loc("شارك بطاقة الجمعة"))
-                            .font(Theme.display(18, weight: .bold))
-                            .foregroundStyle(Theme.ink)
-                        Text(loc("اختر بطاقة وأرسلها كما هي، أو صمّمها بلونك وخطّك."))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    Text(loc("شارك بطاقة الجمعة"))
+                        .font(Theme.display(18, weight: .bold))
+                        .foregroundStyle(Theme.ink)
                 }
                 // لا يُذكر الحصاد إن لم يُمرَّر عددٌ أصلًا: صفرٌ من صفر خبرٌ لا معنى له.
                 if progress.total > 0 {
@@ -302,13 +296,6 @@ struct FridayShareSheet: View {
             .contentMargins(.horizontal, 1)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("شكل المشاركة"))
-            if let hint = form.hint {
-                Text(hint)
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .animation(Motion.smooth, value: form)
     }

@@ -303,16 +303,14 @@ struct DhikrSessionView: View {
             .accessibilityHint(loc("اضغط مرّتين للعدّ"))
 
             // لو تخطّى المستخدم أذكارًا بالسحب ثم فرغ عدّ الأخير، لا «تالٍ» يسحب
-            // إليه — فندلّه على ما بقي بدل تلميح لا يقود إلى شيء.
-            Text(left == 0
-                 ? (isLastPageWithUnfinished
-                    ? (store.countTapArea == .screen
-                       ? loc("بقيت أذكار لم تكتمل — اضغط أي مكان للرجوع إليها")
-                       : loc("بقيت أذكار لم تكتمل — اضغط الدائرة للرجوع إليها"))
-                    : loc("اسحب للذكر التالي"))
-                 : (store.countTapArea == .screen ? loc("اضغط أي مكان للعدّ") : loc("اضغط الدائرة للعدّ")))
-                .font(Theme.display(12, weight: .medium))
-                .foregroundStyle(Theme.inkFaint)
+            // إليه — فندلّه على ما بقي. أمّا تلميحات «اضغط للعدّ» الثابتة فحُذفت حشوًا.
+            if left == 0, isLastPageWithUnfinished {
+                Text(store.countTapArea == .screen
+                     ? loc("بقيت أذكار لم تكتمل — اضغط أي مكان للرجوع إليها")
+                     : loc("بقيت أذكار لم تكتمل — اضغط الدائرة للرجوع إليها"))
+                    .font(Theme.display(12, weight: .medium))
+                    .foregroundStyle(Theme.inkFaint)
+            }
         }
         .padding(.bottom, 18)
         .padding(.top, 6)

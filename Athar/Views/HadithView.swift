@@ -52,7 +52,6 @@ struct HadithView: View {
                         if let h = HadithLibrary.daily(for: Date()) { hero(h).appearStagger(0) }
                         favoritesRow.appearStagger(1)
                         booksSection.appearStagger(2)
-                        credit
                     }
                 }
                 // المفتاح على المكدّس لا على ScrollView: يعيد الرسم مع الطابع واختيار
@@ -130,7 +129,7 @@ struct HadithView: View {
         return InkGroup {
             NavigationLink { HadithFavoritesView() } label: {
                 InkRow(icon: "heart.fill", title: loc("المحفوظة"),
-                       subtitle: n == 0 ? loc("اضغط على القلب في أي حديث ليُحفظ هنا") : hadithCountText(n))
+                       subtitle: n == 0 ? nil : hadithCountText(n))
             }
             .buttonStyle(.plain)
         }
@@ -211,9 +210,7 @@ struct HadithView: View {
                 .padding(.top, 20)
         } else if shown.isEmpty {
             ContentUnavailableView(loc("لا نتائج"), systemImage: "magnifyingglass",
-                                   description: Text(sahihaynOnly
-                                                     ? loc("جرّب كلمة أخرى، أو ألغِ خيار «الصحيحين فقط».")
-                                                     : loc("جرّب كلمة أخرى.")))
+                                   description: sahihaynOnly ? Text(loc("جرّب كلمة أخرى، أو ألغِ خيار «الصحيحين فقط».")) : nil)
                 .padding(.top, 20)
         } else {
             HadithRows(hadiths: shown) { h in
@@ -232,18 +229,6 @@ struct HadithView: View {
             Haptics.tap(enabled: store.hapticsEnabled)
         }
         .pressable()
-    }
-
-    private var credit: some View {
-        VStack(spacing: 6) {
-            Rectangle().fill(Theme.hairline.opacity(0.6))
-                .frame(height: 0.7).padding(.horizontal, 50).padding(.top, 10)
-            Text(hadithReadableSource(HadithLibrary.sourceNote))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.top, 4)
     }
 }
 
@@ -357,8 +342,7 @@ struct HadithFavoritesView: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     if hadiths.isEmpty {
-                        ContentUnavailableView(loc("لا أحاديث محفوظة"), systemImage: "heart",
-                                               description: Text(loc("اضغط على القلب في أي حديث ليُحفظ هنا.")))
+                        ContentUnavailableView(loc("لا أحاديث محفوظة"), systemImage: "heart")
                             .padding(.top, 40)
                     } else {
                         countPill(hadithCountText(hadiths.count)).padding(.top, 4)
@@ -733,17 +717,17 @@ struct HadithDetailView: View {
         .opacity(target == nil ? 0.4 : 1)
     }
 
-    // MARK: المصدر
+    // MARK: الحكم
 
+    /// سطرٌ واحد عن الحكم: العزو للنووي، ولا تصحيح مضاف. مصدر البيانات في «المصادر».
     private var footer: some View {
         VStack(spacing: 6) {
             Rectangle().fill(Theme.hairline.opacity(0.6))
                 .frame(height: 0.7).padding(.horizontal, 50).padding(.top, 6)
-            Text(hadithReadableSource(HadithLibrary.sourceNote))
-            Text(HadithLibrary.gradingNote)
+            Text(loc("العزو كما ذكره النووي، دون حكم مضاف"))
         }
         .font(Theme.display(11))
-        .foregroundStyle(Theme.inkFaint)
+        .foregroundStyle(Theme.inkSoft)
         .multilineTextAlignment(.center)
         .padding(.top, 4)
     }

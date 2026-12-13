@@ -78,10 +78,6 @@ struct AppearanceView: View {
                         get: { store.appLanguage },
                         set: { store.appLanguage = $0 }))
             }
-            Text("﴿ بِلِسَانٍ عَرَبِيٍّ مُّبِينٍ ﴾ — القرآن والأذكار تبقى بالعربية دائمًا")
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .frame(maxWidth: .infinity)
         }
     }
 
@@ -172,13 +168,11 @@ struct AppearanceView: View {
     /// اختيارٌ لا افتراض: المفتاح مُطفأ حتى يطلبه صاحبه، ومتى أطفأه عاد كلُّ شيء.
     /// والطابع الأصل محفوظٌ تحت اللباس لا يُمسّ — شبكةُ الطوابع أعلاه تبقى عليه.
     @ViewBuilder private var fridayDress: some View {
-        let dressed = store.fridayDress && AtharStore.isFriday()
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("يوم الجمعة"), tint: Theme.accent(for: "gold"))
             SettingsCard {
                 SettingsRow(icon: "sparkles", tint: Theme.accent(for: "gold"),
-                            title: loc("لون خاص ليوم الجمعة"),
-                            subtitle: loc("كل جمعة يتغيّر لون التطبيق، وبعدها يرجع لونك")) {
+                            title: loc("لون خاص ليوم الجمعة")) {
                     Toggle("", isOn: Binding(get: { store.fridayDress },
                                              set: { on in
                                                  store.fridayDress = on
@@ -207,20 +201,6 @@ struct AppearanceView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(loc("لون الجمعة"))
-
-                // يومَ الجمعة نفسِه: يقول له ما يراه بعينه، لئلّا يظنّ طابعه تبدّل عليه
-                // بلا سبب ويذهب يبحث عن الخلل. وسائرَ الأيام: يقول له متى يراه.
-                Text(store.fridayTheme == store.appTheme
-                     ? loc("اختر لونًا غير لونك الحالي حتى تفرق الجمعة عن باقي الأيام.")
-                     : dressed
-                       ? loc("اليوم الجمعة، ولون التطبيق %1$@ إلى آخر اليوم.", store.fridayTheme.title)
-                       : loc("يوم الجمعة يصير لون التطبيق %1$@، وبعدها يرجع %2$@.",
-                             store.fridayTheme.title, store.appTheme.title))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .animation(Motion.gentle, value: store.fridayDress)
@@ -305,21 +285,14 @@ struct AppearanceView: View {
         }
     }
 
-    /// حين تتبع الطابع: تُعرض أيقونته الحاضرة وسطرٌ يفسّر أن iOS يستأذن عند كل تبديل —
-    /// فلا يُفاجأ بنافذة النظام ويحسبها خللًا.
+    /// حين تتبع الطابع: تُعرض أيقونته الحاضرة باسمها.
     @ViewBuilder private var themeIconNote: some View {
         let suggested = AppIconChoice.matching(store.appTheme)
         HStack(spacing: 12) {
             iconTile(suggested)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(loc("أيقونة %1$@", suggested.title))
-                    .font(Theme.display(14, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(loc("تتغيّر مع لون التطبيق. سيطلب iOS تأكيدك في كل مرة، وهذا طبيعي."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(loc("أيقونة %1$@", suggested.title))
+                .font(Theme.display(14, weight: .semibold))
+                .foregroundStyle(Theme.ink)
             Spacer(minLength: 0)
         }
         .padding(12)
@@ -463,10 +436,6 @@ struct AppearanceView: View {
                             if store.liveActivityEnabled { LiveActivityManager.sync(store: store) }
                         }))
             }
-            Text(loc("يشمل ويدجتات الشاشة الرئيسية والصلاة القادمة على شاشة القفل."))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .frame(maxWidth: .infinity)
         }
     }
 
@@ -649,23 +618,6 @@ struct AppearanceView: View {
                 .buttonStyle(.plain)
             }
 
-            // شرح ما يفعله الوضع، بدل أن يخمّنه المستخدم
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: editing ? "hand.tap.fill" : "info.circle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(editing ? Theme.mark : Theme.inkFaint)
-                    .padding(.top, 1)
-                Text(editing
-                     ? loc("استعمل الأسهم لتغيير الترتيب، و⊖ لإخفاء تبويب. «اليوم» ثابت ولا يمكن إخفاؤه.")
-                     : loc("هذه التبويبات تظهر في أسفل الشاشة. اضغط «ترتيب» لتغيّرها."))
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .settingsInkChoice(editing)
-            .animation(Motion.snappy, value: editing)
-
             SettingsCard {
                 ForEach(Array(store.visibleTabs.enumerated()), id: \.element) { i, tab in
                     HStack(spacing: 12) {
@@ -709,7 +661,7 @@ struct AppearanceView: View {
 
             if !store.hiddenTabs.isEmpty {
                 SettingsGroupTitle(text: store.visibleTabs.count >= AppTab.maxVisible
-                                   ? loc("مخفية — أخفِ تبويبًا لتضيف غيره")
+                                   ? loc("مخفية")
                                    : loc("أضِف إلى الشريط"))
                 // بعائلات شاشة «الأقسام» نفسها، فيجد القسمَ هنا حيث عرفه هناك.
                 ForEach(AppTab.Group.allCases) { g in
@@ -798,22 +750,6 @@ struct AppearanceView: View {
                 .buttonStyle(.plain)
             }
 
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: editingCards ? "hand.tap.fill" : "info.circle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(editingCards ? Theme.mark : Theme.inkFaint)
-                    .padding(.top, 1)
-                Text(editingCards
-                     ? loc("الأسهم تغيّر الترتيب، و⊖ تخفي البطاقة. التحية والتاريخ ثابتان في الرأس.")
-                     : loc("هذه البطاقات تظهر في شاشة «اليوم» بهذا الترتيب. اضغط «ترتيب» لتغيّرها."))
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .settingsInkChoice(editingCards)
-            .animation(Motion.snappy, value: editingCards)
-
             SettingsCard {
                 ForEach(Array(store.homeCards.enumerated()), id: \.element) { i, card in
                     HStack(spacing: 12) {
@@ -850,7 +786,7 @@ struct AppearanceView: View {
             }
 
             if !store.hiddenHomeCards.isEmpty {
-                SettingsGroupTitle(text: loc("بطاقات مخفيّة — اضغط لإظهارها"))
+                SettingsGroupTitle(text: loc("بطاقات مخفيّة"))
                 SettingsCard {
                     ForEach(Array(store.hiddenHomeCards.enumerated()), id: \.element) { i, card in
                         Button {

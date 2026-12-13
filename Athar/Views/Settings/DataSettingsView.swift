@@ -80,7 +80,7 @@ struct DataSettingsView: View {
             SettingsGroupTitle(text: loc("المزامنة والنسخ"), tint: Theme.accent(for: "sea"))
             SettingsCard {
                 SettingsRow(icon: "icloud.fill", tint: Theme.accent(for: "sea"), title: loc("مزامنة iCloud"),
-                            subtitle: loc("اختيارية، وتفاصيل ما يُرفع من جهازك مذكورة بالأسفل")) {
+                            subtitle: loc("إلى حسابك على iCloud، والإيقاف لا يحذف ما رُفع")) {
                     Toggle("", isOn: Binding(
                         get: { store.cloudSyncEnabled },
                         set: { on in
@@ -114,52 +114,40 @@ struct DataSettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.bottom, 12)
                 }
-                // البيان تحت المفتاح لا في صفحة أخرى: من يفتحه يفتحه على بيّنة بما يخرج،
-                // والتدبّرات أوّل ما يُسمّى فيه لأنها كلامه هو لا تفضيلًا يُعوَّض.
-                syncNote
+                // جردُ ما يُرفع يبقى تلميحًا لـVoiceOver عند المفتاح؛ والظاهر تحذيرُ الحصّة وحده.
+                if store.cloudSyncEnabled, store.notesNearCloudLimit { syncNote }
                 SettingsDivider()
                 Button { exportData() } label: {
                     SettingsRow(icon: "square.and.arrow.up.on.square.fill", tint: Theme.accent(for: "sea"),
                                 title: loc("تصدير بياناتي"),
-                                subtitle: exportMessage ?? loc("ملف واحد: المفضّلة والسجلات والتدبّرات والختمة والإعدادات")) { EmptyView() }
+                                subtitle: exportMessage) { EmptyView() }
                 }
                 .buttonStyle(.plain)
                 SettingsDivider()
                 Button { showImporter = true } label: {
                     SettingsRow(icon: "square.and.arrow.down.on.square.fill", tint: Theme.accent(for: "sea"),
-                                title: loc("استيراد نسخة"), subtitle: importMessage ?? loc("من ملف صدّرته من أثر")) { EmptyView() }
+                                title: loc("استيراد نسخة"), subtitle: importMessage) { EmptyView() }
                 }
                 .buttonStyle(.plain)
             }
         }
     }
 
-    /// جردٌ حرفيّ لمفاتيح CloudKV.keys — يُقرأ بالعين تحت المفتاح، ويُسمعه VoiceOver
-    /// عند المفتاح نفسه، فلا يُقلب إلا وصاحبه يعلم ما يغادر جهازه.
+    /// جردٌ حرفيّ لمفاتيح CloudKV.keys — يُسمعه VoiceOver عند المفتاح نفسه.
     private var syncDisclosure: String {
         loc("يُرفع من جهازك إلى iCloud في حسابك: تدبّراتك على الآيات، وعلامات المصحف وتظليلاته، وموضع القراءة وعلامة التوقف، والأحاديث المحفوظة، وإعدادات المظهر والخط وترتيب الشاشة، والأذان والتنبيه المسبق والإقامة، وعبارة المسبحة وهدفها، والمدينة الثانية.")
     }
 
+    /// يُقال ما يفعله الكود لا ما يُطمئن: عند ضيق الحصّة يضيق المرفوع ولا يقف —
+    /// يُطرح سجلّ التراجع أوّلًا ثم أقدم التدبّرات، ويبقى الحيّ منها يُزامَن.
     private var syncNote: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(syncDisclosure)
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkSoft)
-            Text(loc("ولا تُرفع عدّاداتك ولا إحصاءاتك ولا سجل الصلاة والقراءة. المزامنة إلى حسابك أنت فقط عبر Apple، وليس إلى خادم خاص بنا. إيقافها يوقف الرفع، ولا يحذف ما سبق رفعه إلى iCloud."))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-            // يُقال ما يفعله الكود لا ما يُطمئن: عند ضيق الحصّة يضيق المرفوع ولا يقف —
-            // يُطرح سجلّ التراجع أوّلًا ثم أقدم التدبّرات، ويبقى الحيّ منها يُزامَن.
-            if store.cloudSyncEnabled, store.notesNearCloudLimit {
-                Text(loc("اقتربت تدبّراتك من الحد المسموح في iCloud، فيُرفع منها الأحدث فقط وتُستبعد النسخ السابقة أولًا. كلها محفوظة على هذا الجهاز، وننصحك بتصدير نسخة منها."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.danger)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 14)
+        Text(loc("اقتربت تدبّراتك من الحد المسموح في iCloud، فيُرفع منها الأحدث فقط وتُستبعد النسخ السابقة أولًا. كلها محفوظة على هذا الجهاز، وننصحك بتصدير نسخة منها."))
+            .font(Theme.display(11))
+            .foregroundStyle(Theme.danger)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
     }
 
     // MARK: إحصاءاتك
@@ -176,13 +164,10 @@ struct DataSettingsView: View {
                     statPill("infinity", Theme.accent(for: "green"), store.totalDhikrCount.counterText, loc("statTotal"))
                 }
                 .padding(.vertical, 16)
-                Text("يُحسب اليوم عند استخدام المسبحة أو تسجيل ذكر، وليس بمجرد فتح التطبيق. تزيد السلسلة مرة واحدة في اليوم؛ وإذا مرّ يوم كامل بلا تسجيل تبدأ سلسلة جديدة. مجموع الأذكار لا يُصفّر.")
-                    .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16).padding(.bottom, 12)
                 SettingsDivider(inset: 0)
                 NavigationLink { StatsView() } label: {
                     SettingsRow(icon: "chart.bar.xaxis", tint: Theme.accent(for: "dawn"),
-                                title: loc("إحصاء الشهر"), subtitle: loc("أذكارك وصفحاتك وصلواتك في كل شهر هجري")) {
+                                title: loc("إحصاء الشهر")) {
                         Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
                     }
                 }

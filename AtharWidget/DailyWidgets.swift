@@ -213,7 +213,7 @@ struct NameWidgetView: View {
                     Spacer(minLength: 0)
                     // سطر المصدر يُطوى عن المتوسّط: مكانُه سطرٌ من الشرح نفسه أولى به.
                     if let n = entry.name, family != .systemMedium {
-                        Text(n.source == "السعدي" ? "من كلام الشيخ السعدي" : "شرح موجز")
+                        Text(n.source == "السعدي" ? "من كلام الشيخ السعدي" : "من إعداد التطبيق")
                             .font(.system(size: 10, weight: .medium)).foregroundStyle(soft)
                     }
                 }

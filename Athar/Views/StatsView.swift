@@ -14,7 +14,6 @@ struct StatsView: View {
             VStack(spacing: 18) {
                 header
                 grid
-                note
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 8)
@@ -94,11 +93,5 @@ struct StatsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var note: some View {
-        Text(loc("يُحصى ما تفعله داخل التطبيق فقط، ويبقى على جهازك."))
-            .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
-            .multilineTextAlignment(.center)
     }
 }

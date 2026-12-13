@@ -215,7 +215,7 @@ struct MushafView: View {
         let sum = audio.downloadedSummary(reciter: audio.reciterId)
         return sum.count > 0
             ? loc("%1$@ · %2$@", audio.reciter.name, downloadedLabel(sum.count))
-            : loc("%1$@ · شغّلها أو نزّلها للاستماع بلا إنترنت", audio.reciter.name)
+            : audio.reciter.name
     }
 
     /// تمييز العدد في العربية: مثنّى لاثنتين، جمع مجرور من ٣ إلى ١٠، ومفرد فيما فوقها.
@@ -233,9 +233,6 @@ struct MushafView: View {
         VStack(spacing: 7) {
             Rectangle().fill(Theme.hairline.opacity(0.6))
                 .frame(height: 0.7).padding(.horizontal, 40).padding(.top, 10)
-            Text(loc("نص المصحف بالرسم العثماني من"))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
             Link(destination: URL(string: "https://tanzil.net")!) {
                 HStack(spacing: 4) {
                     Text(loc("مشروع تنزيل — tanzil.net"))
@@ -244,9 +241,6 @@ struct MushafView: View {
                 }
                 .foregroundStyle(Theme.mark)
             }
-            Text(loc("مُدقَّق على مصحف المدينة · يُنقل كما هو دون تغيير"))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
@@ -333,7 +327,7 @@ struct MushafView: View {
                          title: loc("khatmah"),
                          subtitle: store.khatmahActive
                              ? "\(Int((khatmahProgress * 100).rounded()).counterText)٪ — اليوم \(store.khatmahDayIndex.counterText)"
-                             : loc("startKhatmahSub"),
+                             : nil,
                          badge: store.khatmahActive && store.khatmahDelta < 0,
                          progress: store.khatmahActive ? khatmahProgress : nil)
             }
@@ -357,8 +351,7 @@ struct MushafView: View {
             // الشاخصة لا الإشارة المرجعية: تلك رمز «العلامات»، فلا يختلط البابان.
             NavigationLink { ReadingPathsView() } label: {
                 indexRow(icon: "signpost.right.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey),
-                         title: loc("قراءاتي"),
-                         subtitle: loc("مواضع مستقلة لختماتك ومراجعتك"))
+                         title: loc("قراءاتي"))
             }
             .buttonStyle(.plain)
         }
@@ -376,15 +369,14 @@ struct MushafView: View {
             InkDivider()
             NavigationLink { QiyamReaderView() } label: {
                 indexRow(icon: "book.pages.fill", tint: Theme.accent(for: "night"),
-                         title: loc("مصحف القيام"), subtitle: loc("200 لوحة قراءة"))
+                         title: loc("مصحف القيام"))
             }
             .buttonStyle(.plain)
             InkDivider()
             // بابٌ ظاهر لا يُشترط لبلوغه ختمة: كثيرٌ ممّن يختم لا يمرّ بتحدّي الختمة أصلًا.
             NavigationLink { KhatmahDuaView() } label: {
                 indexRow(icon: "hands.sparkles.fill", tint: Theme.accent(for: "gold"),
-                         title: loc("دعاء الختمة"),
-                         subtitle: loc("مواضع الدعاء في القرآن — تدعو بها إذا ختمت"))
+                         title: loc("دعاء الختمة"))
             }
             .buttonStyle(.plain)
         }
@@ -418,7 +410,7 @@ struct MushafView: View {
     /// صفّ الفهرس على InkRow المشترك: رقاقة الأيقونة الملوّنة، والعنوان ووصفه، ونقطةٌ
     /// بلون القسم إن كان الباب ينتظر صاحبه (مراجعةٌ مستحقّة، ختمةٌ متأخّرة، وردٌ لم يتمّ)،
     /// وخطُّ تقدّمٍ بلونه حيث له معنى.
-    private func indexRow(icon: String, tint: Color, title: String, subtitle: String,
+    private func indexRow(icon: String, tint: Color, title: String, subtitle: String? = nil,
                           badge: Bool = false, progress: Double? = nil) -> some View {
         InkRow(icon: icon, tint: tint, title: title, subtitle: subtitle, progress: progress) {
             HStack(spacing: 8) {
@@ -432,7 +424,7 @@ struct MushafView: View {
 
     /// عنوان بلاطة الحفظ: المستحقّ اليوم أولًا، وإلا المحفوظ. يُفرَد ويُثنّى هنا لأن
     /// `ayahCountText` مبنيّ على عدد آيات السورة (٣ فأكثر) ولا يعرف الصفر ولا الواحد.
-    private var hifzSubtitle: String {
+    private var hifzSubtitle: String? {
         let due = store.dueForReview.count
         if due > 0 {
             return due == 1 ? loc("آية للمراجعة اليوم")
@@ -440,7 +432,7 @@ struct MushafView: View {
                  : "\(due.ayahCountText) للمراجعة اليوم"
         }
         switch store.memorizedCount {
-        case 0:  return loc("ابدأ بآية")
+        case 0:  return nil
         case 1:  return loc("آية واحدة محفوظة")
         case 2:  return loc("آيتان محفوظتان")
         default: return "\(store.memorizedCount.ayahCountText) محفوظة"
@@ -460,10 +452,10 @@ struct MushafView: View {
     }
 
     /// عنوان بلاطة التدبّرات: كم كتب، بتمييز العدد كما في جارتيها.
-    private var notesSubtitle: String {
+    private var notesSubtitle: String? {
         let n = store.notes.count
         switch n {
-        case 0:      return loc("اكتب تدبّرك")
+        case 0:      return nil
         case 1:      return loc("تدبّر واحد")
         case 2:      return loc("تدبّران")
         case 3...10: return "\(n.counterText) تدبّرات"

@@ -27,7 +27,6 @@ struct AthanSoundPicker: View {
                             if i < options.count - 1 { SettingsDivider(inset: 46) }
                         }
                     }
-                    footnote
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
@@ -67,17 +66,10 @@ struct AthanSoundPicker: View {
                             .foregroundStyle(selected ? Theme.mark : Theme.inkFaint)   // المختار بلون العلامة؛ وغيره بالحبر الخافت لا hairline (تباين 1٫3:1)
                             .padding(.top, 1)
 
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(sound.title)
-                                .font(Theme.display(16, weight: selected ? .semibold : .regular))
-                                .foregroundStyle(Theme.ink)
-                                .multilineTextAlignment(.leading)
-                            Text(sound.detail)
-                                .font(Theme.display(12))
-                                .foregroundStyle(Theme.inkFaint)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        Text(sound.title)
+                            .font(Theme.display(16, weight: selected ? .semibold : .regular))
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
@@ -99,28 +91,8 @@ struct AthanSoundPicker: View {
                     .accessibilityLabel(isPlaying ? loc("إيقاف الاستماع إلى %1$@", sound.title) : loc("استمع إلى %1$@", sound.title))
                 }
             }
-
-            if isPlaying {
-                Text(loc("يُشغَّل التسجيل الكامل — التنبيه يستخدم أوّل 30 ثانية"))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkSoft)
-                    .padding(.top, 8)
-                    .padding(.leading, 30)
-                    .transition(.opacity)
-            }
         }
         .padding(14)
         .animation(Motion.snappy, value: isPlaying)
-    }
-
-    // MARK: - حاشية
-
-    private var footnote: some View {
-        Text(loc("يصلك التنبيه بأوّل ثلاثين ثانية من الأذان المختار — حدّ iOS لأصوات الإشعارات."))
-            .font(Theme.display(11))
-            .foregroundStyle(Theme.inkFaint)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 8)
     }
 }

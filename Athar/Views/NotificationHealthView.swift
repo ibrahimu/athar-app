@@ -129,8 +129,7 @@ struct NotificationHealthView: View {
             SettingsGroupTitle(text: loc("كيف تصل"), tint: tint)
             SettingsCard {
                 SettingsRow(icon: "clock.badge.exclamationmark.fill", tint: Theme.accent(for: "gold"),
-                            title: loc("الحسّاسة للوقت"),
-                            subtitle: loc("تجعل الأذان يصلك في وقته حتى لو كان جهازك في وضع التركيز")) {
+                            title: loc("الحسّاسة للوقت")) {
                     settingBadge(health?.timeSensitive)
                 }
                 .accessibilityElement(children: .combine)
@@ -157,8 +156,7 @@ struct NotificationHealthView: View {
                 if health?.summary == .enabled {
                     SettingsDivider()
                     SettingsRow(icon: "tray.full.fill", tint: Theme.accent(for: "gold"),
-                                title: loc("الملخّص المجدول"),
-                                subtitle: loc("يؤخّر الإشعارات إلى موعد الملخّص، والحسّاسة للوقت تتخطّاه")) {
+                                title: loc("الملخّص المجدول")) {
                         badge(loc("مفعّل"), .partial)
                     }
                     .accessibilityElement(children: .combine)
@@ -180,7 +178,6 @@ struct NotificationHealthView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            footnote(loc("يقطع iOS صوت أي إشعار عند 30 ثانية، فيصلك أول 30 ثانية من الأذان لا الأذان كله."))
         }
     }
 
@@ -191,8 +188,7 @@ struct NotificationHealthView: View {
             SettingsGroupTitle(text: loc("الجدولة"), tint: tint)
             SettingsCard {
                 SettingsRow(icon: "list.bullet.rectangle.fill", tint: tint,
-                            title: loc("تنبيهات مجدولة الآن"),
-                            subtitle: loc("حدّ النظام %1$@ تنبيهًا لكل تطبيق", Reminders.systemLimit.counterText)) {
+                            title: loc("تنبيهات مجدولة الآن")) {
                     SettingsValue(text: pendingText)
                 }
                 .accessibilityElement(children: .combine)
@@ -206,8 +202,7 @@ struct NotificationHealthView: View {
 
                 SettingsDivider()
                 SettingsRow(icon: "calendar.badge.clock", tint: Theme.accent(for: "night"),
-                            title: loc("التغطية حتى"),
-                            subtitle: loc("آخر أذان مجدول — بعده تتوقف التنبيهات حتى تفتح أثر")) {
+                            title: loc("التغطية حتى")) {
                     // التاريخ الطويل كان يتشظّى سطرين أو ثلاثة ويزاحم العنوان.
                     SettingsValue(text: coverageText)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -242,7 +237,7 @@ struct NotificationHealthView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            footnote(loc("التنبيهات تُجدَّد كلّما فُتح أثر. سنذكّرك قبل نهاية التغطية بساعات، لكن استمرارها يحتاج فتح التطبيق."))
+            footnote(loc("افتح أثر كل بضعة أيام ليتجدّد جدول الأذان"))
         }
     }
 
@@ -297,7 +292,7 @@ struct NotificationHealthView: View {
             .disabled(!canTest)
             .opacity(canTest ? 1 : 0.45)
 
-            footnote(trialNote)
+            if let trialNote { footnote(trialNote) }
         }
     }
 
@@ -307,14 +302,12 @@ struct NotificationHealthView: View {
         return status == .authorized || status == .provisional || status == .ephemeral
     }
 
-    private var trialNote: String {
+    private var trialNote: String? {
         switch test {
         case .scheduled: return loc("سيصلك بعد ثوانٍ. يمكنك إغلاق أثر لتراه كما يصلك عادةً.")
         case .refused:   return loc("تعذّرت جدولة التنبيه التجريبي. راجع الإذن والحد الأقصى أعلاه.")
         case .untried:
-            return canTest
-                ? loc("تنبيه واحد بعد ثوانٍ بصوت الأذان المختار، ومكتوب فيه أنه تجربة.")
-                : loc("التجربة تحتاج إذن الإشعارات أوّلًا.")
+            return canTest ? nil : loc("التجربة تحتاج إذن الإشعارات أوّلًا.")
         }
     }
 

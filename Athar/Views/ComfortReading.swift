@@ -325,10 +325,7 @@ struct ComfortBar: View {
     }
 
     private var caption: String {
-        let speed = loc("السرعة %1$@ من %2$@", store.comfortSpeed.counterText, ComfortPace.levels.counterText)
-        return scroller.isRunning
-            ? loc("%1$@ · المس النص لإيقاف الحركة", speed)
-            : loc("%1$@ · اضغط زر التشغيل لتتحرك الآيات", speed)
+        loc("السرعة %1$@ من %2$@", store.comfortSpeed.counterText, ComfortPace.levels.counterText)
     }
 
     private var play: some View {

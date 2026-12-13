@@ -163,10 +163,6 @@ struct RecitationView: View {
                     Text(loc("اختر سورة لتبدأ"))
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
-                    Text(loc("تُشغَّل من الإنترنت، أو من السور التي نزّلتها فتعمل بدون إنترنت."))
-                        .font(Theme.display(12))
-                        .foregroundStyle(Theme.inkFaint)
-                        .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -482,12 +478,7 @@ struct RecitationView: View {
             : (onlyDownloaded ? "arrow.down.circle" : "magnifyingglass"),
             tint: Theme.accent(for: AppTab.recitation.accentKey),
             title: !query.isEmpty ? loc("لا توجد نتائج")
-            : (onlyDownloaded ? loc("لم تنزّل شيئًا بعد") : loc("لا توجد نتائج")),
-            description: !query.isEmpty
-                ? (onlyDownloaded ? loc("لا سورة محمَّلة بهذا الاسم — جرّب «الكل».")
-                   : loc("جرّب اسم سورة أخرى."))
-                : (onlyDownloaded ? loc("نزّل سورة لتسمعها بدون إنترنت.")
-                   : loc("جرّب اسم سورة أخرى.")))
+            : (onlyDownloaded ? loc("لم تنزّل شيئًا بعد") : loc("لا توجد نتائج")))
             .padding(.top, 30)
     }
 
@@ -537,10 +528,13 @@ struct RecitationView: View {
         VStack(spacing: 6) {
             Rectangle().fill(Theme.hairline.opacity(0.6))
                 .frame(height: 0.7).padding(.horizontal, 50).padding(.top, 10)
-            Text(loc("التلاوات من موقع MP3Quran.net، متاحة للجميع، برواية حفص عن عاصم."))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .multilineTextAlignment(.center)
+            Link(destination: URL(string: "https://mp3quran.net")!) {
+                HStack(spacing: 4) {
+                    Text("MP3Quran.net").font(Theme.display(12, weight: .medium))
+                    Image(systemName: "arrow.up.forward").font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundStyle(Theme.mark)
+            }
         }
         .padding(.top, 4)
     }
@@ -589,8 +583,7 @@ struct PlayerView: View {
                     .modifier(PaperTopEdge())
                 } else {
                     QuranEmptyState(icon: "waveform", tint: Theme.accent(for: AppTab.recitation.accentKey),
-                                    title: loc("لا تلاوة الآن"),
-                                    description: loc("اختر سورة من قائمة التلاوة."))
+                                    title: loc("لا تلاوة الآن"))
                 }
             }
             .navigationTitle(loc("التلاوة"))
@@ -912,11 +905,6 @@ struct SleepTimerSheet: View {
                 AtharBackground(tint: Theme.accent, motif: false)
                 ScrollView {
                     VStack(spacing: 12) {
-                        Text(loc("تتوقف التلاوة تلقائيًا، فتنام على ذكر الله."))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkFaint)
-                            .multilineTextAlignment(.center)
-                            .padding(.top, 4)
                         SettingsCard {
                             ForEach(Array(SleepTimer.choices.enumerated()), id: \.element.id) { i, t in
                                 Button {
@@ -968,10 +956,6 @@ struct SpeedSheet: View {
             ZStack {
                 AtharBackground(tint: Theme.accent, motif: false)
                 VStack(spacing: 14) {
-                    Text(loc("السرعة الأبطأ تساعد على الحفظ والترديد."))
-                        .font(Theme.display(12))
-                        .foregroundStyle(Theme.inkFaint)
-                        .padding(.top, 6)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
                               spacing: 10) {
                         ForEach(rates, id: \.self) { r in
@@ -1028,12 +1012,14 @@ struct ReciterPicker: View {
                                 if i < RecitationLibrary.reciters.count - 1 { SettingsDivider(inset: 46) }
                             }
                         }
-                        Text(loc("التلاوات من موقع MP3Quran.net، متاحة للجميع مجانًا، برواية حفص عن عاصم."))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkFaint)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 10)
-                            .padding(.top, 4)
+                        Link(destination: URL(string: "https://mp3quran.net")!) {
+                            HStack(spacing: 4) {
+                                Text("MP3Quran.net").font(Theme.display(12, weight: .medium))
+                                Image(systemName: "arrow.up.forward").font(.system(size: 9, weight: .semibold))
+                            }
+                            .foregroundStyle(Theme.mark)
+                        }
+                        .padding(.top, 4)
                     }
                     .padding(.horizontal, Theme.gutter)
                     .padding(.top, 8)

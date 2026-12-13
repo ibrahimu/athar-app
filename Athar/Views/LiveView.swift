@@ -17,7 +17,6 @@ struct LiveView: View {
             AtharBackground(tint: tint, secondary: Theme.gold)
             ScrollView {
                 VStack(spacing: 18) {
-                    intro.appearStagger(0)
                     ForEach(Array(LiveSource.all.filter(\.isVideo).enumerated()), id: \.element.id) { i, src in
                         LiveVideoCard(source: src, tint: tint, live: Theme.danger)
                             .appearStagger(i + 1)
@@ -41,25 +40,16 @@ struct LiveView: View {
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
     }
 
-    private var intro: some View {
-        HStack(alignment: .top, spacing: 12) {
-            IconChip(icon: "dot.radiowaves.left.and.right", tint: tint, size: .md)
-            Text(loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين، وإذاعة القرآن الكريم — بثّ حيّ يحتاج اتصالًا بالإنترنت."))
-                .font(Theme.display(13))
-                .foregroundStyle(Theme.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 4)
-    }
-
+    /// سطرٌ واحد تشترطه شروط YouTube API: المشغّل من YouTube وسياسة خصوصية Google.
     private var footer: some View {
-        Text(loc("مشغّل الفيديو من YouTube (Google) وتنطبق عليه سياسة خصوصيته من لحظة فتح القسم. لا يحتفظ التطبيق بأي بيانات تصفّح بعد إغلاقه، وقد تحتفظ Google ببيانات وفق سياستها. الإذاعة بثّ رسمي من هيئة الإذاعة والتلفزيون، ولا يبدأ الاتصال إلا عند ضغط زر التشغيل."))
-            .font(Theme.display(11))
-            .foregroundStyle(Theme.inkFaint)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 8)
+        Link(destination: URL(string: "https://policies.google.com/privacy")!) {
+            Text(loc("المشغّل من YouTube وتسري عليه سياسة خصوصية Google"))
+                .font(Theme.display(12))
+                .foregroundStyle(Theme.inkSoft)
+                .underline()
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
     }
 }
 
@@ -99,15 +89,9 @@ private struct LiveVideoCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     IconChip(icon: cardIcon, tint: tint, size: .md)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(source.title)
-                            .font(Theme.display(16, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text(source.subtitle)
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    Text(source.title)
+                        .font(Theme.display(16, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
                     Spacer(minLength: 6)
                     if !unavailable { LivePill(color: live) }
                 }
@@ -370,14 +354,9 @@ private struct LiveRadioCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     IconChip(icon: "radio.fill", tint: tint, size: .lg)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(source.title)
-                            .font(Theme.display(17, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text(source.subtitle)
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkSoft)
-                    }
+                    Text(source.title)
+                        .font(Theme.display(17, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
                     Spacer(minLength: 6)
                     LivePill(color: live)
                 }
@@ -414,13 +393,6 @@ private struct LiveRadioCard: View {
                     }
                     .pressable()
                 }
-
-                Text(loc("يُبثّ عبر الإنترنت ويستمرّ في الخلفية وعلى شاشة القفل حتى تُنهيه."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
         }

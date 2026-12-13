@@ -108,13 +108,6 @@ struct StoryDesignerView: View {
             if design.isTransparent {
                 LinearGradient(colors: [Color(hex: 0x9AA3AE), Color(hex: 0x5B6570), Color(hex: 0xC9CFD6)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
-                VStack {
-                    Spacer()
-                    Text(loc("يُلصق فوق أي صورة في سناب أو إنستغرام"))
-                        .font(Theme.display(11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.bottom, 12)
-                }
             }
             StoryCard(phrase: phrase, design: design)
                 .frame(width: StoryCard.size.width, height: StoryCard.size.height)
@@ -161,9 +154,9 @@ struct StoryDesignerView: View {
                     .focused($focus, equals: .text)
                     .padding(16)
             }
-            Text(loc("عبارة عامة من عندك — لا تُنسب إلى القرآن أو السنة."))
+            Text(loc("نصّك لا يُنسب إلى السنة"))
                 .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
+                .foregroundStyle(Theme.inkSoft)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -188,14 +181,6 @@ struct StoryDesignerView: View {
             // صفّ الرقائق مجموعةٌ واحدة باسمها، فلا تتناثر خياراتها بلا سياق يجمعها.
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("الشكل"))
-            if design.isTransparent {
-                Text(design.isSticker
-                     ? loc("نص بدون خلفية يُحفظ بصيغة PNG شفافة. أضفه ملصقًا فوق صورتك.")
-                     : loc("لوحة بدون خلفية تُحفظ بصيغة PNG شفافة. ضعها فوق صورتك."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
     }
 
@@ -306,17 +291,6 @@ struct StoryDesignerView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("الخط"))
-            if !base.ayahRefs.isEmpty {
-                Text(loc("الآية بخط الآيات المختار في الإعدادات؛ الخط هنا للتوقيع."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else if base.isSacred {
-                Text(loc("القرآن والحديث والذكر بخط النسخ دائمًا؛ الخط هنا للتوقيع."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
     }
 

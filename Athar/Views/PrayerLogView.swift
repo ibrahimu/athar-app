@@ -45,7 +45,6 @@ struct PrayerLogView: View {
                     dayCard.appearStagger(1)
                     statsCard.appearStagger(2)
                     qadaCard.appearStagger(3)
-                    note.appearStagger(4)
                 }
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 8)
@@ -281,7 +280,7 @@ struct PrayerLogView: View {
                     InkStroke(progress: ratio, weight: 2, ink: Theme.mark)
                     Text(s.logged > 0
                          ? loc("%1$@ من %2$@ في وقتها", s.onTime.counterText, s.logged.counterText)
-                         : loc("لم تسجّل شيئًا بعد — ابدأ بصلاة اليوم."))
+                         : loc("لم تسجّل شيئًا بعد"))
                         .font(Theme.display(12))
                         .foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
@@ -422,26 +421,6 @@ struct PrayerLogView: View {
             Haptics.done(enabled: store.hapticsEnabled)
         } else {
             Haptics.tap(enabled: store.hapticsEnabled)
-        }
-    }
-
-    // MARK: ملاحظة
-
-    private var note: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            noteLine(loc("السجل وسيلة شخصية لمتابعة صلاتك، وما تسجّله يبقى على جهازك."))
-            noteLine(loc("تُعدّ الفجر والعشاء كسائر الصلوات، وتسجيل «فائتة» يضيفها إلى الفوائت تلقائيًا."))
-        }
-        .padding(.horizontal, 6)
-    }
-
-    private func noteLine(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 7) {
-            Circle().fill(Theme.inkFaint.opacity(0.6)).frame(width: 4, height: 4).padding(.top, 7)
-            Text(text)
-                .font(Theme.display(12))
-                .foregroundStyle(Theme.inkFaint)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

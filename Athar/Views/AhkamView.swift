@@ -2,11 +2,6 @@ import SwiftUI
 
 // MARK: - أدوات الملف
 
-/// السطر الأول من نصّ الحكم — للمعاينة في القائمة دون قصّ كلمة في منتصفها.
-private func ahkamFirstLine(_ text: String) -> String {
-    text.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? text
-}
-
 /// نصّ الحكم كاملًا للنسخ والمشاركة: العنوان، ثم الحكم، ثم أدلّته من مصدرها،
 /// ثم رابط الفتوى إن وُجد. النصوص الشرعية تُقرأ من ملفّاتها لا تُكتب هنا.
 private func ahkamShareText(_ item: AhkamItem) -> String {
@@ -74,20 +69,18 @@ struct AhkamView: View {
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
     }
 
-    /// بطاقة التعريف: ملاحظة الملف إن وُجدت، وإلا سطر واحد يشرح القسم.
+    /// بطاقة التعريف: العنوان، وسطرٌ واحد يبيّن أنّها إرشادٌ لا فتوى.
     private var intro: some View {
-        let note = AhkamLibrary.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        return AtharCard(padding: 16) {
-            HStack(alignment: .top, spacing: 14) {
+        AtharCard(padding: 16) {
+            HStack(alignment: .center, spacing: 14) {
                 IconChip(icon: "list.bullet.clipboard", size: .lg)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(loc("أحكام العبادات"))
                         .font(Theme.display(18, weight: .bold))
                         .foregroundStyle(Theme.ink)
-                    Text(note.isEmpty ? loc("أحكام عملية بدليلها") : note)
-                        .font(Theme.display(13))
+                    Text(loc("إرشاد عام على قول أهل السنة، وليس فتوى"))
+                        .font(Theme.display(12))
                         .foregroundStyle(Theme.inkSoft)
-                        .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -153,8 +146,7 @@ private struct AhkamTopicRow: View {
     let topic: AhkamTopic
 
     var body: some View {
-        InkRow(icon: topic.icon, title: topic.title, subtitle: topic.summary)
-            .lineLimit(3)
+        InkRow(icon: topic.icon, title: topic.title)
             .frame(minHeight: 56)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -201,18 +193,11 @@ struct AhkamTopicView: View {
 
     private var header: some View {
         AtharCard(padding: 16) {
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
                 IconChip(icon: topic.icon, size: .lg)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(topic.title)
-                        .font(Theme.display(18, weight: .bold))
-                        .foregroundStyle(Theme.ink)
-                    Text(topic.summary)
-                        .font(Theme.display(14))
-                        .foregroundStyle(Theme.inkSoft)
-                        .lineSpacing(5)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(topic.title)
+                    .font(Theme.display(18, weight: .bold))
+                    .foregroundStyle(Theme.ink)
                 Spacer(minLength: 0)
             }
         }
@@ -247,16 +232,10 @@ struct AhkamTopicView: View {
                 .frame(width: chip, height: chip)
                 .background(Circle().fill(Theme.chipFill(Theme.mark)))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(Theme.display(16, weight: .medium))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.leading)
-                Text(ahkamFirstLine(item.body))
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(1)
-            }
+            Text(item.title)
+                .font(Theme.display(16, weight: .medium))
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
             InkRowAccessoryView(accessory: .chevron)
         }
@@ -457,9 +436,6 @@ struct AhkamItemView: View {
                     .contentShape(Rectangle())
                 }
                 .pressable()
-                Text(loc("يفتح موقع الشيخ في المتصفح"))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

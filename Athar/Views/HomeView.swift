@@ -248,9 +248,11 @@ struct HomeView: View {
                             Text(loc("%1$@ من %2$@ من سنن اليوم", p.done.counterText, p.total.counterText))
                                 .font(Theme.display(15, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
-                            Text(read ? loc("قرأت الكهف اليوم") : loc("سورة الكهف تنتظرك"))
-                                .font(Theme.display(12))
-                                .foregroundStyle(Theme.inkFaint)
+                            if read {
+                                Text(loc("قرأت الكهف اليوم"))
+                                    .font(Theme.display(12))
+                                    .foregroundStyle(Theme.inkFaint)
+                            }
                             InkStroke(progress: p.fraction, weight: 1.5)
                                 .frame(maxWidth: 180)
                                 .accessibilityHidden(true)
@@ -292,7 +294,7 @@ struct HomeView: View {
             NavigationLink { RamadanView() } label: {
                 HStack(spacing: 10) {
                     IconChip(icon: "moon.stars.fill", tint: Theme.accent(for: "dusk"), size: .sm)
-                    Text(loc("افتح صفحة رمضان وإمساكية الشهر"))
+                    Text(loc("صفحة رمضان"))
                         .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                     Spacer(minLength: 6)
                     Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
@@ -333,7 +335,7 @@ struct HomeView: View {
                     NavigationLink { KhatmahView() } label: {
                         HStack(spacing: 10) {
                             IconChip(icon: "books.vertical.fill", tint: Theme.accent(for: AppTab.khatmah.accentKey), size: .sm)
-                            Text(store.khatmahActive ? loc("ختمتك مستمرة — تابع القراءة") : loc("ابدأ ختمة رمضان: جزء كل يوم"))
+                            Text(store.khatmahActive ? loc("تابع ختمتك") : loc("ابدأ ختمة رمضان"))
                                 .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                             Spacer(minLength: 6)
                             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
@@ -632,16 +634,10 @@ struct HomeView: View {
                         // صدقة اليوم)، فلا تقفز الأيقونة من حافة إلى أخرى أثناء التمرير.
                         IconChip(icon: category.icon, tint: Theme.accent(for: category.accent), size: .lg)
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(category.title)
-                                .font(Theme.display(23, weight: .bold))
-                                .foregroundStyle(Theme.ink)
-                            Text(category.subtitle)
-                                .font(Theme.display(13))
-                                .foregroundStyle(Theme.inkSoft)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(category.title)
+                            .font(Theme.display(23, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
 
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
@@ -669,8 +665,6 @@ struct HomeView: View {
                     SectionHeader(title: loc("أقسام أخرى"))
                 }
                 .buttonStyle(.plain)
-                // محاذاة علوية: البلاطات متساوية الارتفاع بحجز سطرَي الوصف، وإن اختلفت
-                // بقيت رؤوسها على خطّ واحد بدل توسيط الأقصر منها.
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12, alignment: .top),
                                     GridItem(.flexible(), spacing: 12, alignment: .top)], spacing: 12) {
                     ForEach(off) { tab in
@@ -750,7 +744,7 @@ struct HomeView: View {
                         Text(loc("يوجد تحديث جديد لأثر"))
                             .font(Theme.display(15, weight: .semibold))
                             .foregroundStyle(Theme.ink)
-                        Text(loc("الإصدار %1$@ في المتجر — حدّثه لتستفيد من تصحيح الأخطاء والتحسينات.", v))
+                        Text(loc("الإصدار %1$@", v))
                             .font(Theme.display(12))
                             .foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -827,13 +821,13 @@ private struct HomeRadioCard: View {
     private var isThisSource: Bool { radio.source?.id == source.id }
     private var playing: Bool { isThisSource && radio.isPlaying }
 
-    /// سطر الحالة تحت العنوان — من المشغّل نفسه، وإلا وصفٌ قصير للبثّ.
-    private var statusText: String {
+    /// سطر الحالة تحت العنوان — من المشغّل نفسه، ولا سطر قبل التشغيل.
+    private var statusText: String? {
         if isThisSource, radio.error != nil { return loc("تعذّر الاتصال") }
         if isThisSource, radio.isBuffering { return loc("جارٍ الاتصال…") }
         if playing { return loc("يُبثّ الآن") }
         if isThisSource { return loc("متوقّف") }   // محمَّلة لكن موقوفة — بلفظ RadioView نفسه
-        return loc("بثّ رسمي متواصل")
+        return nil
     }
 
     var body: some View {
@@ -859,10 +853,12 @@ private struct HomeRadioCard: View {
                     .foregroundStyle(Theme.ink)
                 HStack(spacing: 6) {
                     RadioLivePill(color: live)
-                    Text(statusText)
-                        .font(Theme.display(11))
-                        .foregroundStyle(playing ? Theme.inkSoft : Theme.inkFaint)
-                        .lineLimit(1)
+                    if let statusText {
+                        Text(statusText)
+                            .font(Theme.display(11))
+                            .foregroundStyle(playing ? Theme.inkSoft : Theme.inkFaint)
+                            .lineLimit(1)
+                    }
                 }
             }
             Spacer(minLength: 0)

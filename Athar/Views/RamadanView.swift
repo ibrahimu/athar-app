@@ -24,8 +24,6 @@ struct RamadanView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("رمضان مع أثر")
                                 .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
-                            Text("للصيام والقيام ووردك اليومي")
-                                .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
                             HStack(spacing: 5) {
                                 Image(systemName: "location.fill")
                                     .font(.system(size: 10, weight: .semibold))
@@ -75,7 +73,7 @@ struct RamadanView: View {
         switch section {
         case .timetable:
             NavigationLink { RamadanTimetableView(start: start, count: length) } label: {
-                tile("إمساكية رمضان", detail: "\(store.placeName) · \(length) يومًا · الإمساك والفجر والإفطار", icon: "calendar")
+                tile("إمساكية رمضان", detail: "\(store.placeName) · \(length) يومًا", icon: "calendar")
             }.buttonStyle(.plain)
         case .qada:
             NavigationLink { FastingQadaView() } label: {
@@ -83,27 +81,29 @@ struct RamadanView: View {
             }.buttonStyle(.plain)
         case .readings:
             NavigationLink { ReadingPathsView() } label: {
-                tile("قراءاتي", detail: "لكل ختمة ومراجعة موضعها المحفوظ", icon: "signpost.right")
+                tile("قراءاتي", icon: "signpost.right")
             }.buttonStyle(.plain)
         case .qiyam:
             NavigationLink { QiyamReaderView() } label: {
-                tile("مصحف القيام", detail: "المصحف كاملًا في 200 لوحة قراءة مكثّفة", icon: "book.pages")
+                tile("مصحف القيام", icon: "book.pages")
             }.buttonStyle(.plain)
         case .adhkar:
             NavigationLink { AdhkarIndexView(embedded: true) } label: {
-                tile("الأذكار", detail: "الصباح والمساء والأدعية من مصادرها", icon: "sparkles")
+                tile("الأذكار", icon: "sparkles")
             }.buttonStyle(.plain)
         }
     }
     /// صفّ الباب بنسق InkRow: رقاقةٌ ملوّنة بلون رمضان (لون الطابع، أو اللون الذي اختاره
     /// صاحبُ الصفحة)، وعنوانٌ بالحبر ووصفٌ باهت، وسهم.
-    private func tile(_ title: String, detail: String, icon: String) -> some View {
+    private func tile(_ title: String, detail: String? = nil, icon: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
             chip(icon, size: .md)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(Theme.display(16, weight: .medium)).foregroundStyle(Theme.ink)
-                Text(detail).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
@@ -197,14 +197,12 @@ private struct RamadanCustomizationView: View {
                         Text("29 يومًا").tag(Optional(29)); Text("30 يومًا").tag(Optional(30))
                     }
                     Button("العودة إلى التاريخ المحسوب") { store.clearRamadanManual() }
-                } header: { Text("بداية الشهر") } footer: {
-                    Text("التاريخ المحسوب وفق أم القرى وضبط التاريخ الهجري. عدّله بما يوافق إعلان بلدك؛ أوقات الإمساكية تتبع المدينة وطريقة الحساب في إعدادات الصلاة.")
-                }
+                } header: { Text("بداية الشهر") }
                 .listRowBackground(Theme.surface)
     }
 
     private var cardsSection: some View {
-                Section("البطاقات — اسحب لترتيبها") {
+                Section("البطاقات") {
                     ForEach(store.ramadanPreferences.sections) { section in
                         Toggle(section.title, isOn: Binding(get: { !store.ramadanPreferences.hidden.contains(section) }, set: { visible in
                             var p = store.ramadanPreferences
@@ -241,7 +239,7 @@ struct FastingQadaView: View {
                 if let lastValue {
                     Button(loc("تراجع عن آخر تسجيل")) { store.fastingDaysOwed = lastValue; self.lastValue = nil }
                 }
-            } footer: { Text(loc("عدّاد شخصي؛ أدخل عدد الأيام المطلوب قضاؤها، ثم سجّل ما أتممته. لا يغيّر سجل الصلاة أو عدّادات رمضان الأخرى.")) }
+            }
             .listRowBackground(Theme.surface)
         }
         .scrollContentBackground(.hidden)
@@ -278,8 +276,8 @@ struct RamadanTimetableView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 Text(store.placeName).font(Theme.display(24, weight: .bold))
-                Text("الإمساك هنا عند أذان الفجر. الإفطار عند المغرب. راجع ضبط المدينة والمواقيت، وطابق بداية الشهر مع الإعلان المحلي.")
-                    .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
+                Text("الإمساك هنا عند أذان الفجر")
+                    .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                 NavigationLink("ضبط المدينة والمواقيت") { PrayerSettingsView() }
                     .font(Theme.display(14, weight: .semibold))
                     .foregroundStyle(Theme.mark)

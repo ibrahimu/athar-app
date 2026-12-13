@@ -75,10 +75,6 @@ struct KhatmahView: View {
                 Text(loc("ابدأ ختمتك"))
                     .font(Theme.display(24, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                Text(loc("حدّد مدة الختمة، ونحسب لك ورد كل يوم\nونتابع معك أين وصلت."))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
             }
             .padding(.top, 10)
             .appearStagger(0)
@@ -129,10 +125,7 @@ struct KhatmahView: View {
                                     // الحلقة غير المختارة بلون الفاصل كانت تكاد تختفي على البطاقة البيضاء؛
                                     // رمادي أوضح يجعل الصفوف الثلاثة تُقرأ مجموعةً واحدة يُختار منها.
                                     .foregroundStyle(mode == m ? ink : Theme.inkFaint.opacity(0.55))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(m.title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                                    Text(m.detail).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
-                                }
+                                Text(m.title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                 Spacer()
                             }
                             .padding(.horizontal, 14).padding(.vertical, 11)
@@ -531,9 +524,9 @@ struct KhatmahView: View {
         )
     }
 
-    private var planSubtitle: String {
+    private var planSubtitle: String? {
         guard store.khatmahPlanActive, let target = store.khatmahTargetDate else {
-            return loc("وزّع ما بقي على الأيام حتى تاريخ تختاره")
+            return nil
         }
         return store.khatmahPlanOverdue
             ? loc("انتهى الموعد — اختر تاريخًا جديدًا")
@@ -639,10 +632,6 @@ struct KhatmahView: View {
             Text(loc("تمّت الختمة — تقبّل الله"))
                 .font(Theme.display(19, weight: .bold))
                 .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-            Text(loc("ختمتَ المصحف كاملًا. ابدأ ختمة جديدة متى شئت."))
-                .font(Theme.display(13))
-                .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)
 
             // الدعاء قبل «ختمة جديدة»: من ختم يدعو أوّلًا ثم يستأنف.

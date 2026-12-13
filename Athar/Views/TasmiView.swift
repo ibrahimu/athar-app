@@ -168,8 +168,8 @@ struct TasmiView: View {
     }
 
     private var footer: some View {
-        Text(loc("التعرّف على الكلام تقريبي، والحكم الأخير لك ولمعلّمك. لا يُحفظ صوتك، ولا يُرسل إلا إذا كان جهازك لا يدعم التعرّف المحلي."))
-            .font(Theme.display(11)).foregroundStyle(Theme.inkFaint).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        Text(loc("التعرّف تقريبي، والحكم لك ولشيخك"))
+            .font(Theme.display(11)).foregroundStyle(Theme.inkSoft).multilineTextAlignment(.center)
     }
 }
 

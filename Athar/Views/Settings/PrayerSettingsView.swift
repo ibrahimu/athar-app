@@ -57,8 +57,7 @@ struct PrayerSettingsView: View {
             SettingsGroupTitle(text: loc("السفر"), tint: Theme.accent(for: "sea"))
             SettingsCard {
                 SettingsRow(icon: "airplane", tint: Theme.accent(for: "sea"),
-                            title: loc("وضع السفر"),
-                            subtitle: loc("ركعتان في الرباعية، ويمكنك جمع الصلاتين")) {
+                            title: loc("وضع السفر")) {
                     Toggle("", isOn: Binding(
                         get: { store.travelMode },
                         set: { on in
@@ -72,16 +71,10 @@ struct PrayerSettingsView: View {
                 if store.travelMode {
                     SettingsDivider()
                     SettingsRow(icon: "arrow.triangle.merge", tint: Theme.accent(for: "dusk"),
-                                title: loc("الجمع"), subtitle: store.travelJoin.detail) {
+                                title: loc("الجمع")) {
                         SettingsValue(text: store.travelJoin.title)
                     }
                 }
-            }
-            if store.travelMode {
-                Text(loc("تجد التفاصيل وخيار الجمع في شاشة «الصلاة»."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .frame(maxWidth: .infinity)
             }
         }
     }
@@ -122,7 +115,7 @@ struct PrayerSettingsView: View {
                 NavigationLink { PrayerOffsetsView() } label: {
                     SettingsRow(icon: "plusminus.circle.fill", tint: Theme.accent(for: "noon"),
                                 title: loc("ضبط المواقيت بالدقائق"),
-                                subtitle: store.hasPrayerOffsets ? loc("معدَّلة — اضغط للمراجعة") : loc("زد أو أنقص دقائق لتطابق مسجدك")) {
+                                subtitle: store.hasPrayerOffsets ? loc("معدَّلة") : nil) {
                         chevron
                     }
                 }
@@ -138,8 +131,7 @@ struct PrayerSettingsView: View {
             SettingsGroupTitle(text: loc("تنبيهات الصلاة"), tint: Theme.accent(for: "gold"))
             SettingsCard {
                 SettingsRow(icon: "bell.and.waves.left.and.right.fill", tint: Theme.accent,
-                            title: loc("rowAthan"),
-                            subtitle: loc("subAthan")) {
+                            title: loc("rowAthan")) {
                     Toggle("", isOn: Binding(
                         get: { store.athanAlerts },
                         set: { enabled in
@@ -208,7 +200,7 @@ struct PrayerSettingsView: View {
                     NavigationLink { PrayerAlertsView() } label: {
                         SettingsRow(icon: "slider.horizontal.below.rectangle", tint: Theme.accent(for: "dusk"),
                                     title: loc("تخصيص كل صلاة"),
-                                    subtitle: store.hasCustomPrayerPrefs ? loc("مخصَّصة — اضغط للمراجعة") : loc("صوت أو صمت أو تنبيه مسبق لكل صلاة")) {
+                                    subtitle: store.hasCustomPrayerPrefs ? loc("مخصَّصة") : nil) {
                             chevron
                         }
                     }
@@ -219,10 +211,7 @@ struct PrayerSettingsView: View {
                     // فلا يُملى عليه ما يستحقّ أن يقطع صمته: الأذان يصله فيه ما لم يمنعه،
                     // وإن منعه نزل إلى المستوى العادي فينتظره في مركز الإشعارات.
                     SettingsRow(icon: "moon.zzz.fill", tint: Theme.accent(for: "night"),
-                                title: loc("يصلك في وضع التركيز"),
-                                subtitle: store.athanBreaksFocus
-                                    ? loc("يصلك الأذان حتى لو كان جهازك على «عدم الإزعاج»")
-                                    : loc("لا يقاطعك الأذان في وضع التركيز، وتجده في مركز الإشعارات")) {
+                                title: loc("يصلك في وضع التركيز")) {
                         Toggle("", isOn: Binding(
                             get: { store.athanBreaksFocus },
                             set: { on in
@@ -242,8 +231,7 @@ struct PrayerSettingsView: View {
                 // ومن iOS 26 يُجدوَل أيضًا «حان الآن أذان …» ليبدأ عند الأذان نفسه ولو كان التطبيق
                 // مغلقًا؛ صوته من منتقي صوت الأذان أعلاه، ويصمت إن كان تنبيه الأذان يحمل الصوت.
                 SettingsRow(icon: "bell.badge.fill", tint: Theme.accent(for: "sea"),
-                            title: loc("أيقونة الأذان في الجزيرة الديناميكية وشاشة القفل"),
-                            subtitle: liveActivitySubtitle) {
+                            title: loc("أيقونة الأذان في الجزيرة الديناميكية وشاشة القفل")) {
                     Toggle("", isOn: Binding(
                         get: { store.liveActivityEnabled },
                         set: { enabled in
@@ -267,36 +255,16 @@ struct PrayerSettingsView: View {
                 }
                 .buttonStyle(.plain)
             }
-            if store.athanAlerts { coverage }
         }
         .animation(Motion.smooth, value: store.athanAlerts)
     }
 
-    /// وصف «أيقونة الأذان»: ما يظهر ومتى. «حان الآن» بالبدء المجدول لا يكون قبل iOS 26.
-    private var liveActivitySubtitle: String {
-        if #available(iOS 26.0, *) {
-            return loc("عدّ تنازلي قبل الأذان بنصف ساعة، و«حان الآن» عند دخول الوقت ولو كان التطبيق مغلقًا — وفي CarPlay أيضًا. الصوت يتبع صوت الأذان. متوقف حتى تشغّله")
-        }
-        return loc("عدّ تنازلي للصلاة القادمة قبل الأذان بنصف ساعة. متوقف حتى تشغّله")
-    }
-
     /// مدى التغطية في سطر الصفّ نفسه: الرقم الذي يسأل عنه الناس أوّلًا يُرى بلا فتح صفحة.
-    private var healthSubtitle: String {
+    private var healthSubtitle: String? {
         guard let date = store.defaults.object(forKey: Reminders.coverageKey) as? Date else {
-            return loc("الإذن والصوت وعدد التنبيهات المجدولة")
+            return nil
         }
         return loc("الأذان مجدول حتى %1$@", Reminders.momentText(date, timeZone: store.placeTimeZone))
-    }
-
-    /// تذكيرٌ صريح بأن التغطية منتهية: سقف النظام لا يحتمل أكثر من أيام، والتجديد
-    /// لا يقع إلا بفتح التطبيق — فقولُها مرّةً أصدق من صمتٍ يظنّه المستخدم ضمانًا.
-    private var coverage: some View {
-        Text(loc("افتح أثر كل بضعة أيام لتجديد التنبيهات. سنذكّرك قبل نهاية التغطية، لكن استمرارها يحتاج فتح التطبيق."))
-            .font(Theme.display(12))
-            .foregroundStyle(Theme.inkSoft)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 6)
     }
 
     private var chevron: some View {

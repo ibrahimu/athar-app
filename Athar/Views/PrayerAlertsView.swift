@@ -11,17 +11,6 @@ struct PrayerAlertsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                // ملاحظةٌ بنسيج ملاحظات شاشة الصلاة: رقاقةٌ ملوّنة على ورقٍ بحدٍّ شعري.
-                HStack(alignment: .top, spacing: 12) {
-                    IconChip(icon: "info.circle", size: .md)
-                    Text(loc("يُطبَّق على تنبيه دخول الوقت. خيار «حسب الإعداد العام» يأخذ دقائق التنبيه المسبق من الإعداد العام."))
-                        .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(12)
-                .background(CardSurface(radius: Theme.corner, elevation: .e0))
-
                 ForEach(prayers) { p in card(p) }
 
                 if store.hasCustomPrayerPrefs {
@@ -59,7 +48,7 @@ struct PrayerAlertsView: View {
     private func card(_ p: Prayer) -> some View {
         let prefs = store.prayerPrefs(p)
         return SettingsCard {
-            SettingsRow(icon: p.icon, tint: p.inkTint, title: p.title, subtitle: prefs.enabled ? nil : loc("لا تنبيه لهذه الصلاة")) {
+            SettingsRow(icon: p.icon, tint: p.inkTint, title: p.title) {
                 Toggle("", isOn: Binding(get: { prefs.enabled }, set: { v in var n = prefs; n.enabled = v; save(n, p) }))
                     .labelsHidden().accessibilityLabel(loc("تنبيه %1$@", p.title))
             }

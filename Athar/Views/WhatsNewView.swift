@@ -51,10 +51,6 @@ struct WhatsNewView: View {
                         Text(loc("جديد أثر %1$@", Self.version))
                             .font(Theme.display(24, weight: .bold))
                             .foregroundStyle(Theme.ink)
-                        Text(loc("مصحف المدينة، والقراءة المريحة، واستوديو الآيات، والعطاء."))
-                            .font(Theme.display(13))
-                            .foregroundStyle(Theme.inkSoft)
-                            .multilineTextAlignment(.center)
                     }
                     .padding(.top, 22)
 
@@ -65,7 +61,7 @@ struct WhatsNewView: View {
                                 if let tab = item.tab { onOpen?(tab) }
                             } label: {
                                 InkRow(icon: item.icon, tint: Theme.accent(for: item.accent),
-                                       title: item.title, subtitle: item.detail,
+                                       title: item.title,
                                        accessory: item.tab == nil ? .none : .chevron)
                             }
                             .buttonStyle(.plain)

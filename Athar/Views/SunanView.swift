@@ -51,14 +51,9 @@ struct SunanView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     IconChip(icon: AppTab.sunan.icon, size: .lg)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(loc("%1$@ ركعة في اليوم والليلة", SunanLibrary.muakkadahCount.counterText))
-                            .font(Theme.display(18, weight: .bold))
-                            .foregroundStyle(Theme.ink)
-                        Text(loc("الرواتب المؤكّدة التي داوم عليها النبي ﷺ"))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkSoft)
-                    }
+                    Text(loc("%1$@ ركعة في اليوم والليلة", SunanLibrary.muakkadahCount.counterText))
+                        .font(Theme.display(18, weight: .bold))
+                        .foregroundStyle(Theme.ink)
                 }
                 Rectangle().fill(Theme.mark).frame(width: 24, height: 1.5)
                     .accessibilityHidden(true)
@@ -149,7 +144,6 @@ struct SunanView: View {
             legendItem(filled: true, text: loc("راتبة مؤكّدة"))
             legendItem(filled: false, text: loc("مستحبّة"))
             Spacer()
-            Text(loc("اضغط على أي رقم لعرض تفاصيله")).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
         }
         .padding(.horizontal, 4)
     }
@@ -182,13 +176,13 @@ struct SunanView: View {
         }
     }
 
+    /// أساس العدد في سطرٍ واحد.
     private var footer: some View {
-        Text(SunanLibrary.note)
+        Text(loc("الرواتب: حديث أم حبيبة عند مسلم، وتفصيلها عند الترمذي"))
             .font(Theme.display(11))
-            .foregroundStyle(Theme.inkFaint)
+            .foregroundStyle(Theme.inkSoft)
             .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
     }
 
     /// منسّق شاشة الصلاة نفسه: «5:26 ص» لا «5:26» مجرّدة، فتستوي الشاشتان.

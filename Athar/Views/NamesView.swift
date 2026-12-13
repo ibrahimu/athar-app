@@ -35,7 +35,6 @@ struct NamesView: View {
                         searchField.appearStagger(1)
                         grid
                         if filtered.isEmpty { noResults }
-                        footer
                     }
                 }
                 .padding(.horizontal, Theme.gutter)
@@ -169,30 +168,11 @@ struct NamesView: View {
     }
 
     private var noResults: some View {
-        ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass",
-                               description: Text(loc("جرّب اسمًا آخر.")))
+        ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass")
             .padding(.top, 20)
     }
 
-    // MARK: الذيل والحالة الفارغة
-
-    @ViewBuilder
-    private var footer: some View {
-        let lines = [NamesLibrary.sourceNote, NamesLibrary.note].filter { !$0.isEmpty }
-        if !lines.isEmpty {
-            VStack(spacing: 6) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line)
-                        .font(Theme.display(12, weight: .regular))
-                        .foregroundStyle(Theme.inkFaint)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 10)
-        }
-    }
+    // MARK: الحالة الفارغة
 
     /// ملفّ الأسماء قد يكون فارغًا أثناء الإعداد — لا شاشة خطأ، بل هدوء.
     private var placeholder: some View {

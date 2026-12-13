@@ -179,77 +179,51 @@ struct OnboardingView: View {
                 Text(loc("مرحبًا بك في أثر"))
                     .font(Theme.display(22, weight: .bold))
                     .foregroundStyle(Theme.ink)
-
-                Text(loc("مصحف وتفسير وأذكار ومواقيت وحديث — بلا إعلانات، مع خدمات سحابية اختيارية"))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             SettingsCard {
-                feature("book.closed.fill", Theme.accent,
-                        loc("المصحف والتفسير"), loc("مصحف كامل مع تفسير ميسّر وحفظ ومراجعة"))
+                feature("book.closed.fill", Theme.accent, loc("المصحف والتفسير"))
                 SettingsDivider()
-                feature("bell.and.waves.left.and.right.fill", Theme.accent(for: "dawn"),
-                        loc("مواقيت الصلاة والأذان"), loc("مواقيت حسب موقعك وتنبيه بصوت الأذان"))
+                feature("bell.and.waves.left.and.right.fill", Theme.accent(for: "dawn"), loc("مواقيت الصلاة والأذان"))
                 SettingsDivider()
-                feature("sparkles", Theme.accent(for: "calm"),
-                        loc("الأذكار والحديث"), loc("أذكار الصباح والمساء وأحاديث مشروحة"))
+                feature("sparkles", Theme.accent(for: "calm"), loc("الأذكار والحديث"))
                 SettingsDivider()
-                feature("dot.radiowaves.left.and.right", Theme.accent(for: "sea"),
-                        loc("التلاوة والبث المباشر"), loc("تلاوات لقرّاء مختارين وبثّ مباشر"))
+                feature("dot.radiowaves.left.and.right", Theme.accent(for: "sea"), loc("التلاوة والبث المباشر"))
                 SettingsDivider()
-                feature("applewatch", Theme.accent(for: "night"),
-                        loc("الساعة والويدجت"), loc("المواقيت والأذكار على معصمك وشاشتك الرئيسية"))
+                feature("applewatch", Theme.accent(for: "night"), loc("الساعة والويدجت"))
             }
         }
     }
 
-    private func feature(_ icon: String, _ tint: Color, _ title: String, _ sub: String) -> some View {
-        SettingsRow(icon: icon, tint: tint, title: title, subtitle: sub)
+    private func feature(_ icon: String, _ tint: Color, _ title: String) -> some View {
+        SettingsRow(icon: icon, tint: tint, title: title)
     }
 
     // MARK: ٣ — التنبيهات
 
     private var reminders: some View {
         VStack(spacing: 22) {
-            VStack(spacing: 8) {
-                Text(loc("التنبيهات"))
-                    .font(Theme.display(22, weight: .bold))
-                    .foregroundStyle(Theme.ink)
-                Text(loc("اختر ما تحب أن نُذكّرك به، ونتكفّل بالباقي."))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
-            }
+            Text(loc("التنبيهات"))
+                .font(Theme.display(22, weight: .bold))
+                .foregroundStyle(Theme.ink)
 
             SettingsCard {
-                row("sunrise.fill", Theme.accent(for: "dawn"), loc("أذكار الصباح والمساء"),
-                    loc("تذكير في الوقت الذي تختاره"), $wantAdhkar)
+                row("sunrise.fill", Theme.accent(for: "dawn"), loc("أذكار الصباح والمساء"), $wantAdhkar)
                 SettingsDivider()
-                row("bell.and.waves.left.and.right.fill", Theme.accent, loc("أوقات الصلاة"),
-                    loc("تنبيه عند دخول كل وقت"), $wantAthan)
+                row("bell.and.waves.left.and.right.fill", Theme.accent, loc("أوقات الصلاة"), $wantAthan)
                 SettingsDivider()
-                row("moon.stars.fill", Theme.accent(for: "night"), loc("قيام الليل"),
-                    loc("عند دخول ثلث الليل الآخر"), $wantQiyam)
+                row("moon.stars.fill", Theme.accent(for: "night"), loc("قيام الليل"), $wantQiyam)
                 SettingsDivider()
-                row("drop.fill", Theme.accent(for: "sea"), loc("الاستغفار والتسبيح"),
-                    loc("تذكير خفيف على مدار اليوم"), $wantIstighfar)
+                row("drop.fill", Theme.accent(for: "sea"), loc("الاستغفار والتسبيح"), $wantIstighfar)
                 SettingsDivider()
-                row("book.pages.fill", Theme.accent(for: "gold"), loc("ورد القرآن"),
-                    loc("تذكير بوردك اليومي"), $wantWird)
+                row("book.pages.fill", Theme.accent(for: "gold"), loc("ورد القرآن"), $wantWird)
             }
-
-            hint("slider.horizontal.3",
-                 loc("يمكنك تخصيص تنبيه كل صلاة على حدة لاحقًا من الإعدادات ← تخصيص كل صلاة."))
         }
     }
 
     private func row(_ icon: String, _ tint: Color, _ title: String,
-                     _ sub: String, _ on: Binding<Bool>) -> some View {
-        SettingsRow(icon: icon, tint: tint, title: title, subtitle: sub) {
+                     _ on: Binding<Bool>) -> some View {
+        SettingsRow(icon: icon, tint: tint, title: title) {
             // المفتاح بلا عنوان مرئي، فيقرأ VoiceOver اسم الصف بدل «مفتاح» فقط.
             Toggle("", isOn: on).labelsHidden()
                 .accessibilityLabel(title)
@@ -290,34 +264,21 @@ struct OnboardingView: View {
     /// والتلميح تحت مفتاحه مباشرةً لا في ذيل الصفحة حيث يختفي خلف الأزرار.
     private var athan: some View {
         VStack(spacing: 14) {
-            VStack(spacing: 6) {
-                Text(loc("الأذان"))
-                    .font(Theme.display(22, weight: .bold))
-                    .foregroundStyle(Theme.ink)
-                Text(loc("اختر صوت المؤذّن، واستمع قبل أن تقرّر."))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
-            }
+            Text(loc("الأذان"))
+                .font(Theme.display(22, weight: .bold))
+                .foregroundStyle(Theme.ink)
 
             // المتغيّر نفسه الذي تكتبه خطوة التذكيرات في «أوقات الصلاة»، فالمفتاحان متزامنان.
             SettingsCard {
-                row("bell.and.waves.left.and.right.fill", athanTint, loc("الأذان عند دخول وقت الصلاة"),
-                    loc("تنبيه بصوت المؤذّن الذي تختاره"), $wantAthan)
+                row("bell.and.waves.left.and.right.fill", athanTint, loc("الأذان عند دخول وقت الصلاة"), $wantAthan)
             }
 
             // المفتاح بلا إذن إشعارات لا يفعل شيئًا، فالتلميح يقول ذلك صراحةً — تحت المفتاح لا آخر الصفحة.
-            if !wantAthan {
-                hint("speaker.slash.fill",
-                     loc("الصوت المختار يُستعمل حين تفعّل تنبيه الصلاة، الآن أو لاحقًا من الإعدادات."))
-            } else if notifStatus == .authorized {
-                hint("waveform",
-                     loc("يصلك أوّل ثلاثين ثانية من الأذان المختار عند كل وقت."))
-            } else if notifStatus == .notDetermined {
+            if wantAthan, notifStatus == .notDetermined {
                 // لم يُطلب الإذن (ضغط «لاحقًا» في خطوة التذكيرات)، ولا نطلبه هنا: التفعيل من الإعدادات.
                 hint("bell.badge",
                      loc("لم يُطلب إذن الإشعارات بعد؛ فعّل الأذان لاحقًا من الإعدادات ← الصلاة."))
-            } else {
+            } else if wantAthan, notifStatus != .authorized {
                 hint("bell.slash.fill",
                      loc("الإشعارات متوقفة. اسمح بها من إعدادات الجهاز ليصلك الأذان."),
                      action: (loc("فتح الإعدادات"), openSystemSettings))
@@ -359,20 +320,12 @@ struct OnboardingView: View {
                             .font(.system(size: 18))
                             .foregroundStyle(selected ? Theme.mark : Theme.inkFaint)   // المختار بلون العلامة؛ وhairline يكاد يختفي
 
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(sound.title)
-                                .font(Theme.display(15, weight: selected ? .semibold : .regular))
-                                .foregroundStyle(Theme.ink)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                            Text(Self.detailWithoutLicence(sound.detail))
-                                .font(Theme.display(11))
-                                .foregroundStyle(Theme.inkFaint)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                        }
+                        Text(sound.title)
+                            .font(Theme.display(15, weight: selected ? .semibold : .regular))
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
@@ -395,15 +348,6 @@ struct OnboardingView: View {
                                                   : loc("استمع إلى %1$@", sound.title))
                 }
             }
-
-            if isPlaying {
-                Text(loc("يُشغَّل التسجيل الكامل — التنبيه يستخدم أوّل 30 ثانية"))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkSoft)
-                    .padding(.top, 6)
-                    .padding(.leading, 28)
-                    .transition(.opacity)
-            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -414,15 +358,9 @@ struct OnboardingView: View {
 
     private var appearance: some View {
         VStack(spacing: 22) {
-            VStack(spacing: 8) {
-                Text(loc("المظهر"))
-                    .font(Theme.display(22, weight: .bold))
-                    .foregroundStyle(Theme.ink)
-                Text(loc("اختر ما يريح عينك — ويمكنك تغييره متى شئت من الإعدادات."))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
-            }
+            Text(loc("المظهر"))
+                .font(Theme.display(22, weight: .bold))
+                .foregroundStyle(Theme.ink)
 
             VStack(spacing: 8) {
                 SettingsGroupTitle(text: loc("خط الواجهة"), tint: Theme.accent(for: "dusk"))
@@ -431,11 +369,6 @@ struct OnboardingView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(loc("خط الواجهة"))
-                Text(loc("لا يمسّ النص الشرعي: الأذكار والأحاديث تبقى بخط النسخ، والآيات بخط المصحف."))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
             }
 
             VStack(spacing: 8) {
@@ -529,13 +462,7 @@ struct OnboardingView: View {
                 .labelsHidden()
                 .accessibilityLabel(loc("أيقونة التطبيق"))
 
-                if iconMode == .theme {
-                    Text(loc("تأخذ أيقونة التطبيق اللون الذي اخترته، وتتغيّر معه كلما غيّرته."))
-                        .font(Theme.display(11))
-                        .foregroundStyle(Theme.inkFaint)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                } else {
+                if iconMode != .theme {
                     ScrollView(.horizontal) {
                         HStack(spacing: 12) {
                             ForEach(AppIconChoice.allCases) { iconChoiceTile($0) }
@@ -849,12 +776,6 @@ private struct OnboardingLocationStep: View {
                 Text(loc("حدّد موقعك"))
                     .font(Theme.display(22, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                Text(loc("تُحسب المواقيت والقبلة على جهازك. قد تستخدم Apple موقعك للتعرّف على اسم المدينة"))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(spacing: 10) {

@@ -24,8 +24,7 @@ struct RadioView: View {
                     LiveSleepRow(tint: tint).appearStagger(1)
                     NavigationLink { LiveView() } label: {
                         AtharLinkRow(icon: "dot.radiowaves.left.and.right", tint: tint,
-                                     title: loc("البث المباشر"),
-                                     subtitle: loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين"))
+                                     title: loc("البث المباشر"))
                     }
                     .pressable()
                     .appearStagger(2)
@@ -53,11 +52,6 @@ struct RadioView: View {
                     Text(source.title)
                         .font(Theme.display(22, weight: .bold))
                         .foregroundStyle(Theme.ink)
-                    Text(source.subtitle)
-                        .font(Theme.display(12))
-                        .foregroundStyle(Theme.inkSoft)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                     RadioLivePill(color: Theme.danger)
                         .padding(.top, 2)
                 }
@@ -76,7 +70,6 @@ struct RadioView: View {
                     }
                     .pressable()
                 }
-                note
             }
             .frame(maxWidth: .infinity)
         }
@@ -152,20 +145,6 @@ struct RadioView: View {
                 .foregroundStyle(Theme.inkFaint)
         }
     }
-
-    /// تذييل بطاقة المشغّل: كان سطرًا سائبًا بين بطاقتين، وهو وصفٌ لهذا الزرّ وحده.
-    private var note: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "lock.iphone")
-                .font(.system(size: 11, weight: .semibold))
-            Text(loc("يستمر في الخلفية وتتحكّم به من شاشة القفل"))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(Theme.display(11))
-        .foregroundStyle(Theme.inkFaint)
-        .multilineTextAlignment(.center)
-        .accessibilityElement(children: .combine)
-    }
 }
 
 // MARK: - مؤقّت نوم البثّ
@@ -191,8 +170,7 @@ struct LiveSleepRow: View {
                     showSleep = true
                 } label: {
                     SettingsRow(icon: "moon.zzz.fill", tint: tint,
-                                title: loc("مؤقّت النوم"),
-                                subtitle: loc("يتوقف البث تلقائيًا في الوقت الذي تختاره")) {
+                                title: loc("مؤقّت النوم")) {
                         HStack(spacing: 7) {
                             SettingsValue(text: radio.sleep.isOn ? loc("مفعَّل") : loc("مطفأ"))
                             Image(systemName: "chevron.forward")
@@ -262,11 +240,6 @@ struct LiveSleepTimerSheet: View {
                 AtharBackground(tint: Theme.accent, motif: false)
                 ScrollView {
                     VStack(spacing: 12) {
-                        Text(loc("يتوقف البث تلقائيًا، فتنام على ذكر الله."))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkFaint)
-                            .multilineTextAlignment(.center)
-                            .padding(.top, 4)
                         SettingsCard {
                             ForEach(Array(SleepTimer.liveChoices.enumerated()), id: \.element.id) { i, t in
                                 Button {

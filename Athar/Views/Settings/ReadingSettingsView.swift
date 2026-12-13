@@ -52,8 +52,7 @@ struct ReadingSettingsView: View {
                 if store.readingMode == .page || store.readingMode == .framed {
                     SettingsDivider()
                     SettingsRow(icon: "arrow.down.left.and.arrow.up.right", tint: Theme.accent(for: "noon"),
-                                title: loc("الصفحة كاملة على الشاشة"),
-                                subtitle: loc("تصغير الخط تلقائيًّا حتى تظهر الصفحة بدون تمرير")) {
+                                title: loc("الصفحة كاملة على الشاشة")) {
                         Toggle("", isOn: Binding(get: { store.fitPage }, set: { store.fitPage = $0 }))
                             .labelsHidden()
                             .accessibilityLabel(loc("الصفحة كاملة على الشاشة"))
@@ -72,8 +71,7 @@ struct ReadingSettingsView: View {
                 // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة —
                 // فيأتي بعد لون الصفحة الذي يتجاوزه، لا قبله.
                 SettingsRow(icon: "moon.fill", tint: Theme.accent(for: "night"),
-                            title: loc("ليلي تلقائيًّا"),
-                            subtitle: loc("بين العشاء والفجر حسب مواقيتك")) {
+                            title: loc("ليلي تلقائيًّا")) {
                     Toggle("", isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 }))
                         .labelsHidden()
                         .accessibilityLabel(loc("ليلي تلقائيًّا"))
@@ -81,8 +79,7 @@ struct ReadingSettingsView: View {
 
                 SettingsDivider()
                 // وضع الحفظ: يخفي بعض الكلمات فيُسمّع القارئ نفسه، والنقر على الآية يكشفها.
-                chipsBlock(icon: "eye.slash.fill", tint: Theme.accent(for: "hifz"), title: loc("وضع الحفظ"),
-                           footnote: loc("اضغط على الآية لإظهار المخفي منها. ومع التكرار الصوتي يصبح الحفظ أسهل.")) {
+                chipsBlock(icon: "eye.slash.fill", tint: Theme.accent(for: "hifz"), title: loc("وضع الحفظ")) {
                     ForEach(HifzHide.allCases) { h in
                         chip(icon: h.icon, title: h.title, on: store.hifzHide == h) {
                             store.hifzHide = h
@@ -121,7 +118,7 @@ struct ReadingSettingsView: View {
     // MARK: رقائق الاختيار
 
     /// صفّ عنوان ثم رقائق تحته — كما في لوحة القارئ، لكن داخل بطاقة الإعدادات.
-    private func chipsBlock<Chips: View>(icon: String, tint: Color, title: String, footnote: String? = nil,
+    private func chipsBlock<Chips: View>(icon: String, tint: Color, title: String,
                                          @ViewBuilder chips: () -> Chips) -> some View {
         // تُبنى الرقائق مرة هنا لا داخل مغلِّف HStack، فلا تُمرَّر مغلقة غير هاربة إلى مغلقة أخرى.
         let items = chips()
@@ -136,12 +133,6 @@ struct ReadingSettingsView: View {
             HStack(spacing: 8) { items }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(title)
-            if let footnote {
-                Text(footnote)
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

@@ -36,7 +36,6 @@ struct FridayView: View {
                     kahfBlock.appearStagger(2)
                     salawatBlock.appearStagger(3)
                     GivingPickCard().appearStagger(4)
-                    footer.appearStagger(5)
                 }
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 6)
@@ -143,10 +142,6 @@ struct FridayView: View {
                     if i < FridaySunan.count - 1 { InkDivider(inset: 14 + 34 + 12) }
                 }
             }
-            Text(loc("اضغط على السنّة لتعليمها، وعلى رمز الاقتباس لعرض دليلها"))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .padding(.horizontal, 4)
         }
     }
 
@@ -178,11 +173,14 @@ struct FridayView: View {
                                 .font(Theme.display(16, weight: done ? .semibold : .regular))
                                 .foregroundStyle(Theme.ink)
                                 .multilineTextAlignment(.leading)
-                            Text(ledgerLed && done ? loc("سُجّلت تلقائيًا من المصحف") : s.detail)
-                                .font(Theme.display(12))
-                                .foregroundStyle(Theme.inkFaint)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
+                            // حالةٌ لا وصف: تُذكر فقط حين سُجّل الكهف من المصحف.
+                            if ledgerLed && done {
+                                Text(loc("سُجّلت تلقائيًا من المصحف"))
+                                    .font(Theme.display(12))
+                                    .foregroundStyle(Theme.inkFaint)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         Spacer(minLength: 4)
                         if ledgerLed {
@@ -270,12 +268,13 @@ struct FridayView: View {
                                  : (kahfClosed ? loc("انتهى وقتها لهذه الجمعة") : loc("لم تُقرأ بعد")))
                                 .font(Theme.display(17, weight: .bold))
                                 .foregroundStyle(Theme.ink)
-                            Text(kahfRead ? loc("تقبّل الله — أُضيفت إلى إحصاءاتك")
-                                 : (kahfClosed ? loc("وقتها من مغرب الخميس إلى مغرب الجمعة. اقرأها متى شئت، وتُحتسب لك في الجمعة القادمة من ليلتها.")
-                                               : loc("افتحها كما تحب: صفحة كالمصحف أو آية آية")))
-                                .font(Theme.display(12))
-                                .foregroundStyle(Theme.inkSoft)
-                                .fixedSize(horizontal: false, vertical: true)
+                            // بعد انقضاء الوقت فقط: سطرٌ يبيّن حدّه.
+                            if kahfClosed && !kahfRead {
+                                Text(loc("وقتها من مغرب الخميس إلى مغرب الجمعة"))
+                                    .font(Theme.display(12))
+                                    .foregroundStyle(Theme.inkSoft)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         Spacer(minLength: 0)
                     }
@@ -423,13 +422,4 @@ struct FridayView: View {
         Haptics.step(enabled: store.hapticsEnabled)
     }
 
-    private var footer: some View {
-        Text(loc("تُمسح علامات هذه الصفحة وتبدأ من جديد في الجمعة القادمة"))
-            .font(Theme.display(11))
-            .foregroundStyle(Theme.inkFaint)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
-    }
 }

@@ -145,7 +145,7 @@ struct KhatmahWidgetView: View {
                             .font(.system(size: 12)).foregroundStyle(entry.moment.tint)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     } else {
-                        Text("ابدأ ختمتك وتابع تقدّمك")
+                        Text("ابدأ ختمتك")
                             .font(.system(size: 12)).foregroundStyle(entry.moment.inkSoft)
                             .lineLimit(2).minimumScaleFactor(0.8)
                     }

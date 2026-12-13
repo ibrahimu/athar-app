@@ -188,10 +188,6 @@ struct FridayWidgetView: View {
                             .font(.system(size: family == .systemSmall ? 24 : 20, weight: .bold, design: .rounded))
                             .foregroundStyle(entry.moment.tint)
                             .minimumScaleFactor(0.6).lineLimit(1)
-                        Text("الغسل والكهف والصلاة على النبي ﷺ")
-                            .font(.system(size: 11))
-                            .foregroundStyle(entry.moment.inkSoft)
-                            .lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

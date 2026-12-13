@@ -96,7 +96,6 @@ struct QiblaView: View {
                             magneticNote
                         }
                     }
-                    accuracyNote
                 }
                 .padding(.horizontal, Theme.gutter)
                 .padding(.top, 8)
@@ -369,10 +368,6 @@ struct QiblaView: View {
                 Text(loc("أنت عند الكعبة"))
                     .font(Theme.display(22, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                Text(loc("استقبل الكعبة مباشرة — لا تحتاج إلى بوصلة."))
-                    .font(Theme.display(14))
-                    .foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
         }
@@ -432,14 +427,6 @@ struct QiblaView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(loc("لتغيير الموقع"))
-    }
-
-    private var accuracyNote: some View {
-        Text(loc("الاتجاه محسوب بالدائرة العظمى إلى الكعبة من موقعك المحدَّد، ودقّته تعتمد على دقّة موقعك وبوصلة جهازك."))
-            .font(Theme.display(11))
-            .foregroundStyle(Theme.inkFaint)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
     }
 }
 

@@ -135,10 +135,6 @@ struct SettingsView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("خط الواجهة"))
-            Text(loc("لا يمسّ النص الشرعي: الأذكار والأحاديث تبقى بخط النسخ، وللآيات خطّها أدناه."))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -191,10 +187,6 @@ struct SettingsView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("خط الآيات"))
-            Text(loc("للآيات في العبارات والعلامات والأحكام وغيرها. صفحة المصحف بخطّها دائمًا."))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -363,7 +355,7 @@ struct SettingsView: View {
                 NavigationLink { DataSettingsView() } label: {
                     SettingsRow(icon: "externaldrive.fill.badge.icloud", tint: Theme.accent(for: "sea"),
                                 title: loc("بياناتك"),
-                                subtitle: store.cloudSyncEnabled ? loc("مزامنة iCloud مفعّلة") : loc("المزامنة والنسخ والإحصاءات")) {
+                                subtitle: store.cloudSyncEnabled ? loc("مزامنة iCloud مفعّلة") : nil) {
                         chevron
                     }
                 }
@@ -415,8 +407,7 @@ struct SettingsView: View {
                 // الساعة هنا مع ما يضبط التطبيق نفسه، لا صفًّا يتيمًا بين المجموعات.
                 NavigationLink { WatchSetupView() } label: {
                     SettingsRow(icon: "applewatch", tint: Theme.accent(for: "night"),
-                                title: loc("أثر على الساعة"),
-                                subtitle: loc("التثبيت التلقائي وحالة الاقتران")) {
+                                title: loc("أثر على الساعة")) {
                         chevron
                     }
                 }
@@ -446,8 +437,7 @@ struct SettingsView: View {
             SettingsCard {
                 NavigationLink { SourcesView() } label: {
                     SettingsRow(icon: "checkmark.seal.fill", tint: Theme.accent(for: "green"),
-                                title: loc("المصادر والحقوق"),
-                                subtitle: loc("نصوص موثّقة ومراجَعة — اطّلع على مصدر كل ما في التطبيق")) {
+                                title: loc("المصادر والحقوق")) {
                         chevron
                     }
                 }
@@ -457,7 +447,7 @@ struct SettingsView: View {
                           message: Text(loc("تطبيق أثر — أذكار وأوقات الصلاة ومسبحة. مجاني بدون إعلانات، ويعمل بدون إنترنت."))) {
                     // يفتح ورقة المشاركة لا شاشة، والرقاقة تحمل رمز المشاركة أصلًا؛ فلا سهم.
                     SettingsRow(icon: "square.and.arrow.up.fill", tint: Theme.accent,
-                                title: loc("rowShare"), subtitle: loc("مَن دلَّ على خيرٍ فله مثل أجر فاعله"))
+                                title: loc("rowShare"))
                 }
                 .buttonStyle(.plain)
                 SettingsDivider()
@@ -476,7 +466,7 @@ struct SettingsView: View {
                     } label: {
                         SettingsRow(icon: "arrow.down.circle.fill", tint: Theme.ornament,
                                     title: loc("rowVersion"),
-                                    subtitle: loc("الإصدار %1$@ في المتجر — حدّثه لتستفيد من تصحيح الأخطاء", v)) {
+                                    subtitle: loc("الإصدار %1$@ في المتجر", v)) {
                             SettingsValue(text: appVersion)
                         }
                     }
@@ -508,15 +498,9 @@ struct SettingsView: View {
                 .background(Circle().fill(Theme.chipFill(tint)))
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(loc("العطاء"))
-                    .font(Theme.display(16, weight: .regular))
-                    .foregroundStyle(Theme.ink)
-                Text(loc("تبرّع عبر منصات رسمية — لا يمرّ بأثر"))
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(loc("العطاء"))
+                .font(Theme.display(16, weight: .regular))
+                .foregroundStyle(Theme.ink)
 
             Spacer(minLength: 8)
             chevron
@@ -560,9 +544,6 @@ struct SettingsView: View {
                     .font(Theme.display(10))
                     .foregroundStyle(Theme.inkFaint)
             }
-            Text(loc("صدقة جارية عن كل من ساهم فيه أو دلَّ عليه"))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)

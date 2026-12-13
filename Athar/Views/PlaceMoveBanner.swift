@@ -66,15 +66,9 @@ struct PlaceMoveBanner: View {
         return AtharCard(padding: 14, elevation: .e2, tint: tint) {
             HStack(spacing: 12) {
                 IconChip(icon: "sparkles", tint: tint, size: .md)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(loc("نوّرتَ %1$@", city))
-                        .font(Theme.display(16, weight: .bold))
-                        .foregroundStyle(Theme.ink)
-                    Text(loc("حدّثنا مواقيت الصلاة والقبلة على موقعك الجديد."))
-                        .font(Theme.display(12))
-                        .foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(loc("نوّرتَ %1$@", city))
+                    .font(Theme.display(16, weight: .bold))
+                    .foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 Button {
                     withAnimation(Motion.gentle) { watcher.dismissWelcome() }

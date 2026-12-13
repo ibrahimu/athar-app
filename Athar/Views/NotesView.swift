@@ -35,8 +35,7 @@ struct NotesView: View {
                 QuranEmptyState(
                     icon: "square.and.pencil",
                     tint: tint,
-                    title: loc("لا تدبّرات بعد"),
-                    description: loc("اضغط على آية في المصحف ثم «اكتب تدبّرك» لتدوّن ما تأمّلته فيها.")
+                    title: loc("لا تدبّرات بعد")
                 )
             } else {
                 // قائمة النظام لا كومةً في ScrollView: السحب للحذف من عندها، وهيئتها
@@ -271,19 +270,10 @@ private struct NoteRecoveryView: View {
                 QuranEmptyState(
                     icon: "clock.arrow.circlepath",
                     tint: tint,
-                    title: loc("لا نسخ سابقة"),
-                    description: loc("ما تعدّله أو تحذفه من تدبّراتك يبقى هنا لتستعيده متى أردت.")
+                    title: loc("لا نسخ سابقة")
                 )
             } else {
                 List {
-                    Section {
-                        Text(loc("النسخ السابقة والمحذوفة تبقى هنا. الاستعادة تضيف نسخة جديدة ولا تحذف النص الحالي."))
-                            .font(Theme.display(13))
-                            .foregroundStyle(Theme.inkSoft)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 8, leading: Theme.gutter, bottom: 4, trailing: Theme.gutter))
-                    }
                     Section {
                         ForEach(Array(revisions.enumerated()), id: \.element.id) { i, revision in
                             row(revision)

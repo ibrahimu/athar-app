@@ -1,144 +1,77 @@
 import SwiftUI
 
-/// المصادر والحقوق — إسناد كل محتوى إلى أهله، ووفاءً بشروط تراخيصه.
+/// المصادر والحقوق — اسم كل مصدر ورابطه، وفاءً بشروط تراخيصه.
 struct SourcesView: View {
+    private struct SourceLink: Hashable {
+        let title: String
+        let url: String
+    }
+
+    private struct Source: Identifiable {
+        let icon: String
+        let title: String
+        var links: [SourceLink] = []
+        /// أسطر الترخيص حيث تشترطه الرخصة نصًّا: سطرٌ قصير لكل عمل.
+        var licenses: [String] = []
+        let accent: String
+        var id: String { title }
+    }
+
+    private let sources: [Source] = [
+        Source(icon: "book.pages.fill", title: loc("نص المصحف — مشروع تنزيل"),
+               links: [SourceLink(title: "tanzil.net", url: "https://tanzil.net")],
+               accent: "gold"),
+        Source(icon: "book.closed.fill", title: loc("خط مصحف المدينة — مجمع الملك فهد"),
+               links: [SourceLink(title: "fonts.qurancomplex.gov.sa", url: "https://fonts.qurancomplex.gov.sa"),
+                       SourceLink(title: "quran.com", url: "https://quran.com")],
+               accent: "green"),
+        Source(icon: "character.book.closed.fill", title: loc("تفسير السعدي والجلالين"),
+               links: [SourceLink(title: "quran.com", url: "https://quran.com")],
+               accent: "green"),
+        Source(icon: "waveform", title: loc("التلاوة الصوتية"),
+               links: [SourceLink(title: "mp3quran.net", url: "https://mp3quran.net"),
+                       SourceLink(title: "everyayah.com", url: "https://everyayah.com")],
+               accent: "dusk"),
+        Source(icon: "text.book.closed.fill", title: loc("الأذكار — من الكتاب والسنة بتخريجها"),
+               accent: "sea"),
+        Source(icon: "text.quote", title: loc("رياض الصالحين والأربعون النووية"),
+               links: [SourceLink(title: "sunnah.com", url: "https://sunnah.com")],
+               accent: "dusk"),
+        Source(icon: "sparkles", title: loc("شرح الأسماء الحسنى — السعدي"),
+               links: [SourceLink(title: "shamela.ws", url: "https://shamela.ws/book/10090")],
+               accent: "gold"),
+        Source(icon: "checklist", title: loc("أحكام العبادات"),
+               links: [SourceLink(title: "binbaz.org.sa", url: "https://binbaz.org.sa")],
+               accent: "sea"),
+        Source(icon: "speaker.wave.2.fill", title: loc("أصوات الأذان"),
+               links: [SourceLink(title: "commons.wikimedia.org", url: "https://commons.wikimedia.org/wiki/Category:Adhan")],
+               licenses: [loc("أذان المسجد النبوي — ejaz215 (Freesound) · CC BY 3.0"),
+                          loc("أذان سعيد حاتم‌زاده — ويكيميديا كومنز · CC BY-SA 4.0"),
+                          loc("أذان عاقب عزيز — ويكيميديا كومنز · CC BY-SA 4.0"),
+                          loc("أذان (تسجيل مفتوح) — ويكيميديا كومنز · CC0"),
+                          loc("أذان صباح فخري — ويكيميديا كومنز · ملك عام")],
+               accent: "gold"),
+        Source(icon: "textformat", title: loc("خط Noto Naskh Arabic وخط ثمانية"),
+               links: [SourceLink(title: "notofonts.github.io", url: "https://notofonts.github.io")],
+               licenses: [loc("Noto Naskh Arabic · SIL OFL 1.1"),
+                          loc("خط ثمانية · © Thmanyah، مضمَّن بترخيصها")],
+               accent: "calm"),
+        Source(icon: "heart.circle.fill", title: loc("شعار إحسان"),
+               links: [SourceLink(title: "ehsan.sa", url: "https://ehsan.sa")],
+               accent: "maghrib"),
+    ]
+
     var body: some View {
         ZStack {
             AtharBackground(tint: Theme.accent(for: "sea"))
             ScrollView {
-                VStack(spacing: 22) {
-                    block(
-                        icon: "book.pages.fill",
-                        title: loc("نص المصحف"),
-                        body: loc("النص بالرسم العثماني من **مشروع تنزيل (Tanzil Project)**، مُدقَّق على مصحف المدينة النبوية، ومنقول كما هو دون أي تغيير — بما فيه علامات الوقف والسجدات."),
-                        linkTitle: "tanzil.net",
-                        url: "https://tanzil.net",
-                        note: loc("تشترط رخصة المشروع إظهار المصدر بوضوح مع رابط إليه، وعدم تغيير النص."),
-                        accent: Theme.accent(for: "gold"),
-                        index: 0
-                    )
-
-                    block(
-                        icon: "book.closed.fill",
-                        title: loc("مصحف المدينة"),
-                        body: loc("وضع «مصحف المدينة» يستخدم خط **حفص العثماني** (الإصدار 3) من **مجمع الملك فهد لطباعة المصحف الشريف**، والنص هو نص المجمع المرفق مع الخط كما هو دون تغيير. وتوزيع الأسطر الخمسة عشر في كل صفحة من بيانات quran.com لمصحف المدينة."),
-                        linkTitle: "fonts.qurancomplex.gov.sa",
-                        url: "https://fonts.qurancomplex.gov.sa",
-                        note: loc("الخط ملك للمجمع، ومرخَّص للاستخدام والنسخ والتوزيع مجانًا بشرط عدم بيعه أو تعديله، وهو مضمَّن هنا كما نشره المجمع."),
-                        accent: Theme.accent(for: "green"),
-                        index: 1
-                    )
-
-                    block(
-                        icon: "character.book.closed.fill",
-                        title: loc("التفسير"),
-                        body: loc("تفسير **السعدي** (تيسير الكريم الرحمن في تفسير كلام المنّان) وتفسير **الجلالين** للمحلّي والسيوطي، وكلاهما تراث عام. النص من بيانات quran.com المفتوحة (مشروع tafsir_api) منقولًا كما هو."),
-                        linkTitle: "quran.com",
-                        url: "https://quran.com",
-                        note: loc("تفسيران موجزان يناسبان القراءة على الجوال، ولمن أراد التوسّع كتب التفسير المطوّلة."),
-                        accent: Theme.accent(for: "green"),
-                        index: 2
-                    )
-
-                    block(
-                        icon: "waveform",
-                        title: loc("التلاوة الصوتية"),
-                        body: loc("تلاوات السور كاملةً من موقع **MP3Quran.net**، متاحة للعموم بلا مقابل ولا اشتراك، وكلها برواية حفص عن عاصم مرتّلة. والتلاوة آيةً آية في المصحف وفي استوديو الآيات من موقع **EveryAyah.com**."),
-                        linkTitle: "mp3quran.net",
-                        url: "https://mp3quran.net",
-                        note: loc("لا يتصل التطبيق بالإنترنت إلا عند ضغط «تشغيل» أو «تنزيل». وما نزّلته يعمل بدون إنترنت."),
-                        accent: Theme.accent(for: "dusk"),
-                        index: 3
-                    )
-
-                    block(
-                        icon: "text.book.closed.fill",
-                        title: loc("الأذكار"),
-                        body: loc("الأذكار من القرآن الكريم والسنة النبوية الصحيحة، وكل ذكر مقترن بتخريجه من مصادره: البخاري، ومسلم، وأبي داود، والترمذي، والنسائي، وابن ماجه، وأحمد."),
-                        linkTitle: nil, url: nil,
-                        note: loc("نصوص الوحي وأحاديث الكتب الستة تراث عام."),
-                        accent: Theme.accent(for: "sea"),
-                        index: 4
-                    )
-
-                    block(
-                        icon: "text.quote",
-                        title: loc("الحديث"),
-                        body: loc("**رياض الصالحين** و**الأربعون النووية** للإمام النووي رحمه الله، والنص من موقع sunnah.com. والعزو (متفق عليه، رواه مسلم…) من كلام النووي نفسه، ولا يُنقل في التطبيق تصحيحُ أحدٍ ولا تضعيفه."),
-                        linkTitle: "sunnah.com",
-                        url: "https://sunnah.com",
-                        note: loc("حديث اليوم يُختار مما عزاه المؤلف إلى الصحيحين أو أحدهما."),
-                        accent: Theme.accent(for: "dusk"),
-                        index: 5
-                    )
-
-                    block(
-                        icon: "sparkles",
-                        title: loc("الأسماء الحسنى"),
-                        body: loc("شرح الشيخ عبد الرحمن **السعدي** رحمه الله من كتابه «تفسير أسماء الله الحسنى»، منقول عبر المكتبة الشاملة."),
-                        linkTitle: "shamela.ws",
-                        url: "https://shamela.ws/book/10090",
-                        note: loc("كل اسم مقرون بدليله من الكتاب أو السنّة."),
-                        accent: Theme.accent(for: "gold"),
-                        index: 6
-                    )
-
-                    block(
-                        icon: "checklist",
-                        title: loc("أحكام العبادات"),
-                        body: loc("مكتوبة بأسلوب التطبيق اختصارًا على القارئ، وأدلّتها من الكتاب والصحيحين تُعرض بنصّها، وروابطها إلى موقعَي الشيخ **ابن باز** والشيخ **ابن عثيمين** رحمهما الله لمن أراد الفتوى بتمامها."),
-                        linkTitle: "binbaz.org.sa",
-                        url: "https://binbaz.org.sa",
-                        note: loc("الأحكام إرشاد عام، وما اختلفت فيه الأحوال فاسأل أهل العلم في بلدك."),
-                        accent: Theme.accent(for: "sea"),
-                        index: 7
-                    )
-
-                    block(
-                        icon: "function",
-                        title: loc("أوقات الصلاة والقبلة"),
-                        body: loc("تُحسب على جهازك بالخوارزمية الفلكية القياسية، بلا اتصال بأي خادم. واتجاه القبلة بحساب الدائرة العظمى إلى الكعبة."),
-                        linkTitle: nil, url: nil,
-                        note: loc("الأوقات تقريبية وقد تختلف دقائق عن تقويم مسجد حيّك."),
-                        accent: Theme.accent(for: "green"),
-                        index: 8
-                    )
-
-                    block(
-                        icon: "speaker.wave.2.fill",
-                        title: loc("أصوات الأذان"),
-                        body: loc("«أذان المسجد النبوي»: تسجيل ejaz215 على Freesound برخصة CC BY 3.0. «أذان سعيد حاتم‌زاده» و«أذان عاقب عزيز»: ويكيميديا كومنز برخصة CC BY-SA 4.0. «أذان (تسجيل مفتوح)»: ويكيميديا كومنز، CC0. «أذان صباح فخري»: ويكيميديا كومنز، ومصنّف هناك ملكًا عامًّا."),
-                        linkTitle: "commons.wikimedia.org",
-                        url: "https://commons.wikimedia.org/wiki/Category:Adhan",
-                        note: loc("مقاطع التنبيه مقتطعة من أوائل التسجيلات (30 ثانية حدّ iOS للإشعارات)، والتسجيل الكامل يُسمع من شاشة اختيار الصوت."),
-                        accent: Theme.accent(for: "gold"),
-                        index: 9
-                    )
-
-                    block(
-                        icon: "textformat",
-                        title: loc("الخط"),
-                        body: loc("خط **Noto Naskh Arabic** من مشروع Noto، مرخّص برخصة الخطوط المفتوحة SIL Open Font License 1.1 التي تتيح التضمين في التطبيقات. وخط **ثمانية** — © شركة ثمانية للنشر والتوزيع، مضمَّن بترخيصها للتطبيقات."),
-                        linkTitle: "notofonts.github.io",
-                        url: "https://notofonts.github.io",
-                        note: nil,
-                        accent: Theme.accent(for: "calm"),
-                        index: 10
-                    )
-
-                    block(
-                        icon: "heart.circle.fill",
-                        title: loc("الشعارات"),
-                        body: loc("شعار **إحسان** — منصة إحسان الوطنية للعمل الخيري، يُستخدم للتعريف بالمنصة فقط."),
-                        linkTitle: "ehsan.sa",
-                        url: "https://ehsan.sa",
-                        note: nil,
-                        accent: Theme.accent(for: "maghrib"),
-                        index: 11
-                    )
-
-                    closing.appearStagger(12)
+                SettingsCard {
+                    ForEach(Array(sources.enumerated()), id: \.element.id) { i, source in
+                        row(source)
+                        if i < sources.count - 1 { InkDivider() }
+                    }
                 }
+                .appearStagger(0)
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
                 .padding(.bottom, 30)
@@ -152,89 +85,44 @@ struct SourcesView: View {
         .toolbar(.hidden, for: .tabBar)
     }
 
-    // MARK: - بطاقة مصدر
+    // MARK: - صفّ مصدر
 
-    private func block(icon: String, title: String, body: String,
-                       linkTitle: String?, url: String?, note: String?,
-                       accent: Color, index: Int) -> some View {
-        AtharCard(padding: 18) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 11) {
-                    // رقاقة الأيقونة كصفوف الإعدادات: لون القسم في «متعدّد»، ولون العلامة في «موحّد».
-                    IconChip(icon: icon, tint: accent, size: .md)
-                    Text(title)
-                        .font(Theme.display(17, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                    Spacer()
-                }
-
-                Text(.init(body))
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.inkSoft)
-                    .lineSpacing(4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let linkTitle, let url, let u = URL(string: url) {
-                    Link(destination: u) {
-                        HStack(spacing: 5) {
-                            Text(linkTitle).font(Theme.display(13, weight: .semibold))
-                            Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
+    private func row(_ source: Source) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            // رقاقة الأيقونة كصفوف الإعدادات: لون القسم في «متعدّد»، ولون العلامة في «موحّد».
+            IconChip(icon: source.icon, tint: Theme.accent(for: source.accent), size: .md)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(source.title)
+                    .font(Theme.display(15, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !source.links.isEmpty {
+                    HStack(spacing: 14) {
+                        ForEach(source.links, id: \.self) { link in
+                            if let u = URL(string: link.url) {
+                                Link(destination: u) {
+                                    HStack(spacing: 4) {
+                                        Text(link.title).font(Theme.display(13, weight: .semibold))
+                                        Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
+                                    }
+                                    // الرابط كلمةٌ بلون العلامة وحدها، بلا كبسولة مصبوغة.
+                                    .foregroundStyle(Theme.mark)
+                                }
+                                .pressable()
+                            }
                         }
-                        // الرابط كلمةٌ بلون العلامة وحدها، بلا كبسولة مصبوغة.
-                        .foregroundStyle(Theme.mark)
-                        .padding(.vertical, 4)
                     }
-                    .pressable()
                 }
-
-                if let note {
-                    HStack(spacing: 7) {
-                        Rectangle()
-                            .fill(Theme.hairline)
-                            .frame(width: 1, height: 13)
-                        Text(note)
-                            .font(Theme.display(11))
-                            .foregroundStyle(Theme.inkFaint)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.top, 1)
+                ForEach(source.licenses, id: \.self) { license in
+                    Text(license)
+                        .font(Theme.display(11))
+                        .foregroundStyle(Theme.inkFaint)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .appearStagger(index)
-    }
-
-    // MARK: - ختام الصفحة
-
-    /// إعلان المنهج ثم الدعوة إلى التصحيح، تسبقهما نجمةٌ مخطوطة كفاصلة المصاحف.
-    private var closing: some View {
-        VStack(spacing: 14) {
-            goldStarDivider
-            Text(loc("كل ما في التطبيق من مصادر أهل السنّة والجماعة، ولا يُنقل عن كتب أهل البدع شيء."))
-                .font(Theme.display(12, weight: .medium))
-                .foregroundStyle(Theme.inkSoft)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .frame(maxWidth: .infinity)
-            Text(loc("إن رأيت خطأً في نصّ أو إسناد، فأخبرنا — تصحيح النص الشرعي أولى من كل شيء."))
-                .font(Theme.display(12))
-                .foregroundStyle(Theme.inkFaint)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .frame(maxWidth: .infinity)
-        }
-        .padding(.top, 4)
-    }
-
-    /// فاصلة: خيطان شعريّان ونجمةٌ ثمانية مخطوطة بلون الزخرفة بينهما — بلا تدرّج.
-    private var goldStarDivider: some View {
-        HStack(spacing: 12) {
-            Rectangle().fill(Theme.hairline).frame(height: 0.5)
-            EightPointStar(innerRatio: 0.6)
-                .stroke(Theme.ornament, lineWidth: 0.9)
-                .frame(width: 12, height: 12)
-            Rectangle().fill(Theme.hairline).frame(height: 0.5)
-        }
-        .frame(maxWidth: 220)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
     }
 }

@@ -29,15 +29,14 @@ struct GroupKhatmahView: View {
                     // ولا يُعرض عليه إنشاءٌ ولا انضمام فينشئ ثانيةً أو ينضمّ مرّتين.
                     pendingCard
                 } else {
-                    intro
                     createCard
                     joinCard
                 }
                 if let e = service.error {
                     Text(e).font(Theme.display(12)).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
                 }
-                Text(loc("تحتاج المشاركة إلى تسجيل الدخول إلى iCloud. يُحفظ اسمك وعدد صفحاتك في قاعدة التطبيق العامة لدى Apple؛ استخدم اسمًا مستعارًا إن رغبت. مغادرة الختمة تحذف مشاركتك."))
-                    .font(Theme.display(11)).foregroundStyle(Theme.inkFaint).multilineTextAlignment(.center)
+                Text(loc("يُحفظ اسمك وصفحاتك في قاعدة Apple العامة؛ استخدم اسمًا مستعارًا إن شئت"))
+                    .font(Theme.display(12)).foregroundStyle(Theme.inkSoft).multilineTextAlignment(.center)
             }
             .padding(.horizontal, Theme.gutter).padding(.top, 8).padding(.bottom, 32).readableWidth(560)
         }
@@ -80,23 +79,6 @@ struct GroupKhatmahView: View {
                 .buttonStyle(.plain)
             }
             .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var intro: some View {
-        AtharCard(padding: 16) {
-            HStack(spacing: 12) {
-                IconChip(icon: "person.3.fill", tint: tint, size: .lg)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(loc("ختمة يتشاركها الأهل أو الأصدقاء: كلٌّ يقرأ في مصحفه ويرى تقدّم الآخرين."))
-                        .font(Theme.display(14)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                    // الصفحات تُحتسب من الختمة الشخصية، فمن لا ختمة له لا يتقدّم عدّاده
-                    // ولا يدري لماذا — فيُقال له، ويُفتح له بابها.
-                    Text(loc("صفحاتك تُحتسب من ختمتك الشخصية."))
-                        .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
         }
     }
 

@@ -102,25 +102,20 @@ struct WalletCardsView: View {
 
     // MARK: المقدّمة
 
+    /// حالٌ لا تعريف: تعذّر المحفظة على الجهاز، أو عدد ما أُضيف منها — وإلا لا شيء.
+    @ViewBuilder
     private var intro: some View {
-        AtharCard(padding: 18, elevation: .e2, tint: tint) {
-            HStack(alignment: .top, spacing: 14) {
-                IconChip(icon: "wallet.pass.fill", tint: tint, size: .lg)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(loc("آياتك وأذكارك في محفظتك"))
-                        .font(Theme.display(17, weight: .bold))
-                        .foregroundStyle(Theme.ink)
+        if !canAdd || !inWallet.isEmpty {
+            AtharCard(padding: 18, elevation: .e2, tint: tint) {
+                HStack(alignment: .center, spacing: 14) {
+                    IconChip(icon: "wallet.pass.fill", tint: tint, size: .lg)
                     Text(canAdd
-                         ? loc("آيات وأذكار قريبة منك، حتى دون إنترنت. اختر بطاقة لمعاينتها وإضافتها إلى محفظتك. تجد النص الكامل في تفاصيل البطاقة.")
+                         ? "البطاقات في محفظتك: \(inWallet.count.counterText)"
                          : loc("Apple Wallet غير متاح على هذا الجهاز."))
-                        .font(Theme.display(13))
+                        .font(Theme.display(13, weight: .medium))
                         .foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !inWallet.isEmpty {
-                        Text(verbatim: "البطاقات في محفظتك: \(inWallet.count.counterText)")
-                            .font(Theme.display(12, weight: .medium))
-                            .foregroundStyle(Theme.inkSoft)
-                    }
+                    Spacer(minLength: 0)
                 }
             }
         }

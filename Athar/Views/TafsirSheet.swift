@@ -254,9 +254,6 @@ struct TafsirSheet: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            Text(edition.subtitle)
-                .font(Theme.display(12))
-                .foregroundStyle(Theme.inkFaint)
         }
         .animation(Motion.snappy, value: edition)
     }
@@ -333,12 +330,12 @@ struct TafsirSheet: View {
             Text(loc("لا تفسير متاح لهذه الآية"))
                 .font(Theme.display(15, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
-            Text(Tafsir.isAvailable(edition)
-                 ? loc("جرّب التفسير الآخر أو آية مجاورة.")
-                 : loc("نصوص هذا الكتاب غير مضمّنة في هذه النسخة."))
-                .font(Theme.display(12))
-                .foregroundStyle(Theme.inkFaint)
-                .multilineTextAlignment(.center)
+            if !Tafsir.isAvailable(edition) {
+                Text(loc("نصوص هذا الكتاب غير مضمّنة في هذه النسخة."))
+                    .font(Theme.display(12))
+                    .foregroundStyle(Theme.inkFaint)
+                    .multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)
@@ -352,11 +349,6 @@ struct TafsirSheet: View {
             Text(edition.author)
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)
-            Text(loc("تراث عام"))
-                .font(Theme.display(10, weight: .medium))
-                .foregroundStyle(Theme.inkFaint)
-                .padding(.horizontal, 9).padding(.vertical, 3)
-                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -385,11 +377,6 @@ private struct TafsirTextCard: View {
                     Text(entry.rangeTitle)
                         .font(Theme.display(12, weight: .semibold))
                     Spacer(minLength: 0)
-                    if entry.coversRange {
-                        Text(loc("شرح للآيات مجتمعة"))
-                            .font(Theme.display(11))
-                            .foregroundStyle(faint)
-                    }
                 }
                 .foregroundStyle(faint)
 

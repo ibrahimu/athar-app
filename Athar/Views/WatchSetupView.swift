@@ -62,33 +62,27 @@ struct WatchSetupView: View {
             SettingsGroupTitle(text: loc("التثبيت مع تطبيق الآيفون"), tint: Theme.accent(for: "green"))
             SettingsCard {
                 step(icon: "arrow.down.app.fill", tint: Theme.accent(for: "green"),
-                     text: loc("تطبيق الساعة مضمّن مع أثر. فعّل «تثبيت التطبيقات تلقائيًا» من تطبيق Watch على الآيفون ← ساعتي ← عام، ليضيف النظام التطبيقات المتوافقة إلى ساعتك."))
+                     text: loc("فعّل «تثبيت التطبيقات تلقائيًا» من Watch ← ساعتي ← عام."))
                 SettingsDivider()
                 step(icon: "arrow.clockwise.circle.fill", tint: Theme.accent(for: "sea"),
-                     text: loc("إذا كان أثر محذوفًا من الساعة، افتح Watch وانزل إلى «التطبيقات المتاحة»، ثم اختر تثبيت بجانب أثر. قد يحتاج التنزيل وقتًا واتصالًا بالإنترنت ومساحة كافية."))
+                     text: loc("أو من Watch ← «التطبيقات المتاحة» ← تثبيت بجانب أثر."))
             }
         }
     }
 
-    // MARK: ملاحظات
+    // MARK: دليل Apple
 
     private var notes: some View {
-        VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("ملاحظات"), tint: Theme.accent(for: "dusk"))
-            SettingsCard {
-                step(icon: "lock.shield.fill", tint: Theme.accent(for: "dusk"),
-                     text: loc("التثبيت التلقائي إعداد للنظام؛ لا يستطيع أثر تغييره أو تثبيت نفسه على الساعة دون سماحك. الألوان وإعدادات المواقيت تُرسل إلى الساعة المثبّت عليها التطبيق."))
-                SettingsDivider()
-                Link(destination: URL(string: "https://support.apple.com/guide/watch/get-apps-apd99e3c6a68/watchos")!) {
-                    SettingsRow(icon: "book.fill", tint: Theme.accent(for: "sea"),
-                                title: loc("دليل Apple لتطبيقات الساعة")) {
-                        Image(systemName: "arrow.up.forward")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Theme.inkFaint)
-                    }
+        SettingsCard {
+            Link(destination: URL(string: "https://support.apple.com/guide/watch/get-apps-apd99e3c6a68/watchos")!) {
+                SettingsRow(icon: "book.fill", tint: Theme.accent(for: "sea"),
+                            title: loc("دليل Apple لتطبيقات الساعة")) {
+                    Image(systemName: "arrow.up.forward")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.inkFaint)
                 }
-                .buttonStyle(.plain)
             }
+            .buttonStyle(.plain)
         }
     }
 

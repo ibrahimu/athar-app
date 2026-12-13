@@ -64,9 +64,9 @@ struct PhrasesView: View {
                         }
                     }
                 }
-                Text("الآيات والأحاديث والأذكار من مصادرها في التطبيق. التهاني والمواساة عبارات عامة، ولا تُنسب إلى السنة.")
-                    .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text("عبارات التهنئة عامة ولا تُنسب إلى السنة")
+                    .font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
+                    .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             }
             // المفتاح يعيد بناء المكدّس الكسول مع الطابع واختيار «موحّد/متعدّد»، كما في «الأذكار».
@@ -99,8 +99,7 @@ struct PhrasesView: View {
         InkGroup {
             // استوديو الآيات: آيةٌ فوق صورة — ثابتة أو متحركة.
             NavigationLink { AyahStudioView() } label: {
-                InkRow(icon: "film.stack", tint: Theme.accent(for: PhraseCategory.ayat.accentKey), title: "استوديو الآيات",
-                       subtitle: "آية بخط المصحف على صورتك: صورة ثابتة، أو مقطع مع التلاوة")
+                InkRow(icon: "film.stack", tint: Theme.accent(for: PhraseCategory.ayat.accentKey), title: "استوديو الآيات")
             }
             .buttonStyle(.plain)
             InkDivider()
@@ -110,33 +109,24 @@ struct PhrasesView: View {
                 designing = Phrase.custom("", category: .occasions)
             } label: {
                 InkRow(icon: "paintbrush.pointed", tint: Theme.accent(for: PhraseCategory.occasions.accentKey),
-                       title: "صمّم تهنئتك",
-                       subtitle: "اكتب نصّك، واختر اللون والنقش والخط، وشاركه صورة")
+                       title: "صمّم تهنئتك")
             }
             .buttonStyle(.plain)
         }
     }
 
     private var introduction: some View {
-        // رأسٌ تحريريّ على الورق مباشرةً، لا بطاقةٌ مصبوغة: عنوانٌ بالحبر ووصفٌ ليّن ورابط.
-        VStack(alignment: .leading, spacing: 10) {
-                Text("كلمة طيبة، وأثر يبقى")
-                    .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text("آية تذكّر، ودعاء يطمئن، وكلمة تسعد من تحب. اختر نصًا وانسخه أو شاركه بصورة.")
-                    .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-                    .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-                Button {
-                    category = PhraseLibrary.defaultCategory()
-                    query = ""
-                } label: {
-                    Label("لوقتك الآن · \(PhraseLibrary.defaultCategory().title)" as String, systemImage: "sparkles")
-                        .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.mark)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+        // رابطٌ واحد على الورق مباشرةً إلى فئة الوقت الحاضر.
+        Button {
+            category = PhraseLibrary.defaultCategory()
+            query = ""
+        } label: {
+            Label("لوقتك الآن · \(PhraseLibrary.defaultCategory().title)" as String, systemImage: "sparkles")
+                .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.mark)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
     }

@@ -307,16 +307,9 @@ struct GlobalSearchView: View {
             HStack(spacing: 12) {
                 // رقاقة القسم نفسها التي في شاشة «الأقسام» — الصلاة سجّادة والحج كعبة.
                 TabChip(tab: tab, tint: Theme.accent(for: tab.accentKey), size: .md)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(tab.title)
-                        .font(Theme.display(15, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                    Text(tab.blurb)
-                        .font(Theme.display(11))
-                        .foregroundStyle(Theme.inkFaint)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
+                Text(tab.title)
+                    .font(Theme.display(15, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.forward")
                     .font(.system(size: 12, weight: .semibold))
@@ -329,26 +322,19 @@ struct GlobalSearchView: View {
 
     private var hint: some View {
         AtharCard(padding: 18, elevation: .e0) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    IconChip(icon: "magnifyingglass", tint: Theme.accent(for: "sea"), size: .lg)
-
-                    Text(loc("بحث واحد في كل شيء"))
-                        .font(Theme.display(17, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                }
-                Text(loc("الآيات والأحاديث والأذكار وأسماء الله الحسنى والأحكام وأسماء السور والأقسام. يكفي حرفان، ولا يهمّ التشكيل ولا شكل الهمزة."))
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                IconChip(icon: "magnifyingglass", tint: Theme.accent(for: "sea"), size: .lg)
+                Text(loc("بحث واحد في كل شيء"))
+                    .font(Theme.display(17, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                Spacer(minLength: 0)
             }
         }
         .padding(.top, 8)
     }
 
     private var noResults: some View {
-        ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass",
-                               description: Text(loc("جرّب كلمة أخرى أو جزءًا من آية")))
+        ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass")
             .padding(.top, 50)
     }
 

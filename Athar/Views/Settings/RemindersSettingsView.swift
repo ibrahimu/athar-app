@@ -94,8 +94,7 @@ struct RemindersSettingsView: View {
             SettingsGroupTitle(text: loc("اليومية"), tint: Theme.accent(for: "gold"))
             SettingsCard {
                 SettingsRow(icon: "bell.badge.fill", tint: Theme.accent(for: "gold"),
-                            title: loc("rowAdhkarRem"),
-                            subtitle: store.remindersEnabled ? nil : loc("تنبيه لطيف للصباح والمساء")) {
+                            title: loc("rowAdhkarRem")) {
                     Toggle("", isOn: Binding(
                         get: { store.remindersEnabled },
                         set: { enabled in
@@ -126,7 +125,7 @@ struct RemindersSettingsView: View {
                     }
                     SettingsDivider()
                     SettingsRow(icon: "clock.arrow.2.circlepath", tint: Theme.accent(for: "green"),
-                                title: loc("بوقت الصلاة"), subtitle: loc("الصباح بعد الفجر والمساء بعد العصر تلقائيًّا")) {
+                                title: loc("بوقت الصلاة")) {
                         Toggle("", isOn: Binding(get: { store.adhkarReminderByPrayer }, set: { store.adhkarReminderByPrayer = $0; scheduleReminders() }))
                             .labelsHidden()
                             .accessibilityLabel(loc("تذكير الأذكار بوقت الصلاة"))
@@ -143,8 +142,7 @@ struct RemindersSettingsView: View {
 
                 SettingsDivider()
                 SettingsRow(icon: "text.quote", tint: Theme.accent(for: "sea"),
-                            title: loc("تذكير حديث اليوم"),
-                            subtitle: store.hadithReminder ? nil : loc("حديث من الصحيحين كل يوم")) {
+                            title: loc("تذكير حديث اليوم")) {
                     Toggle("", isOn: Binding(
                         get: { store.hadithReminder },
                         set: { enabled in
@@ -174,8 +172,7 @@ struct RemindersSettingsView: View {
 
                 SettingsDivider()
                 SettingsRow(icon: "bookmark.fill", tint: Theme.accent(for: "dawn"),
-                            title: loc("تذكير الورد"),
-                            subtitle: store.wirdEnabled ? nil : loc("وردك اليومي من الآيات في وقته")) {
+                            title: loc("تذكير الورد")) {
                     Toggle("", isOn: Binding(
                         get: { store.wirdEnabled },
                         set: { on in
@@ -204,15 +201,13 @@ struct RemindersSettingsView: View {
                 }
 
                 SettingsDivider()
-                SettingsRow(icon: "moon.stars.fill", tint: Theme.accent(for: "night"), title: loc("rowQiyam"),
-                            subtitle: loc("subQiyam")) {
+                SettingsRow(icon: "moon.stars.fill", tint: Theme.accent(for: "night"), title: loc("rowQiyam")) {
                     Toggle("", isOn: alertToggle({ store.qiyamAlert }, { store.qiyamAlert = $0 })).labelsHidden()
                         .accessibilityLabel(loc("rowQiyam"))
                 }
 
                 SettingsDivider()
-                SettingsRow(icon: "drop.fill", tint: Theme.accent(for: "sea"), title: loc("rowIstighfar"),
-                            subtitle: loc("subIstighfar")) {
+                SettingsRow(icon: "drop.fill", tint: Theme.accent(for: "sea"), title: loc("rowIstighfar")) {
                     Toggle("", isOn: alertToggle({ store.istighfarAlerts }, { store.istighfarAlerts = $0 })).labelsHidden()
                         .accessibilityLabel(loc("rowIstighfar"))
                 }
@@ -292,20 +287,17 @@ struct RemindersSettingsView: View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("الجمعة والصيام والعطاء"), tint: Theme.accent(for: "dusk"))
             SettingsCard {
-                SettingsRow(icon: "sparkles", tint: Theme.accent(for: "gold"), title: loc("rowJumuah"),
-                            subtitle: loc("subJumuah")) {
+                SettingsRow(icon: "sparkles", tint: Theme.accent(for: "gold"), title: loc("rowJumuah")) {
                     Toggle("", isOn: alertToggle({ store.jumuahAlert }, { store.jumuahAlert = $0 })).labelsHidden()
                         .accessibilityLabel(loc("rowJumuah"))
                 }
                 SettingsDivider()
-                SettingsRow(icon: "fork.knife", tint: Theme.accent(for: "sea"), title: loc("rowFasting"),
-                            subtitle: loc("subFasting")) {
+                SettingsRow(icon: "fork.knife", tint: Theme.accent(for: "sea"), title: loc("rowFasting")) {
                     Toggle("", isOn: alertToggle({ store.fastingAlert }, { store.fastingAlert = $0 })).labelsHidden()
                         .accessibilityLabel(loc("rowFasting"))
                 }
                 SettingsDivider()
-                SettingsRow(icon: "moon.circle.fill", tint: Theme.accent(for: "dusk"), title: loc("rowWhite"),
-                            subtitle: loc("subWhite")) {
+                SettingsRow(icon: "moon.circle.fill", tint: Theme.accent(for: "dusk"), title: loc("rowWhite")) {
                     Toggle("", isOn: alertToggle({ store.whiteDaysAlert }, { store.whiteDaysAlert = $0 })).labelsHidden()
                         .accessibilityLabel(loc("rowWhite"))
                 }
@@ -337,8 +329,7 @@ struct RemindersSettingsView: View {
         SettingsCard {
             NavigationLink { NotificationHealthView() } label: {
                 SettingsRow(icon: "checkmark.seal.fill", tint: Theme.accent(for: "sea"),
-                            title: loc("جاهزية التنبيهات"),
-                            subtitle: loc("الإذن والصوت وعدد التنبيهات المجدولة")) {
+                            title: loc("جاهزية التنبيهات")) {
                     Image(systemName: "chevron.forward")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)

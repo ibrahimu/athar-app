@@ -256,15 +256,8 @@ struct HifzView: View {
                  ? loc("اقرأها بصوتك — بقي %1$@ من %2$@", repeatsLeft.counterText, store.hifzRepeatCount.counterText)
                  : loc("أحسنت — انتقل للتلميح"))
                 .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
-        case .hinted:
-            Text(loc("أوائل الكلمات — أكملها من حفظك"))
-                .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
-        case .testing:
-            Text(loc("استرجعها كاملة من حفظك"))
-                .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
-        case .revealed:
-            Text(loc("لا بأس — اقرأها مرة أخرى، وسنعيدها عليك قريبًا"))
-                .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
+        case .hinted, .testing, .revealed:
+            EmptyView()
         }
     }
 
@@ -348,12 +341,6 @@ struct HifzView: View {
                 .font(Theme.display(22, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .appearStagger(1)
-            Text(loc("اختر سورة أو مجموعة آيات، ونساعدك على حفظها بالتكرار ثم التلميح ثم الاسترجاع.\nوما تتعثّر فيه نعيده عليك حتى يثبت."))
-                .font(Theme.display(14))
-                .foregroundStyle(Theme.inkSoft)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 34)
-                .appearStagger(2)
             AtharPrimaryButton(title: loc("اختر ما تحفظ"), icon: "plus") {
                 showPicker = true
             }
@@ -386,9 +373,6 @@ struct HifzView: View {
                 .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
             Text(loc("ثبت %1$@ · تعثّر %2$@", sessionPassed.counterText, sessionStumbled.counterText))
                 .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-            Text(loc("ما تعثّرت فيه نعيده اليوم، وما ثبت نعيده بعد أيام."))
-                .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
-                .multilineTextAlignment(.center).padding(.horizontal, 40)
             // «تحديث» كان يعيد التحميل فيسقط في شاشة البداية؛ الخروج بزر الرجوع،
             // وما ينفع هنا هو إضافة آيات جديدة.
             Button { showPicker = true } label: {

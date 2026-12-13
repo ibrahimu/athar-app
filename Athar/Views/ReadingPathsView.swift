@@ -12,15 +12,6 @@ struct ReadingPathsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                // مقدّمةٌ نصّية على الورق مباشرة — عنوانٌ بالحبر وسطرُ شرحٍ خفيف، بلا بطاقة.
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("لكل قراءة موضعها")
-                        .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
-                    Text("تابع ختمتك أو مراجعتك من هنا. البحث وفتح سورة أخرى لا يغيّران موضعها.")
-                        .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 4)
                 Button {
                     editing = nil
                     page = Quran.page(of: store.lastRead ?? AyahRef(surah: 1, ayah: 1))
@@ -75,7 +66,7 @@ struct ReadingPathsView: View {
                     AtharCard {
                         HStack(spacing: 12) {
                             IconChip(icon: "signpost.right.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .md)
-                            Text("احفظ ختمتك أو مراجعتك الأولى، ثم تنقّل في المصحف بحرية.")
+                            Text("لا قراءات محفوظة بعد")
                                 .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -123,8 +114,6 @@ struct ReadingPathsView: View {
                                 Text(verbatim: "من 1 إلى \(Quran.pageCount)").font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             }
                         }
-                        Text("سيُحفظ موضع هذه القراءة وحدها أثناء تصفّحها.")
-                            .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
                     }.padding(Theme.gutter).readableWidth(620)
                 }
                 .modifier(PaperTopEdge())
@@ -178,8 +167,6 @@ struct QiyamReaderView: View {
                     VStack(spacing: 8) {
                         Text(verbatim: "اللوحة \(page) من \(QiyamLayout.count)").font(Theme.display(18, weight: .bold))
                         Text(verbatim: "صفحات المصحف الأصلية: \(originals.lowerBound)–\(originals.upperBound)")
-                            .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                        Text("عرض مكثّف للنص الكامل؛ ليست هذه أرقام صفحات طبعة جديدة. مرّر لقراءة بقية اللوحة، وكبّر الخط بما يريحك.")
                             .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                         HStack {
                             Image(systemName: "textformat.size")

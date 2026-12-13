@@ -97,17 +97,10 @@ struct ZakatView: View {
     // MARK: الرأس
 
     private var header: some View {
-        VStack(spacing: 6) {
-            Text(loc("حاسبة زكاة المال"))
-                .font(Theme.display(24, weight: .bold))
-                .foregroundStyle(Theme.ink)
-            Text(loc("أدخل ما تملكه وسعر الغرام اليوم، وتُحسب الزكاة فورًا. كل شيء يبقى على جهازك."))
-                .font(Theme.display(13))
-                .foregroundStyle(Theme.inkSoft)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
+        Text(loc("حاسبة زكاة المال"))
+            .font(Theme.display(24, weight: .bold))
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity)
         .padding(.top, 6)
     }
 
@@ -143,18 +136,6 @@ struct ZakatView: View {
                     figure(title: r.nisabMetal == .silver ? loc("النصاب (بالفضة)") : loc("النصاب (بالذهب)"),
                            value: priceMissing ? "—" : ZakatNumber.string(r.nisab))
                 }
-
-                HStack(alignment: .top, spacing: 7) {
-                    Image(systemName: "calendar.badge.clock")
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundStyle(Theme.mark)
-                        .padding(.top, 1)
-                    Text(loc("تجب الزكاة إذا مضت على المال سنة هجرية كاملة (الحَوْل) وهو بالغٌ النصاب."))
-                        .font(Theme.display(12))
-                        .foregroundStyle(Theme.inkFaint)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity)
         }
@@ -206,24 +187,24 @@ struct ZakatView: View {
                 // مجموعتان لأن باني الواجهة يقبل عشرة عناصر لا أكثر (6 صفوف + 5 فواصل = 11).
                 Group {
                     amountRow(.cash, icon: "banknote.fill", tint: tint,
-                              title: loc("النقد"), subtitle: loc("في اليد والحسابات"), text: $cash)
+                              title: loc("النقد"), text: $cash)
                     InkDivider()
                     amountRow(.gold, icon: "circle.hexagongrid.fill", tint: goldTint,
-                              title: loc("الذهب (غرام)"), subtitle: nil, text: $gold)
+                              title: loc("الذهب (غرام)"), text: $gold)
                     InkDivider()
                     amountRow(.silver, icon: "circle.hexagonpath", tint: silverTint,
-                              title: loc("الفضة (غرام)"), subtitle: nil, text: $silver)
+                              title: loc("الفضة (غرام)"), text: $silver)
                     InkDivider()
                 }
                 Group {
                     amountRow(.trade, icon: "shippingbox.fill", tint: Theme.accent(for: "dusk"),
-                              title: loc("عروض التجارة"), subtitle: loc("بسعر بيعها اليوم"), text: $trade)
+                              title: loc("عروض التجارة"), text: $trade)
                     InkDivider()
                     amountRow(.receivables, icon: "arrow.down.left.circle.fill", tint: Theme.accent(for: "sea"),
-                              title: loc("ديون لك"), subtitle: loc("المرجوّ سدادها"), text: $receivables)
+                              title: loc("ديون لك"), text: $receivables)
                     InkDivider()
                     amountRow(.debts, icon: "arrow.up.right.circle.fill", tint: Theme.accent(for: "maghrib"),
-                              title: loc("ديون عليك"), subtitle: loc("الحالّة — تُخصم"), text: $debts)
+                              title: loc("ديون عليك"), text: $debts)
                 }
             }
         }
@@ -231,38 +212,31 @@ struct ZakatView: View {
 
     private var pricesSection: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("أسعار اليوم — تُحفظ"), tint: goldTint)
+            SettingsGroupTitle(text: loc("أسعار اليوم"), tint: goldTint)
             SettingsCard {
                 amountRow(.goldPrice, icon: "tag.fill", tint: goldTint,
-                          title: loc("سعر غرام الذهب"), subtitle: loc("عيار ما تملكه"), text: $goldPrice)
+                          title: loc("سعر غرام الذهب"), text: $goldPrice)
                 InkDivider()
                 amountRow(.silverPrice, icon: "tag", tint: silverTint,
-                          title: loc("سعر غرام الفضة"), subtitle: nil, text: $silverPrice)
+                          title: loc("سعر غرام الفضة"), text: $silverPrice)
             }
         }
     }
 
     private func amountRow(_ field: Field, icon: String, tint: Color, title: String,
-                           subtitle: String?, text: Binding<String>) -> some View {
+                           text: Binding<String>) -> some View {
         let active = focused == field
         return HStack(spacing: 12) {
             IconChip(icon: icon, tint: tint, size: .md)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(Theme.display(15))
-                    .foregroundStyle(Theme.ink)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(Theme.display(11))
-                        .foregroundStyle(Theme.inkFaint)
-                }
-            }
+            Text(title)
+                .font(Theme.display(15))
+                .foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
             TextField("0", text: text)
                 .keyboardType(.decimalPad)
                 .focused($focused, equals: field)
                 // بلا تسمية ينطق VoiceOver الحقول الثمانية كلها «0» فلا يُعرف أيّها.
-                .accessibilityLabel(subtitle.map { loc("%1$@ — %2$@", title, $0) } ?? title)
+                .accessibilityLabel(title)
                 .font(.system(size: 16, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.trailing)

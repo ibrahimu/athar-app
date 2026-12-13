@@ -569,11 +569,6 @@ struct SettingsChoiceList<T: SettingsChoice>: View {
                                             .font(Theme.display(16, weight: selection == option ? .semibold : .regular))
                                             .foregroundStyle(Theme.ink)
                                             .multilineTextAlignment(.leading)
-                                        Text(option.detail)
-                                            .font(Theme.display(12))
-                                            .foregroundStyle(Theme.inkFaint)
-                                            .multilineTextAlignment(.leading)
-                                            .fixedSize(horizontal: false, vertical: true)
                                     }
                                     Spacer(minLength: 0)
                                 }

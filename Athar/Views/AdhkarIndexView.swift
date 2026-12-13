@@ -68,8 +68,7 @@ struct AdhkarIndexView: View {
                         }
 
                         if filtered.isEmpty {
-                            ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass",
-                                                   description: Text(loc("جرّب كلمة أخرى")))
+                            ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass")
                                 .padding(.top, 60)
                         }
                     }
@@ -182,7 +181,7 @@ struct CategoryRow: View {
 
     private var content: some View {
         InkRow(icon: category.icon, tint: tint, title: category.title,
-               subtitle: category.subtitle, progress: progress) {
+               progress: progress) {
             HStack(spacing: 10) {
                 // الحالة نقطة حبر: حلقةٌ تنتظر، وقلبٌ صغير لما بدأ، وقرصٌ لما تمّ.
                 if completed || progress != nil {
@@ -194,7 +193,7 @@ struct CategoryRow: View {
         .frame(minHeight: 56)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", category.title, category.subtitle))
+        .accessibilityLabel(category.title)
         .accessibilityValue(accessibilityState)
     }
 

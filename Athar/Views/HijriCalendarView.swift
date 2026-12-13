@@ -277,21 +277,6 @@ struct HijriCalendarView: View {
                     .accessibilityValue(offsetLabel(offset))
                 }
             }
-            // الشرح تحت البطاقة لا في الصفّ: الصفّ ضيّق بالمزلاج، ولو حُشر فيه
-            // لالتفّ على أربعة أسطر وضاق العنوان.
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.mark)
-                    .padding(.top, 2)
-                    .accessibilityHidden(true)
-                Text(loc("اختلاف المطالع: عدّل يومًا أو يومين ليوافق تقويم بلدك"))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 6)
         }
     }
 
@@ -491,18 +476,11 @@ struct HijriCalendarView: View {
     // MARK: الذيل
 
     private var footer: some View {
-        VStack(spacing: 6) {
-            Rectangle().fill(Theme.hairline.opacity(0.6))
-                .frame(height: 0.7).padding(.horizontal, 50)
-            Text(loc("لا يُدرج هنا إلا ما له أصل في الكتاب والسنّة"))
-                .font(Theme.display(12, weight: .medium))
-                .foregroundStyle(Theme.inkSoft)
-            Text(loc("التقويم بحساب أم القرى، وقد يتقدّم يومًا أو يتأخّر عن ثبوت الرؤية."))
-                .font(Theme.display(11))
-                .foregroundStyle(Theme.inkFaint)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
+        Text(loc("التقويم بأم القرى وقد يختلف يومًا عن الرؤية"))
+            .font(Theme.display(11))
+            .foregroundStyle(Theme.inkSoft)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
     }
 }

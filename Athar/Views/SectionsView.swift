@@ -33,8 +33,7 @@ struct SectionsView: View {
                         NavigationLink { GlobalSearchView() } label: {
                             InkRow(icon: "magnifyingglass",
                                    tint: Theme.accent(for: "sea"),
-                                   title: loc("البحث في كل شيء"),
-                                   subtitle: loc("آية أو حديث أو ذكر أو حكم أو اسم — من مكان واحد"))
+                                   title: loc("البحث في كل شيء"))
                         }
                         .buttonStyle(.plain)
                     }
@@ -53,16 +52,14 @@ struct SectionsView: View {
                             NavigationLink { AppearanceView(focus: .tabBar) } label: {
                                 InkRow(icon: "square.grid.2x2",
                                        tint: Theme.accent(for: "dusk"),
-                                       title: loc("ترتيب الشريط السفلي"),
-                                       subtitle: loc("اختر الأقسام الخمسة التي تظهر أسفل الشاشة. أي قسم هنا يمكن إضافته إلى الشريط"))
+                                       title: loc("ترتيب الشريط السفلي"))
                             }
                             .buttonStyle(.plain)
                             InkDivider()
                             NavigationLink { AppearanceView(focus: .homeCards) } label: {
                                 InkRow(icon: "rectangle.stack",
                                        tint: Theme.accent(for: "dawn"),
-                                       title: loc("بطاقات شاشة اليوم"),
-                                       subtitle: loc("رتّب ما يظهر في «اليوم» أو أخفِ ما لا تحتاجه"))
+                                       title: loc("بطاقات شاشة اليوم"))
                             }
                             .buttonStyle(.plain)
                         }
@@ -85,7 +82,6 @@ struct SectionsView: View {
     private func group(title: String, tabs: [AppTab]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             InkGroupTitle(title)
-            // محاذاة علوية: البلاطات متساوية الارتفاع بحجز سطرَي الوصف.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
                                      count: wide ? 3 : 2),
                       spacing: 12) {
@@ -129,7 +125,7 @@ struct InBarBadge: View {
 // MARK: - بطاقة قسم
 
 /// بلاطة قسم (في «الأقسام» و«أقسام أخرى» في «اليوم»): ورقٌ بحدٍّ شعري، ورقاقةُ أيقونةٍ
-/// مصبوغة بلون القسم، والاسم بالحبر ووصفه باهت، وشارة «في الشريط» الصغيرة إن كان فيه.
+/// مصبوغة بلون القسم، والاسم بالحبر بلا وصف، وشارة «في الشريط» الصغيرة إن كان فيه.
 struct SectionTile: View {
     let tab: AppTab
     /// لون القسم — يُمرَّر قيمةً من الأب ليُعاد الرسم فور تبديل الطابع أو «موحّد/متعدّد».
@@ -145,28 +141,18 @@ struct SectionTile: View {
                     Spacer(minLength: 4)
                     if inBar { InBarBadge() }
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(tab.title)
-                        .font(Theme.display(15, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(tab.blurb)
-                        .font(Theme.display(11))
-                        .foregroundStyle(Theme.inkFaint)
-                        // يُحجز سطران دائمًا، فتشترك بلاطات الصفّ في ارتفاع واحد وإن كان وصف
-                        // إحداها سطرًا واحدًا وجارتها سطرين.
-                        .lineLimit(2, reservesSpace: true)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(tab.title)
+                    .font(Theme.display(15, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", tab.title, tab.blurb))
+        .accessibilityLabel(tab.title)
         .accessibilityValue(inBar ? loc("في الشريط") : "")
         .accessibilityHint(inBar ? loc("ينتقل إلى تبويبه") : "")
     }

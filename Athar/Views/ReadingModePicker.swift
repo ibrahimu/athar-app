@@ -30,15 +30,10 @@ struct ReadingModePicker: View {
                 // رقاقة الأيقونة المشتركة في عمودٍ ثابت: صبغةٌ خفيفة ورمزٌ بلون العلامة،
                 // فتصطفّ الرموز عمودًا والنصوص عمودًا كما في صفوف الفهرس.
                 IconChip(icon: mode.icon, tint: Theme.mark, size: .sm)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(mode.title)
-                        .font(Theme.display(14, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                    Text(mode.hint)
-                        .font(Theme.display(11, weight: .regular))
-                        .foregroundStyle(Theme.inkFaint)
-                }
-                .lineLimit(1)
+                Text(mode.title)
+                    .font(Theme.display(14, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
             }

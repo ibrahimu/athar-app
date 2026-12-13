@@ -52,20 +52,8 @@ struct GivingView: View {
             SectionHeader(title: loc("منصة إحسان"), tint: gold)
             AtharCard(padding: 16, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .center, spacing: 14) {
-                        EhsanLogoMark(height: 54)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(loc("المنصة الوطنية للعمل الخيري"))
-                                .font(Theme.display(16, weight: .bold))
-                                .foregroundStyle(Theme.ink)
-                            Text(loc("منصة حكومية تشرف عليها «سدايا». تختار الحالة أو المشروع، ويصل تبرعك عبر جهات معتمدة."))
-                                .font(Theme.display(12))
-                                .foregroundStyle(Theme.inkSoft)
-                                .lineSpacing(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                    EhsanLogoMark(height: 54)
+                        .accessibilityHidden(true)
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
                         ForEach(Giving.doors) { door in
@@ -130,11 +118,6 @@ struct GivingView: View {
                                 Text(platform.name)
                                     .font(Theme.display(16, weight: .semibold))
                                     .foregroundStyle(Theme.ink)
-                                Text(platform.detail)
-                                    .font(Theme.display(12))
-                                    .foregroundStyle(Theme.inkSoft)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(platform.owner)
                                     .font(Theme.display(11))
                                     .foregroundStyle(Theme.inkFaint)
@@ -159,7 +142,7 @@ struct GivingView: View {
                 NavigationLink { ZakatView() } label: {
                     HStack(spacing: 12) {
                         IconChip(icon: "plus.forwardslash.minus", tint: Theme.accent(for: "calm"), size: .md)
-                        Text(loc("احسب زكاتك أولًا في حاسبة الزكاة"))
+                        Text(loc("حاسبة الزكاة"))
                             .font(Theme.display(16, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                             .multilineTextAlignment(.leading)
@@ -187,22 +170,14 @@ struct GivingView: View {
             SettingsCard {
                 ForEach(Array(GivingReminder.allCases.enumerated()), id: \.element.id) { i, mode in
                     Button { choose(mode) } label: {
-                        HStack(alignment: .top, spacing: 12) {
+                        HStack(alignment: .center, spacing: 12) {
                             Image(systemName: store.givingReminder == mode ? "checkmark.circle.fill" : "circle")
                                 .font(.system(size: 18))
                                 .foregroundStyle(store.givingReminder == mode ? Theme.mark : Theme.inkFaint)
-                                .padding(.top, 1)
                                 .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(mode.title)
-                                    .font(Theme.display(16, weight: store.givingReminder == mode ? .semibold : .regular))
-                                    .foregroundStyle(Theme.ink)
-                                Text(mode.detail)
-                                    .font(Theme.display(12))
-                                    .foregroundStyle(Theme.inkFaint)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+                            Text(mode.title)
+                                .font(Theme.display(16, weight: store.givingReminder == mode ? .semibold : .regular))
+                                .foregroundStyle(Theme.ink)
                             Spacer(minLength: 0)
                         }
                         .padding(14)
@@ -216,14 +191,13 @@ struct GivingView: View {
         }
     }
 
+    /// سطرٌ واحد لازم (App Review 3.2.2): أثر لا يجمع التبرعات.
     private var footnote: some View {
-        Text(loc("أثر لا يجمع التبرعات ولا يستلم أي مبلغ. كل رابط يفتح موقع الجهة الرسمية نفسها، والتبرع يتم هناك."))
+        Text(loc("لا يجمع أثر أي تبرع؛ يتم التبرع في موقع الجهة"))
             .font(Theme.display(12))
-            .foregroundStyle(Theme.inkFaint)
+            .foregroundStyle(Theme.inkSoft)
             .multilineTextAlignment(.center)
-            .lineSpacing(2)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 10)
     }
 
     // MARK: Helpers
@@ -254,7 +228,7 @@ struct GivingView: View {
 struct GivingPickCard: View {
     @EnvironmentObject private var store: AtharStore
     @Environment(\.openURL) private var openURL
-    /// المفصّلة تعرض الآية ووصف الباب؛ والمختصرة عنوانٌ وزرّان.
+    /// المفصّلة تعرض الآية؛ والمختصرة عنوانٌ وزرّان.
     var detailed = false
     var date = Date()
 
@@ -276,23 +250,11 @@ struct GivingPickCard: View {
 
                 HStack(alignment: .center, spacing: 12) {
                     IconChip(icon: door.icon, tint: Theme.accent(for: door.accent), size: .lg)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(door.title)
-                            .font(Theme.display(detailed ? 21 : 19, weight: .bold))
-                            .foregroundStyle(Theme.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(door.service.map { loc("خدمة «%1$@» في منصة إحسان", $0) } ?? loc("عبر منصة إحسان"))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkSoft)
-                    }
+                    Text(door.title)
+                        .font(Theme.display(detailed ? 21 : 19, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Text(door.detail)
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.inkSoft)
-                    .lineSpacing(3)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
 
                 if detailed {
                     VStack(spacing: 8) {

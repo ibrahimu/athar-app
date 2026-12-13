@@ -49,8 +49,7 @@ struct BookmarksListView: View {
                 QuranEmptyState(
                     icon: "bookmark",
                     tint: Theme.accent(for: "gold"),
-                    title: loc("لا علامات بعد"),
-                    description: loc("اضغط على آية في المصحف ثم علّمها لتجدها هنا.")
+                    title: loc("لا علامات بعد")
                 )
             } else {
                 // قائمة النظام (السحب للحذف من عندها) بهيئة مجموعة المصحف InkGroup: ورقٌ واحد

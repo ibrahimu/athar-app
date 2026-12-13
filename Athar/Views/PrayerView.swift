@@ -452,11 +452,6 @@ struct PrayerView: View {
                 .labelsHidden()
                 .accessibilityLabel(loc("الجمع في السفر"))
 
-                Text(store.travelJoin.detail)
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
                 // الآية بمرجعها — نصّها من المصحف وعزوها من اسم سورته ورقمها.
                 if Quran.text(Travel.proof) != nil, let surah = Quran.surah(Travel.proof.surah) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -614,8 +609,7 @@ struct PrayerView: View {
                 InkGroup {
                     Button { showSecondPicker = true } label: {
                         linkRow(icon: "globe.asia.australia", tint: Theme.accent(for: "sea"),
-                                title: loc("مدينة أخرى"),
-                                subtitle: loc("مواقيت مدينة ثانية بتوقيتها، لك في السفر أو لأهلك"))
+                                title: loc("مدينة أخرى"))
                     }
                     .buttonStyle(.plain)
                 }
@@ -650,8 +644,7 @@ struct PrayerView: View {
             .buttonStyle(.plain)
             linkDivider
             NavigationLink { SunanView() } label: {
-                linkRow(icon: AppTab.sunan.icon, tint: Theme.accent(for: "dusk"), title: loc("السنن الرواتب"),
-                        subtitle: loc("ما قبل كل فريضة وما بعدها، والوتر والضحى — بدليلها"))
+                linkRow(icon: AppTab.sunan.icon, tint: Theme.accent(for: "dusk"), title: loc("السنن الرواتب"))
             }
             .buttonStyle(.plain)
             afterPrayerLink
@@ -672,7 +665,7 @@ struct PrayerView: View {
             linkDivider
             NavigationLink { DhikrSessionView(category: category) } label: {
                 linkRow(icon: category.icon, tint: Theme.accent(for: category.accent),
-                        title: category.title, subtitle: category.subtitle, done: done)
+                        title: category.title, done: done)
             }
             .buttonStyle(.plain)
         }
@@ -689,7 +682,7 @@ struct PrayerView: View {
     private var linkDivider: some View { InkDivider() }
 
     /// الصفّ المشترك (InkRow): رقاقةٌ ملوّنة وعنوانٌ ووصفه، ونقطة حبرٍ مُصمتة لما أُتمّ اليوم، وسهم.
-    private func linkRow(icon: String, tint: Color = Theme.mark, title: String, subtitle: String,
+    private func linkRow(icon: String, tint: Color = Theme.mark, title: String, subtitle: String? = nil,
                          done: Bool = false) -> some View {
         InkRow(icon: icon, tint: tint, title: title, subtitle: subtitle) {
             HStack(spacing: 8) {
@@ -717,9 +710,11 @@ struct PrayerView: View {
                             Text(loc("قيام الليل"))
                                 .font(Theme.display(16, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
-                            Text(inWindow ? loc("أنت في ثلث الليل الآخر") : loc("ثلث الليل الآخر"))
-                                .font(Theme.display(11))
-                                .foregroundStyle(inWindow ? Theme.mark : Theme.inkFaint)
+                            if inWindow {
+                                Text(loc("أنت في ثلث الليل الآخر"))
+                                    .font(Theme.display(11))
+                                    .foregroundStyle(Theme.mark)
+                            }
                         }
                         Spacer()
                         if inWindow {
@@ -793,18 +788,10 @@ struct PrayerView: View {
         NavigationLink { PrayerSettingsView() } label: {
             noteCard(icon: "slider.horizontal.3") {
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(loc("طريقة الحساب: %1$@", store.calculationMethod.title))
-                            .font(Theme.display(12, weight: .medium))
-                            .foregroundStyle(Theme.inkSoft)
-                        Text(loc("الأوقات محسوبة على جهازك فلكيًا — قد تختلف دقائق عن مسجد حيّك."))
-                            .font(Theme.display(11))
-                            .foregroundStyle(Theme.inkFaint)
-                        Text(loc("اضغط لضبط المواقيت والتنبيهات"))
-                            .font(Theme.display(11))
-                            .foregroundStyle(Theme.inkFaint)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(loc("طريقة الحساب: %1$@", store.calculationMethod.title))
+                        .font(Theme.display(12, weight: .medium))
+                        .foregroundStyle(Theme.inkSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.forward")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.inkFaint)
@@ -886,15 +873,6 @@ struct LocationPickerView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         if !secondary { deviceLocationCard }
-                        // الوعد يطابق ما يفعله الكود: CLGeocoder نداءٌ شبكيّ يحمل الإحداثيات إلى Apple
-                        // لاستخراج اسم المدينة وحده — والحساب نفسه على الجهاز.
-                        Text(loc("المواقيت تُحسب على جهازك ولا تُرسل إلى أي خادم. ولمعرفة اسم مدينتك فقط يُرسل الموقع إلى خدمة الخرائط من Apple."))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkFaint)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 6)
-
                         ForEach(groups) { group in
                             VStack(spacing: 8) {
                                 SettingsGroupTitle(text: group.country)

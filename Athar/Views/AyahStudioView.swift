@@ -384,8 +384,6 @@ struct AyahStudioView: View {
                 }
                 .environment(\.layoutDirection, .leftToRight)
             }
-
-            note(loc("نص الآيات من المصحف كما هو ولا يمكن تعديله."))
         }
     }
 
@@ -432,14 +430,11 @@ struct AyahStudioView: View {
             }
 
             if design.usesPhoto {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "circle.lefthalf.filled").foregroundStyle(Theme.inkSoft)
-                        Slider(value: $design.dim, in: 0...0.8)
-                            .tint(Theme.mark)
-                            .accessibilityLabel(loc("تعتيم الصورة"))
-                    }
-                    note(loc("عتّم الصورة حتى يُقرأ النص بوضوح."))
+                HStack(spacing: 12) {
+                    Image(systemName: "circle.lefthalf.filled").foregroundStyle(Theme.inkSoft)
+                    Slider(value: $design.dim, in: 0...0.8)
+                        .tint(Theme.mark)
+                        .accessibilityLabel(loc("تعتيم الصورة"))
                 }
             } else if design.backdrop.scene == nil {
                 Toggle(isOn: $design.pattern) {
@@ -606,7 +601,6 @@ struct AyahStudioView: View {
                 HStack(spacing: 8) {
                     ForEach(motions) { motion in motionCard(motion) }
                 }
-                note(motionNote)
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -637,7 +631,10 @@ struct AyahStudioView: View {
                     .padding(.vertical, 2)
                 }
                 .scrollIndicators(.hidden)
-                note(voiceNote, warning: voiceWarning)
+                // تنبيهٌ فقط حين يتعذّر الصوت أو يطول — لا شرحَ ثابت.
+                if voiceWarning {
+                    note(voiceNote, warning: true)
+                }
             }
         }
     }
@@ -661,16 +658,6 @@ struct AyahStudioView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    /// ما تفعله الحركة المختارة بكلمةٍ واحدة — فلا تتشابه حركتان في ظنّ من يختار.
-    private var motionNote: String {
-        switch design.motion {
-        case .still:  return loc("صورة ثابتة تُحفظ في صورك.")
-        case .fade:   return loc("تظهر الآيات كلها معًا بهدوء.")
-        case .byAyah: return loc("كل آية وحدها بخط كبير، ثم التي تليها.")
-        case .byWord: return loc("تُبنى الآيات كلمةً بعد كلمة.")
-        }
     }
 
     private var voiceWarning: Bool {
@@ -1091,9 +1078,6 @@ private struct StudioRangePicker: View {
                     summary
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {
-                            Text(loc("المس آية البدء، ثم آية الختام."))
-                                .font(Theme.display(12))
-                                .foregroundStyle(Theme.inkSoft)
                             Spacer(minLength: 8)
                             if wholeFits, count > 1, !(from == 1 && to == count) {
                                 Button {

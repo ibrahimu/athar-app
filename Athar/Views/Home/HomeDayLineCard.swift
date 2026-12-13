@@ -67,7 +67,6 @@ struct HomeDayLineCard: View {
             }
             Spacer(minLength: Theme.Space.sm)
             Text(n == 5 ? loc("اكتمل أثر يومك")
-                 : n == 0 ? loc("المس نقطة الصلاة إذا صلّيتها")
                  : loc("أثر يومك: %1$@ من 5", String(n)))
                 .font(Theme.display(12, weight: .medium))
                 .foregroundStyle(Theme.inkSoft)

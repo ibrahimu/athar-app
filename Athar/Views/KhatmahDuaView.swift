@@ -21,7 +21,6 @@ struct KhatmahDuaView: View {
                 ForEach(Array(KhatmahDua.all.enumerated()), id: \.element.id) { index, dua in
                     card(dua).appearStagger(min(index + 1, 6))
                 }
-                closing.appearStagger(7)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.top, 8)
@@ -50,10 +49,6 @@ struct KhatmahDuaView: View {
                         .foregroundStyle(Theme.ink)
                 }
                 Text(loc("لم يثبت عن النبي ﷺ دعاءٌ بلفظٍ معيّن يُقال عند ختم القرآن، والمطبوع في أواخر المصاحف لا يصحّ رفعُه إليه — فلم نكتبه هنا."))
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(loc("وهذه مواضع الدعاء في القرآن نفسه، تدعو بها بلفظٍ لا يُخشى عليه — تامّةً كما في المصحف، لا يُقتطع منها."))
                     .font(Theme.display(13))
                     .foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -105,14 +100,5 @@ struct KhatmahDuaView: View {
         }
         // النصّ والعزو صوتٌ واحد: لا يُقرأ الدعاء ثم يُعاد اسمُ سورته منفصلًا.
         .accessibilityElement(children: .combine)
-    }
-
-    private var closing: some View {
-        Text(loc("ثمّ ادعُ بما شئت من خير لنفسك ولوالديك وللمسلمين."))
-            .font(Theme.display(12))
-            .foregroundStyle(Theme.inkSoft)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 2)
     }
 }

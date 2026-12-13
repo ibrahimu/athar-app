@@ -14,7 +14,6 @@ struct HajjView: View {
                 AtharBackground(tint: Theme.accent(for: "gold"), secondary: Theme.accent(for: "sea"))
                 ScrollView {
                     VStack(spacing: 16) {
-                        header
                         if let umrah = HajjData.umrah {
                             guideSquare(umrah, tint: Theme.accent(for: "sea"), badge: loc("العمرة"))
                                 .appearStagger(1)
@@ -36,22 +35,6 @@ struct HajjView: View {
             .navigationTitle(loc("الحج والعمرة"))
             .navigationBarTitleDisplayMode(.inline)
         }
-    }
-
-    private var header: some View {
-        VStack(spacing: 6) {
-            // عنوان الصفحة (٢٤ ثقيل) يعلو عناوين البطاقات (١٨ نصف ثقيل) فلا تنافسه.
-            Text(loc("مناسك بين يديك"))
-                .font(Theme.display(24, weight: .bold))
-                .foregroundStyle(Theme.ink)
-            Text(loc("دليل منظّم خطوة بخطوة، بالأدعية المأثورة."))
-                .font(Theme.display(13))
-                .foregroundStyle(Theme.inkSoft)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-        .appearStagger(0)
     }
 
     private func guideSquare(_ guide: HajjGuide, tint: Color, badge: String) -> some View {
@@ -85,15 +68,9 @@ struct HajjView: View {
                             .overlay(Capsule().strokeBorder(mark, lineWidth: 1))
                     }
 
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(guide.title)
-                            .font(Theme.display(18, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text(guide.subtitle)
-                            .font(Theme.display(13))
-                            .foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    Text(guide.title)
+                        .font(Theme.display(18, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
 
                     HStack(spacing: 6) {
                         Image(systemName: "list.bullet.rectangle.portrait")
@@ -147,7 +124,7 @@ struct HajjGuideView: View {
                         Image(systemName: "list.bullet.rectangle.portrait")
                             .font(.system(size: 13, weight: .regular))
                             .foregroundStyle(Theme.iconTint(tint))
-                        Text(loc("%1$@ خطوات · بالأدعية المأثورة", guide.steps.count.counterText))
+                        Text(loc("%1$@ خطوات", guide.steps.count.counterText))
                             .font(Theme.display(13, weight: .medium))
                     }
                     .foregroundStyle(Theme.inkSoft)
