@@ -30,29 +30,29 @@ struct ReadingPathsView: View {
                         .font(Theme.display(15, weight: .semibold))
                         .gradientButton()
                 }.buttonStyle(.plain)
+                // عنوان المجموعة المشترك: نقطة القسم ثم العنوان بالحبر — كرؤوس «الأقسام».
                 if !store.readingPaths.isEmpty {
-                    Text("قراءاتك المحفوظة")
-                        .font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.inkSoft)
-                        .padding(.top, 8).padding(.horizontal, 4)
+                    InkGroupTitle(loc("قراءاتك المحفوظة"))
+                        .padding(.top, 8)
                 }
-                // القراءات مجموعةٌ واحدة مسطّحة بفواصل شعرية — كقائمة السور في المصحف.
+                // القراءات مجموعةٌ واحدة مسطّحة بفواصل شعرية — كقائمة السور في المصحف:
+                // صفّ InkRow برقاقته الملوّنة وخطّ تقدّمه في المصحف، وقائمة الخيارات في طرفه.
                 if !store.readingPaths.isEmpty {
-                VStack(spacing: 0) {
+                InkGroup {
                 ForEach(Array(store.readingPaths.enumerated()), id: \.element.id) { i, path in
-                    if i > 0 { SettingsDivider() }
-                        HStack(spacing: 8) {
+                    if i > 0 { InkDivider() }
+                        HStack(spacing: 0) {
                             NavigationLink {
                                 SurahReaderView(surahId: path.position.surah, scrollTo: path.position, readingPathID: path.id)
                             } label: {
-                                HStack(spacing: 13) {
-                                    IconChip(icon: "book.closed")
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(path.title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                                        Text(verbatim: "سورة \(Quran.surah(path.position.surah)?.name ?? "") · صفحة \(Quran.page(of: path.position))")
-                                            .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
-                                    }
-                                    Spacer(minLength: 0)
-                                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                                InkRow(icon: "book.closed.fill",
+                                       tint: Theme.accent(for: AppTab.khatmah.accentKey),
+                                       title: path.title,
+                                       subtitle: loc("سورة %1$@ · صفحة %2$@",
+                                                     Quran.surah(path.position.surah)?.name ?? "",
+                                                     Quran.page(of: path.position).counterText),
+                                       progress: Double(Quran.page(of: path.position)) / Double(Quran.pageCount),
+                                       accessory: .none)
                             }.buttonStyle(.plain)
                             Menu {
                                 Button { editing = path; title = path.title; page = Quran.page(of: path.position); adding = true } label: {
@@ -65,25 +65,26 @@ struct ReadingPathsView: View {
                                 Image(systemName: "ellipsis").font(.system(size: 16, weight: .regular))
                                     .foregroundStyle(Theme.inkSoft).frame(width: 44, height: 44).contentShape(Rectangle())
                             }.accessibilityLabel("خيارات قراءة \(path.title)")
+                            .padding(.trailing, 6)
                         }
-                        .padding(.leading, Theme.Space.lg).padding(.trailing, 4).padding(.vertical, 6)
                 }
                 }
-                .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 }
                 if store.readingPaths.isEmpty {
                     AtharCard {
-                        Text("احفظ ختمتك أو مراجعتك الأولى، ثم تنقّل في المصحف بحرية.")
-                            .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 12) {
+                            IconChip(icon: "signpost.right.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .md)
+                            Text("احفظ ختمتك أو مراجعتك الأولى، ثم تنقّل في المصحف بحرية.")
+                                .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }.padding(Theme.gutter).readableWidth(620)
         }
         .modifier(PaperTopEdge())
         .background { AtharBackground(tint: Theme.accent) }
-        .tint(Theme.accent)
+        .tint(Theme.mark)
         .onAppear { store.prepareReadingPaths() }
         .navigationTitle("قراءاتي").navigationBarTitleDisplayMode(.inline)
         .environment(\.layoutDirection, .rightToLeft)
@@ -93,8 +94,10 @@ struct ReadingPathsView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         AtharCard {
                             VStack(alignment: .leading, spacing: 12) {
-                                Label("اسم القراءة", systemImage: "bookmark")
-                                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.inkSoft)
+                                HStack(spacing: 10) {
+                                    IconChip(icon: "bookmark.fill", tint: Theme.accent(for: "gold"), size: .sm)
+                                    Text("اسم القراءة").font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                                }
                                 TextField("مثل ختمة رمضان", text: $title)
                                     .font(Theme.display(17)).padding(12)
                                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
@@ -102,8 +105,10 @@ struct ReadingPathsView: View {
                         }
                         AtharCard {
                             VStack(alignment: .leading, spacing: 12) {
-                                Label("موضع البداية", systemImage: "book")
-                                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.inkSoft)
+                                HStack(spacing: 10) {
+                                    IconChip(icon: "book.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .sm)
+                                    Text("موضع البداية").font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                                }
                                 Stepper("صفحة \(page)", value: $page, in: 1...Quran.pageCount)
                                     .font(Theme.display(16))
                                 HStack {
@@ -133,7 +138,7 @@ struct ReadingPathsView: View {
                             .disabled(!(1...Quran.pageCount).contains(page) || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
-            }.tint(Theme.accent).environment(\.layoutDirection, .rightToLeft).atharSheetChrome()
+            }.tint(Theme.mark).environment(\.layoutDirection, .rightToLeft).atharSheetChrome()
         }
         .confirmationDialog("حذف القراءة المحفوظة؟", isPresented: Binding(get: { remove != nil }, set: { if !$0 { remove = nil } }), titleVisibility: .visible) {
             Button("حذف القراءة", role: .destructive) {
@@ -229,7 +234,7 @@ struct QiyamReaderView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .background { AtharBackground(tint: Theme.accent) }
-                .font(Theme.display(15)).foregroundStyle(Theme.ink).tint(Theme.accent)
+                .font(Theme.display(15)).foregroundStyle(Theme.ink).tint(Theme.mark)
                 .navigationTitle("انتقال")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { showJump = false } } }
             }

@@ -3,8 +3,8 @@ import SwiftUI
 /// تحدي الختمة: يختار المستخدم مدة الختمة أو مقدار اليوم، والتطبيق يحسب
 /// الباقي ويوزّع ورد كل يوم، ويريه أهو متقدّم أم متأخّر عن خطته.
 ///
-/// بلغة الحبر كالمصحف والصلاة: ورقٌ وخطوطٌ شعرية، والتقدّم حلقةُ حبرٍ رفيعة،
-/// والإتمام حبرٌ يتشرّب في الورق. لا تدرّج ولا ظلّ ولا تعبئة ملوّنة.
+/// بلغة «الحبر الملوّن» كالمصحف والصلاة: ورقٌ وخطوطٌ شعرية، والعلامات بلون القسم —
+/// حلقة التقدّم وأجزاؤها المقروءة، والمختار، والإتمام يتشرّب في الورق. لا تدرّج ولا ظلّ.
 struct KhatmahView: View {
     /// حين يكون تبويبًا في الشريط السفلي يبقى الشريط ظاهرًا.
     var isRootTab = false
@@ -12,7 +12,7 @@ struct KhatmahView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: Theme.accent, secondary: Theme.gold)
+            AtharBackground(tint: Theme.accent, secondary: tint)
             ScrollView {
                 Group {
                     if store.khatmahActive { active } else { setup }
@@ -53,6 +53,11 @@ struct KhatmahView: View {
         }
     }
 
+    /// لون القسم كما في «الأقسام» (ذهبيّ في الوضع المتعدّد، ولون الطابع في الموحّد).
+    private var tint: Color { Theme.accent(for: AppTab.khatmah.accentKey) }
+    /// لون العلامة المقروء على الورق منه.
+    private var ink: Color { Theme.iconTint(tint) }
+
     // MARK: الإعداد
 
     @State private var days = 30
@@ -62,13 +67,9 @@ struct KhatmahView: View {
 
     private var setup: some View {
         VStack(spacing: 24) {
-            // مقدّمة: رمزٌ واحد بالحبر الخفيف فوق العنوان.
+            // مقدّمة: رقاقة القسم الكبيرة فوق العنوان.
             VStack(spacing: 10) {
-                Image(systemName: "book.closed")
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(height: 48)
-                    .accessibilityHidden(true)
+                QuranHeroChip(icon: "book.closed.fill", tint: tint, size: 68)
                 Text(loc("ابدأ ختمتك"))
                     .font(Theme.display(24, weight: .bold))
                     .foregroundStyle(Theme.ink)
@@ -81,7 +82,7 @@ struct KhatmahView: View {
             .appearStagger(0)
 
             VStack(spacing: 8) {
-                SettingsGroupTitle(text: loc("أختمها في"))
+                SettingsGroupTitle(text: loc("أختمها في"), tint: tint)
                 HStack(spacing: 8) {
                     ForEach(dayOptions, id: \.self) { d in
                         let on = days == d
@@ -95,7 +96,7 @@ struct KhatmahView: View {
                                 // تمييز العدد: ٧ و١٠ «أيام»، و١٥ و٣٠ و٦٠ «يومًا» — كما في planSummary تحتها.
                                 Text(loc((3...10).contains(d) ? "أيام" : "يومًا")).font(Theme.display(11))
                             }
-                            .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                            .foregroundStyle(on ? ink : Theme.inkSoft)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(dayChipBackground(on))
@@ -113,7 +114,7 @@ struct KhatmahView: View {
             .appearStagger(1)
 
             VStack(spacing: 8) {
-                SettingsGroupTitle(text: loc("توزيع الورد"))
+                SettingsGroupTitle(text: loc("توزيع الورد"), tint: tint)
                 SettingsCard {
                     ForEach(Array(KhatmahMode.allCases.enumerated()), id: \.element.id) { i, m in
                         Button {
@@ -125,7 +126,7 @@ struct KhatmahView: View {
                                     .font(.system(size: 18))
                                     // الحلقة غير المختارة بلون الفاصل كانت تكاد تختفي على البطاقة البيضاء؛
                                     // رمادي أوضح يجعل الصفوف الثلاثة تُقرأ مجموعةً واحدة يُختار منها.
-                                    .foregroundStyle(mode == m ? Theme.ink : Theme.inkFaint.opacity(0.55))
+                                    .foregroundStyle(mode == m ? ink : Theme.inkFaint.opacity(0.55))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(m.title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                     Text(m.detail).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
@@ -160,11 +161,11 @@ struct KhatmahView: View {
         }
     }
 
-    /// خلفية رقاقة اليوم: ورقٌ بحدٍّ شعري، والمختار حدُّه بالحبر — كرقائق هدف المسبحة.
+    /// خلفية رقاقة اليوم: ورقٌ بحدٍّ شعري، والمختار حدُّه بلون القسم على صبغةٍ خفيفة منه.
     private func dayChipBackground(_ on: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-        return shape.fill(Theme.surface)
-            .overlay(shape.strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
+        return shape.fill(on ? Theme.chipFill(ink) : Theme.surface)
+            .overlay(shape.strokeBorder(on ? ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
     }
 
     /// تمييز العدد في العربية: الواحد بلا عدد، والاثنان مثنّى، ومن ٣ إلى ١٠
@@ -203,7 +204,7 @@ struct KhatmahView: View {
     private var progress: Double { Double(store.khatmahPagesDone) / Double(Quran.pageCount) }
     private var isComplete: Bool { store.khatmahPagesDone >= Quran.pageCount }
 
-    /// الأرقام الكبيرة بالحبر نفسه — التمييز بالحجم لا باللون.
+    /// أرقام الصفحات الكبيرة بالحبر نفسه — التمييز بالحجم؛ والنسبة وحدها بلون القسم.
     private var percentJewel: Color { Theme.ink }
 
     private var ringSection: some View {
@@ -211,16 +212,16 @@ struct KhatmahView: View {
             // ختم القرآن: يتشرّب الحبر من الحلقة في الورق ويبقى خطُّ جفافه حولها
             // — ذروة الإنجاز فقط.
             if isComplete {
-                InkSoak(tint: Theme.ink, mark: 0, ring: 236)
+                InkSoak(tint: ink, mark: 0, ring: 236)
                     .frame(width: 240, height: 240)
             }
             ZStack {
-                KhatmahRing(progress: progress, ink: Theme.ink,
+                KhatmahRing(progress: progress, ink: ink,
                             track: Theme.hairline, tick: Theme.inkFaint)
                 VStack(spacing: 3) {
                     Text(verbatim: "\(Int((progress * 100).rounded()).counterText)٪")
                         .font(.system(size: 40, weight: .bold, design: .rounded))
-                        .foregroundStyle(percentJewel)
+                        .foregroundStyle(ink)
                         .contentTransition(.numericText())
                     Text(loc("%1$@ من %2$@ صفحة", store.khatmahPagesDone.counterText, Quran.pageCount.counterText))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
@@ -257,7 +258,7 @@ struct KhatmahView: View {
                     : loc("بـ%1$@ صفحة", n.counterText)
         // سطرٌ بالحبر بلا كبسولة ملوّنة: نقطةٌ ممتلئة لمن على خطته، وحلقةٌ تنتظر لمن تأخّر.
         HStack(spacing: 8) {
-            InkDot(state: d >= 0 ? .inked : .current, size: 9)
+            InkDot(state: d >= 0 ? .inked : .current, size: 9, ink: ink)
             Text(d >= 0
                  ? (d == 0 ? loc("على الخطة تمامًا") : loc("متقدّم %1$@ — ما شاء الله", byPages))
                  : loc("متأخّر %1$@ — عوّض ما فاتك على مهل", byPages))
@@ -323,11 +324,16 @@ struct KhatmahView: View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
 
         return VStack(alignment: .leading, spacing: 14) {
-            // العنوان والجزء: حبرٌ خفيف وباهت، بلا شارة ملوّنة.
+            // العنوان بنقطة القسم كرؤوس المجموعات، والجزء باهتٌ في الطرف الآخر.
             HStack {
-                Text(loc("ورد اليوم"))
-                    .font(Theme.display(13, weight: .semibold))
-                    .foregroundStyle(Theme.inkSoft)
+                HStack(spacing: 7) {
+                    InkHeaderDot(tint: tint, size: 6)
+                    Text(loc("ورد اليوم"))
+                        .font(Theme.display(13, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text(loc("الجزء %1$@", juz.counterText))
                     .font(Theme.display(12, weight: .medium))
@@ -364,12 +370,13 @@ struct KhatmahView: View {
                       systemImage: "calendar.badge.clock")
                     .font(Theme.display(12, weight: .medium))
                     .foregroundStyle(Theme.inkSoft)
+                    .labelStyle(TintedIconLabel(tint: ink))
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             // خطُّ حبرٍ رفيع لتقدّم ورد اليوم
             VStack(alignment: .leading, spacing: 6) {
-                InkStroke(progress: wardFrac, weight: 1.5)
+                InkStroke(progress: wardFrac, weight: 2, ink: ink)
 
                 Text(loc("قرأت %1$@ من %2$@ في ورد اليوم", wardDone.counterText, wardTotal.counterText))
                     .font(Theme.display(11))
@@ -413,14 +420,18 @@ struct KhatmahView: View {
             acc.append((start, start + max(0, size - 1)))
         }
         return VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("توزيع اليوم"))
+            SettingsGroupTitle(text: loc("توزيع اليوم"), tint: tint)
             SettingsCard {
                 let shown = Array(names.enumerated()).filter { spans[$0.offset].0 <= window.upper }
                 ForEach(shown, id: \.offset) { i, name in
                     let from = spans[i].0
                     let to = min(window.upper, spans[i].1)
+                    // حال الموقِت بنقطة حبر: ما قُرئ كلّه محبَّر، والجاري حلقةٌ بلون القسم، وما بعده باهت.
+                    let state: InkDot.State = store.khatmahPagesDone >= to ? .inked
+                        : (store.khatmahPagesDone >= from - 1 ? .current : .upcoming)
                     do {
-                        HStack {
+                        HStack(spacing: 10) {
+                            InkDot(state: state, size: 9, ink: ink)
                             Text(name).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
                             Spacer()
                             Text(loc("ص %1$@–%2$@", from.counterText, to.counterText))
@@ -531,9 +542,9 @@ struct KhatmahView: View {
     /// ثم تُنسى، فلا تُزاحم ورد اليوم في أعلى الشاشة.
     private var planSection: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("موعد الختم"))
+            SettingsGroupTitle(text: loc("موعد الختم"), tint: tint)
             SettingsCard {
-                SettingsRow(icon: "calendar",
+                SettingsRow(icon: "calendar", tint: Theme.accent(for: "noon"),
                             title: loc("أختم في تاريخ"), subtitle: planSubtitle) {
                     Toggle("", isOn: Binding(
                         get: { store.khatmahPlanActive },
@@ -553,7 +564,7 @@ struct KhatmahView: View {
 
                 if store.khatmahPlanActive {
                     SettingsDivider()
-                    SettingsRow(icon: "calendar.badge.clock", title: loc("تاريخ الختم")) {
+                    SettingsRow(icon: "calendar.badge.clock", tint: Theme.accent(for: "noon"), title: loc("تاريخ الختم")) {
                         DatePicker("", selection: targetBinding,
                                    in: Calendar.current.startOfDay(for: Date())...,
                                    displayedComponents: .date)
@@ -567,7 +578,7 @@ struct KhatmahView: View {
                             retarget(ramadan)
                             Haptics.done(enabled: store.hapticsEnabled)
                         } label: {
-                            SettingsRow(icon: "moon.stars",
+                            SettingsRow(icon: "moon.stars.fill", tint: Theme.accent(for: "night"),
                                         title: loc("اجعله آخر رمضان"),
                                         subtitle: AtharStore.khatmahDateText(ramadan)) {
                                 Image(systemName: "chevron.forward")
@@ -582,7 +593,7 @@ struct KhatmahView: View {
                 }
 
                 SettingsDivider()
-                SettingsRow(icon: "bell", title: loc("تذكير ورد الختمة")) {
+                SettingsRow(icon: "bell.fill", tint: tint, title: loc("تذكير ورد الختمة")) {
                     Toggle("", isOn: Binding(
                         get: { store.khatmahReminder },
                         set: { on in
@@ -603,7 +614,7 @@ struct KhatmahView: View {
 
                 if store.khatmahReminder {
                     SettingsDivider()
-                    SettingsRow(icon: "clock", title: loc("وقت التذكير")) {
+                    SettingsRow(icon: "clock.fill", tint: Theme.accent(for: "dusk"), title: loc("وقت التذكير")) {
                         DatePicker("", selection: reminderTimeBinding, displayedComponents: .hourAndMinute)
                             .labelsHidden()
                             .accessibilityLabel(loc("وقت التذكير"))
@@ -621,10 +632,7 @@ struct KhatmahView: View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
 
         return VStack(spacing: 12) {
-            Image(systemName: "checkmark.seal")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(Theme.ink)
-                .accessibilityHidden(true)
+            QuranHeroChip(icon: "checkmark.seal.fill", tint: tint, size: 60)
             Text(loc("تمّت الختمة — تقبّل الله"))
                 .font(Theme.display(19, weight: .bold))
                 .foregroundStyle(Theme.ink)
@@ -687,14 +695,14 @@ struct KhatmahView: View {
 
 // MARK: - حلقة الختمة (خطّ حبرٍ رفيع)
 
-/// حلقة تقدّم الختمة بلغة الحبر: مسارٌ شعري، وقوسٌ رفيع بالحبر لما قُرئ،
-/// وثلاثون علامةً باهتة على المسار (أجزاء المصحف). لا تدرّج ولا توهّج.
+/// حلقة تقدّم الختمة بلغة الحبر الملوّن: مسارٌ شعري، وقوسٌ رفيع بلون القسم لما قُرئ،
+/// وثلاثون علامةً على المسار (أجزاء المصحف) — ما بلغه القوس منها بلونه وما بعده باهت.
 private struct KhatmahRing: View {
     var progress: Double
     var lineWidth: CGFloat = 2.5
     // تُقرأ الألوان في الأب وتُمرَّر قيمًا: لو قُرئت Theme.* ساكنةً في الجسم
     // لتخطّاها SwiftUI عند تبدّل الطابع وبقيت بلونها القديم.
-    var ink: Color = Theme.ink
+    var ink: Color = Theme.mark
     var track: Color = Theme.hairline
     var tick: Color = Theme.inkFaint
 
@@ -708,11 +716,12 @@ private struct KhatmahRing: View {
             ZStack {
                 Circle().stroke(track, lineWidth: 1)
 
-                // ثلاثون علامة باهتة على المسار — أجزاء المصحف
+                // ثلاثون علامة على المسار — أجزاء المصحف؛ المقروء منها بلون القوس.
                 ForEach(0..<30, id: \.self) { i in
+                    let reached = Double(i + 1) / 30 <= p + 0.0001
                     Rectangle()
-                        .fill(tick.opacity(0.6))
-                        .frame(width: 0.75, height: 5)
+                        .fill(reached ? ink : tick.opacity(0.6))
+                        .frame(width: reached ? 1.5 : 0.75, height: reached ? 6 : 5)
                         .offset(y: -(r - 7))
                         .rotationEffect(.degrees(Double(i) / 30 * 360))
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -728,5 +737,16 @@ private struct KhatmahRing: View {
         // تدور مع الزمن من الثانية عشرة يمينًا كالحلقة المشتركة — لا تُعكس مع اتجاه الواجهة.
         .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
+    }
+}
+
+/// وسمٌ رمزه بلون القسم ونصّه كما هو — لسطر الموعد في بطاقة ورد اليوم.
+private struct TintedIconLabel: LabelStyle {
+    var tint: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.foregroundStyle(tint)
+            configuration.title
+        }
     }
 }

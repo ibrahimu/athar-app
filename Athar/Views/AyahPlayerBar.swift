@@ -37,10 +37,12 @@ struct AyahPlayerBar: View {
                     Text(audio.repeatCount == 1 ? loc("مرة") : "×\(audio.repeatCount.counterText)")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                 }
-                // التكرار المفعّل حدُّه بالحبر، وغيره بحدٍّ شعري — بلا تعبئة ملوّنة.
-                .foregroundStyle(audio.repeatCount > 1 ? palette.ink : palette.secondary)
+                // التكرار المفعّل حدُّه ونصّه بلون تمييز الصفحة (لون الطابع أو بُنّي السيبيا)،
+                // وغيره بحدٍّ شعري — بلا تعبئة مصمتة.
+                .foregroundStyle(audio.repeatCount > 1 ? palette.accent : palette.secondary)
                 .padding(.horizontal, 8).padding(.vertical, 5)
-                .overlay(Capsule().strokeBorder(audio.repeatCount > 1 ? palette.ink : palette.hairline,
+                .background(Capsule().fill(audio.repeatCount > 1 ? palette.accent.opacity(0.12) : Color.clear))
+                .overlay(Capsule().strokeBorder(audio.repeatCount > 1 ? palette.accent : palette.hairline,
                                                 lineWidth: audio.repeatCount > 1 ? 1.1 : 0.75))
             }
             .buttonStyle(.plain)
@@ -51,7 +53,8 @@ struct AyahPlayerBar: View {
                 control("backward.end.fill", label: loc("الآية السابقة")) { audio.previous() }
                     .disabled(!audio.canGoPrevious)
                     .opacity(audio.canGoPrevious ? 1 : 0.35)
-                control(audio.isPlaying ? "pause.fill" : "play.fill", size: 18, label: audio.isPlaying ? loc("إيقاف مؤقت") : loc("تشغيل")) { audio.toggle() }
+                control(audio.isPlaying ? "pause.fill" : "play.fill", size: 18, tint: palette.accent,
+                        label: audio.isPlaying ? loc("إيقاف مؤقت") : loc("تشغيل")) { audio.toggle() }
                 control("forward.end.fill", label: loc("الآية التالية")) { audio.next() }
                     .disabled(!audio.canGoNext)
                     .opacity(audio.canGoNext ? 1 : 0.35)
@@ -72,11 +75,12 @@ struct AyahPlayerBar: View {
         .padding(.bottom, 8)
     }
 
-    private func control(_ icon: String, size: CGFloat = 14, label: String, _ action: @escaping () -> Void) -> some View {
+    private func control(_ icon: String, size: CGFloat = 14, tint: Color? = nil,
+                         label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(palette.ink)
+                .foregroundStyle(tint ?? palette.ink)
 
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())

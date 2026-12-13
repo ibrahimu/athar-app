@@ -8,8 +8,8 @@ struct TasmiView: View {
     @State private var hideText = true
     @State private var index = 0
 
-    /// لون القسم للخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر.
-    private var tint: Color { Theme.accent(for: "hifz") }
+    /// لون القسم (الحفظ): للخلفية الزخرفية ولرقاقة الرأس ونتيجة التسميع.
+    private var tint: Color { Theme.accent(for: AppTab.hifz.accentKey) }
     private var current: AyahRef { refs[min(index, refs.count - 1)] }
     private var words: [String] { (Quran.text(current) ?? "").ayahWords }
     private var states: [ArabicMatch.WordState] {
@@ -43,7 +43,7 @@ struct TasmiView: View {
     private var header: some View {
         AtharCard(padding: 14) {
             HStack(spacing: 12) {
-                IconChip(icon: "mic", size: .lg)
+                IconChip(icon: "mic.fill", tint: tint, size: .lg)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(loc("%1$@ · الآية %2$@", Quran.surah(current.surah)?.name ?? "", current.ayah.counterText))
                         .font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
@@ -135,7 +135,7 @@ struct TasmiView: View {
                             }
                         }
                         .font(Theme.display(13, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.mark)
                     }
                 }
             }
@@ -146,7 +146,10 @@ struct TasmiView: View {
         let pct = Int((score * 100).rounded())
         return AtharCard(padding: 16) {
             VStack(spacing: 8) {
-                Text(verbatim: "\(pct.counterText)٪").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+                Text(verbatim: "\(pct.counterText)٪").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Theme.iconTint(tint))
+                InkStroke(progress: score, weight: 2, ink: Theme.iconTint(tint))
+                    .frame(maxWidth: 180)
+                    .accessibilityHidden(true)
                 Text(pct >= 90 ? loc("ما شاء الله — حفظ متقن") : (pct >= 60 ? loc("قريب — راجع الكلمات الحمراء") : loc("أعد الحفظ ثم سمّع مرة أخرى")))
                     .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(engine.transcript).font(Theme.display(12)).foregroundStyle(Theme.inkFaint).multilineTextAlignment(.center)

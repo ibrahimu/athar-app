@@ -23,7 +23,7 @@ struct RadioView: View {
                     player.appearStagger(0)
                     LiveSleepRow(tint: tint).appearStagger(1)
                     NavigationLink { LiveView() } label: {
-                        AtharLinkRow(icon: "dot.radiowaves.left.and.right",
+                        AtharLinkRow(icon: "dot.radiowaves.left.and.right", tint: tint,
                                      title: loc("البث المباشر"),
                                      subtitle: loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين"))
                     }
@@ -101,16 +101,17 @@ struct RadioView: View {
             if playing { radio.pause() } else if isThisSource { radio.resume() } else { radio.play(source) }
         } label: {
             ZStack {
+                // يُبثّ: قرصٌ مصمت بلون العلامة؛ ساكنًا: صبغةٌ خفيفة منه بحدّه ورمزه بلونه.
                 if playing {
-                    Circle().fill(Theme.ink)
+                    Circle().fill(Theme.mark)
                 } else {
                     Circle()
-                        .fill(Theme.surface)
-                        .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 1.2))
+                        .fill(Theme.chipFill(Theme.mark))
+                        .overlay(Circle().strokeBorder(Theme.mark, lineWidth: 1.2))
                 }
                 Image(systemName: playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(playing ? Theme.onAccent : Theme.ink)
+                    .foregroundStyle(playing ? Theme.onAccent : Theme.mark)
                     .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: 96, height: 96)
@@ -144,7 +145,7 @@ struct RadioView: View {
                 Text(loc("يُبثّ الآن"))
             }
             .font(Theme.display(12, weight: .semibold))
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(Theme.mark)
         } else {
             Text(loc("متوقّف"))
                 .font(Theme.display(12))
@@ -189,7 +190,7 @@ struct LiveSleepRow: View {
                     Haptics.tap(enabled: store.hapticsEnabled)
                     showSleep = true
                 } label: {
-                    SettingsRow(icon: "moon.zzz",
+                    SettingsRow(icon: "moon.zzz.fill", tint: tint,
                                 title: loc("مؤقّت النوم"),
                                 subtitle: loc("يتوقف البث تلقائيًا في الوقت الذي تختاره")) {
                         HStack(spacing: 7) {
@@ -220,9 +221,9 @@ struct LiveSleepRow: View {
     private var banner: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 9) {
-                Image(systemName: "moon.zzz")
+                Image(systemName: "moon.zzz.fill")
                     .font(.system(size: 12))
-                    .foregroundStyle(Theme.inkSoft)
+                    .foregroundStyle(Theme.iconTint(tint))
                     .accessibilityHidden(true)
                 Text(loc("سيتوقّف البثّ بعد %1$@.", remaining(at: context.date)))
                     .font(Theme.display(12))
@@ -233,7 +234,7 @@ struct LiveSleepRow: View {
                     radio.cancelSleep()
                 }
                 .font(Theme.display(12, weight: .medium))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.mark)
                 .tapTarget()
             }
             .padding(.horizontal, 13).padding(.vertical, 10)
@@ -276,7 +277,7 @@ struct LiveSleepTimerSheet: View {
                                     HStack(spacing: 12) {
                                         Image(systemName: radio.sleep == t ? "checkmark.circle.fill" : "circle")
                                             .font(.system(size: 17))
-                                            .foregroundStyle(radio.sleep == t ? Theme.ink : Theme.inkFaint.opacity(0.55))
+                                            .foregroundStyle(radio.sleep == t ? Theme.mark : Theme.inkFaint.opacity(0.55))
                                         Text(t.title)
                                             .font(Theme.display(15, weight: radio.sleep == t ? .semibold : .regular))
                                             .foregroundStyle(Theme.ink)

@@ -117,7 +117,7 @@ struct TafsirSheet: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            IconChip(icon: "text.book.closed", size: .md)
+            IconChip(icon: "text.book.closed.fill", tint: tint, size: .md)
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc("التفسير"))
                     .font(Theme.display(18, weight: .bold))
@@ -131,10 +131,10 @@ struct TafsirSheet: View {
             Button { toggleSound() } label: {
                 Image(systemName: soundActive ? "stop.fill" : (store.ayahSoundMode == .tafsir ? "text.bubble.fill" : "play.fill"))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(soundActive ? Theme.onAccent : Theme.ink)
+                    .foregroundStyle(soundActive ? Theme.onAccent : Theme.mark)
                     .frame(width: 32, height: 32)
-                    // دائرةٌ ورقية بحدٍّ شعري، وتمتلئ بالحبر أثناء الصوت — حالةٌ لا زينة.
-                    .background(Circle().fill(soundActive ? Theme.ink : Theme.surface))
+                    // دائرةٌ ورقية بحدٍّ شعري، وتمتلئ بلون العلامة أثناء الصوت — حالةٌ لا زينة.
+                    .background(Circle().fill(soundActive ? Theme.mark : Theme.surface))
                     .overlay(Circle().strokeBorder(soundActive ? Color.clear : Theme.hairline, lineWidth: 0.75))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -206,7 +206,7 @@ struct TafsirSheet: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint.opacity(0.4))
+                .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint.opacity(0.4))
                 .frame(width: 36, height: 36)
                 .overlay(Circle().strokeBorder(Theme.hairline.opacity(enabled ? 1 : 0.5), lineWidth: 0.75))
                 .frame(minWidth: 44, minHeight: 44)
@@ -241,14 +241,14 @@ struct TafsirSheet: View {
                     } label: {
                         Text(e.title)
                             .font(Theme.display(14, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                            .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            // المختار حدُّه بالحبر وغيره بحدٍّ شعري — كرقائق هدف المسبحة.
+                            // المختار حدُّه ونصّه بلون العلامة على صبغةٍ خفيفة منه، وغيره بحدٍّ شعري.
                             .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                .fill(Theme.surface))
+                                .fill(on ? Theme.chipFill(Theme.mark) : Theme.surface))
                             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
+                                .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.2 : 0.75))
                     }
                     .pressable()
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -329,9 +329,7 @@ struct TafsirSheet: View {
 
     private var emptyState: some View {
         VStack(spacing: 10) {
-            Image(systemName: "text.book.closed")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(Theme.inkFaint)
+            QuranHeroChip(icon: "text.book.closed.fill", tint: tint, size: 56)
             Text(loc("لا تفسير متاح لهذه الآية"))
                 .font(Theme.display(15, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
@@ -374,7 +372,7 @@ private struct TafsirTextCard: View {
     let entry: TafsirEntry
     let scale: Double
     var ink: Color = Theme.ink
-    var accent: Color = Theme.accent
+    var accent: Color = Theme.mark
     var faint: Color = Theme.inkFaint
 
     var body: some View {
@@ -383,6 +381,7 @@ private struct TafsirTextCard: View {
                 HStack(spacing: 6) {
                     Image(systemName: "text.quote")
                         .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(accent)
                     Text(entry.rangeTitle)
                         .font(Theme.display(12, weight: .semibold))
                     Spacer(minLength: 0)
@@ -418,7 +417,7 @@ private extension TafsirSheet {
             AtharCard(padding: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        IconChip(icon: "text.quote", size: .sm)
+                        IconChip(icon: "text.quote", tint: tint, size: .sm)
                         Text(loc("سبب النزول")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                     }
                     Text(a.text)
@@ -435,7 +434,7 @@ private extension TafsirSheet {
             AtharCard(padding: 16) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        IconChip(icon: "star", size: .sm)
+                        IconChip(icon: "star.fill", tint: Theme.accent(for: "gold"), size: .sm)
 
                         Text(loc("من فضل السورة")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                     }

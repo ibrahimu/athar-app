@@ -14,8 +14,11 @@ struct WirdView: View {
     }
     private var done: Bool { store.wirdDoneToday >= store.wirdTarget }
 
-    /// لون الخلفية الزخرفية وحدها (تبقى كما هي)؛ الواجهة فوقها بالحبر.
-    private var dawn: Color { Theme.accent(for: "dawn") }
+    /// لون القسم (فجريّ كهرماني في الوضع المتعدّد، ولون الطابع في الموحّد): للخلفية
+    /// الزخرفية ولعلامات الورد — الحلقة والعلامات والعدد والرقاقات.
+    private var dawn: Color { Theme.accent(for: AppTab.wird.accentKey) }
+    /// لون العلامة المقروء على الورق من لون القسم.
+    private var ink: Color { Theme.iconTint(dawn) }
 
     private var reminderBinding: Binding<Date> {
         Binding(
@@ -65,18 +68,22 @@ struct WirdView: View {
     }
 
     private var ring: some View {
-        // حلقةُ حبرٍ رفيعة كحلقة الختمة: مسارٌ شعري وقوسٌ بالحبر لما قُرئ.
+        // حلقةٌ رفيعة بلون الورد كحلقة الختمة: مسارٌ شعري، وقوسٌ لما قُرئ، وعلامةٌ لكل آية
+        // من مقدار اليوم كوجه الساعة — يمتلئ منها بلون الورد ما قُرئ وتبقى البقيّة باهتة.
         ZStack {
             // تمام الورد: يتشرّب حبرُه في الورق ويبقى خطُّ جفافه حول الحلقة.
             if done {
-                InkSoak(tint: Theme.ink, mark: 0, ring: 244)
+                InkSoak(tint: ink, mark: 0, ring: 244)
                     .frame(width: 250, height: 250)
             }
-            ProgressRing(progress: progress, color: Theme.ink, lineWidth: 2.5)
+            ProgressRing(progress: progress, color: ink, lineWidth: 3)
+            WirdTicks(count: store.wirdTarget, done: store.wirdDoneToday,
+                      ink: ink, faint: Theme.inkFaint)
+                .padding(9)
             VStack(spacing: 4) {
                 Text(store.wirdDoneToday.counterText)
                     .font(.system(size: 46, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(ink)
                     .contentTransition(.numericText())
                 // «من ٥ آيات» لا «من ٥ آية»: تمييز العدد في Int.ayahCountText.
                 Text(verbatim: "من \(store.wirdTarget.ayahCountText)")
@@ -84,7 +91,7 @@ struct WirdView: View {
                 if done {
                     Text(loc("تمّ وردك اليوم"))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(ink)
                         .padding(.top, 2)
                 }
             }
@@ -134,9 +141,9 @@ struct WirdView: View {
 
     private var settings: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("الإعداد"))
+            SettingsGroupTitle(text: loc("الإعداد"), tint: dawn)
             SettingsCard {
-                SettingsRow(icon: "target", title: loc("ورد اليوم")) {
+                SettingsRow(icon: "target", tint: dawn, title: loc("ورد اليوم")) {
                     HStack(spacing: 2) {
                         ForEach([5, 10, 20, 50], id: \.self) { n in
                             let on = store.wirdTarget == n
@@ -146,12 +153,16 @@ struct WirdView: View {
                             } label: {
                                 Text(n.counterText)
                                     .font(.system(size: 14, weight: on ? .bold : .medium, design: .rounded))
-                                    .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                                    .foregroundStyle(on ? ink : Theme.inkSoft)
                                     .frame(width: 36, height: 32)
-                                    // المختار حدُّه بالحبر وغيره بحدٍّ شعري — كرقائق هدف المسبحة.
+                                    // المختار حدُّه ونصّه بلون الورد على صبغةٍ خفيفة منه، وغيره بحدٍّ شعري.
+                                    .background(
+                                        RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                            .fill(on ? Theme.chipFill(ink) : Color.clear)
+                                    )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                            .strokeBorder(on ? Theme.ink : Theme.hairline,
+                                            .strokeBorder(on ? ink : Theme.hairline,
                                                           lineWidth: on ? 1.2 : 0.75)
                                     )
                                     // هدف لمس ٤٤ نقطة حول الرقاقة دون تكبيرها بصريًا.
@@ -166,7 +177,7 @@ struct WirdView: View {
                 }
 
                 SettingsDivider()
-                SettingsRow(icon: "bell", title: loc("تذكير الورد")) {
+                SettingsRow(icon: "bell.fill", tint: Theme.accent(for: "gold"), title: loc("تذكير الورد")) {
                     Toggle("", isOn: Binding(
                         get: { store.wirdEnabled },
                         set: { on in
@@ -187,7 +198,7 @@ struct WirdView: View {
 
                 if store.wirdEnabled {
                     SettingsDivider()
-                    SettingsRow(icon: "clock", title: loc("وقت التذكير")) {
+                    SettingsRow(icon: "clock.fill", tint: Theme.accent(for: "dusk"), title: loc("وقت التذكير")) {
 
                         DatePicker("", selection: reminderBinding, displayedComponents: .hourAndMinute)
                             .labelsHidden()
@@ -211,5 +222,39 @@ struct WirdView: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
+    }
+}
+
+// MARK: - علامات الورد
+
+/// علامةٌ لكل آيةٍ من مقدار اليوم على محيط الحلقة — ما قُرئ بلون الورد، وما بقي باهت.
+/// تبدأ من الثانية عشرة وتسير مع عقارب الساعة كالقوس، فلا تُعكس مع اتجاه الواجهة.
+private struct WirdTicks: View {
+    let count: Int
+    let done: Int
+    var ink: Color
+    var faint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geo in
+            let r = min(geo.size.width, geo.size.height) / 2
+            let n = max(1, count)
+            // خمسون علامة على محيطٍ صغير تتزاحم: تُرقّ كلّما كثرت.
+            let w: CGFloat = n > 30 ? 1.5 : 2.5
+            let h: CGFloat = n > 30 ? 5 : 7
+            ForEach(0..<n, id: \.self) { i in
+                Capsule()
+                    .fill(i < done ? ink : faint.opacity(0.45))
+                    .frame(width: w, height: h)
+                    .offset(y: -(r - h / 2))
+                    .rotationEffect(.degrees(Double(i) / Double(n) * 360))
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .animation(reduceMotion ? nil : Motion.smooth, value: done)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

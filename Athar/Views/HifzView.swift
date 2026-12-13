@@ -24,8 +24,11 @@ struct HifzView: View {
 
     private var current: AyahRef? { index < queue.count ? queue[index] : nil }
 
-    // لون القسم للخلفية الزخرفية وحدها؛ الواجهة فوقها بالحبر كالمصحف والمسبحة.
-    private var sea: Color { Theme.accent(for: "hifz") }
+    // لون القسم (بحريّ في الوضع المتعدّد، ولون الطابع في الموحّد): للخلفية الزخرفية
+    // ولعلامات الجلسة — خطّ التقدّم ونقاطه، والمرحلة الحاضرة، ورقاقات الحالات.
+    private var sea: Color { Theme.accent(for: AppTab.hifz.accentKey) }
+    /// لون العلامة المقروء على الورق منه.
+    private var ink: Color { Theme.iconTint(sea) }
     private let stageOrder: [HifzStage] = [.reading, .hinted, .testing, .revealed]
     private var currentStageIndex: Int { stageOrder.firstIndex(of: stage) ?? 0 }
 
@@ -63,14 +66,14 @@ struct HifzView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 if let ref = current {
                     NavigationLink { TasmiView(refs: [ref]) } label: {
-                        Image(systemName: "mic").foregroundStyle(Theme.ink)
+                        Image(systemName: "mic").foregroundStyle(ink)
                     }
                     .accessibilityLabel(loc("تسميع الآية"))
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showPicker = true } label: {
-                    Image(systemName: "plus.circle").foregroundStyle(Theme.ink)
+                    Image(systemName: "plus.circle").foregroundStyle(ink)
                 }
                 .accessibilityLabel(loc("أضِف آيات"))
             }
@@ -147,7 +150,7 @@ struct HifzView: View {
             GeometryReader { g in
                 let w = g.size.width
                 ZStack(alignment: .leading) {
-                    InkStroke(progress: frac, weight: 1.5)
+                    InkStroke(progress: frac, weight: 2, ink: ink)
                         .frame(maxHeight: .infinity)
 
                     // علامات الأرباع: نقطة حبرٍ تمتلئ حين يبلغها الخطّ.
@@ -155,7 +158,7 @@ struct HifzView: View {
                         Color.clear
                             .frame(width: max(1, w * m))
                             .overlay(alignment: .trailing) {
-                                InkDot(state: frac >= m - 0.0001 ? .inked : .upcoming, size: 7)
+                                InkDot(state: frac >= m - 0.0001 ? .inked : .upcoming, size: 8, ink: ink)
                             }
                     }
                 }
@@ -185,18 +188,28 @@ struct HifzView: View {
                 let active = s == stage
                 let passed = i < currentStageIndex
 
-                // الحاضرة حدُّها بالحبر كرقائق المسبحة، وما مضى حبرٌ خفيف، وما بقي باهت.
-                Text(stageLabel(s))
+                // الحاضرة حدُّها ونصّها بلون القسم على صبغةٍ خفيفة منه، وما مضى بعلامة صحٍّ
+                // صغيرة بلونه، وما بقي باهت بحدٍّ شعري.
+                HStack(spacing: 4) {
+                    if passed {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(ink)
+                            .accessibilityHidden(true)
+                    }
+                    Text(stageLabel(s))
+                }
                     .font(Theme.display(12, weight: active ? .bold : .medium))
-                    .foregroundStyle(active ? Theme.ink : (passed ? Theme.inkSoft : Theme.inkFaint))
+                    .foregroundStyle(active ? ink : (passed ? Theme.inkSoft : Theme.inkFaint))
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
-                    .background(Capsule().fill(Theme.surface))
+                    .background(Capsule().fill(active ? Theme.chipFill(ink) : Theme.surface))
                     .overlay(
-                        Capsule().strokeBorder(active ? Theme.ink : Theme.hairline,
+                        Capsule().strokeBorder(active ? ink : Theme.hairline,
                                                lineWidth: active ? 1.2 : 0.75)
                     )
+                    .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
@@ -329,11 +342,7 @@ struct HifzView: View {
 
     private var emptyState: some View {
         VStack(spacing: 18) {
-            Image(systemName: "brain.head.profile")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 80, height: 80)
-                .accessibilityHidden(true)
+            QuranHeroChip(icon: "brain.head.profile", tint: sea, size: 80)
                 .appearStagger(0)
             Text(loc("ابدأ حفظك"))
                 .font(Theme.display(22, weight: .bold))
@@ -369,11 +378,8 @@ struct HifzView: View {
     private var finished: some View {
         VStack(spacing: 16) {
             ZStack {
-                InkSoak(tint: Theme.ink, mark: 0, ring: 96)
-                Image(systemName: "checkmark.seal")
-                    .font(.system(size: 40, weight: .light))
-                    .foregroundStyle(Theme.ink)
-                    .accessibilityHidden(true)
+                InkSoak(tint: ink, mark: 0, ring: 96)
+                QuranHeroChip(icon: "checkmark.seal.fill", tint: sea, size: 72)
             }
             .frame(height: 130)
             Text(loc("أتممت مراجعة اليوم"))
@@ -387,7 +393,7 @@ struct HifzView: View {
             // وما ينفع هنا هو إضافة آيات جديدة.
             Button { showPicker = true } label: {
                 Text(loc("أضِف آيات"))
-                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.accent)
+                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(ink)
             }
             .buttonStyle(.plain).padding(.top, 4)
         }
@@ -400,11 +406,7 @@ struct HifzView: View {
         let nextDue = store.memoryCards.values.map(\.dueDay).min() ?? today
         let inProgress = store.memoryCards.count - store.memorizedCount
         return VStack(spacing: 18) {
-            Image(systemName: "clock.badge.checkmark")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 80, height: 80)
-                .accessibilityHidden(true)
+            QuranHeroChip(icon: "clock.badge.checkmark", tint: sea, size: 80)
                 .appearStagger(0)
             Text(loc("لا مراجعة اليوم"))
                 .font(Theme.display(22, weight: .bold))

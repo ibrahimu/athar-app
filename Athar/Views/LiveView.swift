@@ -43,7 +43,7 @@ struct LiveView: View {
 
     private var intro: some View {
         HStack(alignment: .top, spacing: 12) {
-            IconChip(icon: "dot.radiowaves.left.and.right", size: .md)
+            IconChip(icon: "dot.radiowaves.left.and.right", tint: tint, size: .md)
             Text(loc("بثّ الحرمين الشريفين من قناتيهما الرسميتين، وإذاعة القرآن الكريم — بثّ حيّ يحتاج اتصالًا بالإنترنت."))
                 .font(Theme.display(13))
                 .foregroundStyle(Theme.inkSoft)
@@ -98,7 +98,7 @@ private struct LiveVideoCard: View {
         AtharCard(padding: 14) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    IconChip(icon: cardIcon, size: .md)
+                    IconChip(icon: cardIcon, tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(source.title)
                             .font(Theme.display(16, weight: .semibold))
@@ -159,9 +159,7 @@ private struct LiveVideoCard: View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
             VStack(spacing: 10) {
-                Image(systemName: cardIcon)
-                    .font(.system(size: 26, weight: .light))
-                    .foregroundStyle(Theme.inkFaint)
+                QuranHeroChip(icon: cardIcon, tint: tint, size: 52)
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).tint(Theme.inkSoft)
                     Text(loc("جارٍ فتح البث…"))
@@ -373,7 +371,7 @@ private struct LiveRadioCard: View {
         AtharCard(padding: 16) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    IconChip(icon: "radio", size: .lg)
+                    IconChip(icon: "radio.fill", tint: tint, size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(source.title)
                             .font(Theme.display(17, weight: .semibold))
