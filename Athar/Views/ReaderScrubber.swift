@@ -40,8 +40,14 @@ struct MushafForeEdge: View {
     private var dragPage: Int? = nil
     /// آخر حزبٍ عبره السحب — لنقرةٍ لمسيّة عند كل حزب لا كل صفحة.
     @State private var lastTick: Int = 0
+    /// الصفحة التي أُفلت عليها ولم يصل إليها القارئ بعد: تبقى النقطة والمعاينة
+    /// عليها فلا ترتدّ إلى الموضع القديم لحظةً ثم تقفز. تُمحى حين تصل الصفحة، أو
+    /// بعد مهلةٍ قصيرة إن لم تصل.
+    @State private var pending: Int? = nil
 
-    private var shown: Int { dragPage ?? page }
+    private var shown: Int { dragPage ?? pending ?? page }
+    /// ما يعرضه سطر الموضع مكان نصّه: الصفحة تحت الإبهام، ثم الوجهة حتى تصل.
+    private var previewPage: Int? { dragPage ?? pending }
     private var dragging: Bool { dragPage != nil }
 
     /// منطقة اللمس: أوسع من الخطّ ليسهل الإمساك، وأضيق من أن تبلغ نصّ الصفحة
@@ -65,12 +71,15 @@ struct MushafForeEdge: View {
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, size in draw(in: &ctx, size: size, current: shown, ticks: dragging) }
                     .accessibilityHidden(true)
+                // الحركة للحجم وحده (تكبر النقطة عند الإمساك)؛ موضعها بلا حركة ليبقى
+                // مع حدّ الحبر في الخطّ خطوةً بخطوة.
                 Circle()
                     .fill(palette.ink)
                     .frame(width: d, height: d)
-                    .offset(x: Self.lineX - d / 2, y: Self.y(of: shown, height: h) - d / 2)
-                    .animation(dragging || reduceMotion ? nil : Motion.snappy, value: shown)
                     .animation(reduceMotion ? nil : Motion.snappy, value: dragging)
+                    .frame(width: Self.dotDrag, height: Self.dotDrag)
+                    .offset(x: Self.lineX - Self.dotDrag / 2, y: Self.y(of: shown, height: h) - Self.dotDrag / 2)
+                    .transaction { $0.animation = nil }
                     .accessibilityHidden(true)
             }
             .frame(width: Self.hitWidth, height: h, alignment: .topLeading)
@@ -80,8 +89,15 @@ struct MushafForeEdge: View {
         .frame(width: Self.hitWidth)
         // الحساب بالنقاط من اليسار صراحةً: الحافة يسارٌ فعلًا.
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: dragPage) { _, p in onPreview(p) }
-        .onDisappear { onPreview(nil) }
+        .onChange(of: previewPage) { _, p in onPreview(p) }
+        .onChange(of: page) { _, p in if p == pending { pending = nil } }
+        .task(id: pending) {
+            // احتياط: إن لم تصل الصفحة (قفزٌ رُفض أو تغيّر الوضع) لا تعلق النقطة.
+            guard pending != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { pending = nil }
+        }
+        .onDisappear { pending = nil; onPreview(nil) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("حافة المصحف: %1$@", Self.accessibilityText(for: page)))
         .accessibilityValue(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
@@ -105,7 +121,7 @@ struct MushafForeEdge: View {
         let cut = Self.y(of: current, height: h)
         let x = Self.lineX - Self.lineWidth / 2
         ctx.fill(Path(CGRect(x: x, y: cut, width: Self.lineWidth, height: max(0, h - cut))),
-                 with: .color(palette.faint.opacity(0.55)))
+                 with: .color(palette.faint))
         ctx.fill(Path(CGRect(x: x, y: 0, width: Self.lineWidth, height: cut)),
                  with: .color(palette.ink))
         guard ticks else { return }
@@ -159,10 +175,12 @@ struct MushafForeEdge: View {
                 if state != p { state = p }
             }
             .onEnded { value in
-                // المعاينة تعود nil وحدها؛ هنا القفز فقط، وبالشرط نفسه.
+                // حالة السحب تعود nil وحدها؛ هنا القفز فقط، وبالشرط نفسه. والوجهة
+                // تُحفظ قبل القفز لتبقى النقطة والمعاينة عليها حتى تصل الصفحة.
                 guard let v = value, isScrub(v) else { return }
                 let p = Self.page(atY: v.location.y, height: height)
                 if p != page {
+                    pending = p
                     Haptics.tap(enabled: hapticsEnabled)
                     onJump(p)
                 }
@@ -229,8 +247,6 @@ struct ReaderPositionLine: View {
     let height: CGFloat
     /// الصفحة تحت الإبهام أثناء سحب الحافة؛ nil في غير السحب.
     var preview: Int? = nil
-    /// كبسولةٌ مسطّحة صغيرة حين لا يكون سطر الموضع ظاهرًا (المعاينة وحدها).
-    var floating: Bool = false
     let onTap: () -> Void
 
     var body: some View {
@@ -247,21 +263,14 @@ struct ReaderPositionLine: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .padding(.horizontal, floating ? 14 : 0)
-            .frame(height: floating ? 30 : height)
-            .background {
-                if floating {
-                    Capsule().fill(palette.paper)
-                        .overlay(Capsule().strokeBorder(palette.hairline, lineWidth: 1))
-                }
-            }
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText)
-        .accessibilityHint(loc("يفتح الانتقال إلى موضع"))
+        // أثناء المعاينة لا يُنقر السطر، فلا تلميح.
+        .accessibilityHint(preview == nil ? loc("يفتح الانتقال إلى موضع") : "")
     }
 
     private var positionText: some View {

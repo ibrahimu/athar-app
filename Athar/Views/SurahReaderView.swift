@@ -293,14 +293,8 @@ struct SurahReaderView: View {
                 // مع تلاوة الآية بالآية لأنّ الصوتَ هناك هو الذي يقود الموضع.
                 if isComfort, !ayahAudio.isActive { ComfortBar(scroller: comfort, palette: palette) }
                 // وشريطُ الموضع يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
-                if showsPosition {
-                    positionBar
-                } else if let p = scrubPreview {
-                    // سطر الموضع مطويّ: المعاينة كبسولةٌ صغيرة في مكانه، لا فوق الصفحة.
-                    ReaderPositionLine(page: readerPage, palette: palette, hapticsEnabled: store.hapticsEnabled,
-                                       height: Self.positionBarHeight, preview: p, floating: true, onTap: {})
-                        .allowsHitTesting(false)
-                }
+                // والحافة لا تظهر إلا معه، فالمعاينة دائمًا في مكانه.
+                if showsPosition { positionBar }
             }
             // يُقاس الشريط كما رُسم فعلًا ويصعد ارتفاعه ليُحجز أسفل الصفحة — بالنمط
             // نفسه الذي تقيس به الصفحةُ ارتفاعَها للملاءمة (PageHeightKey).
@@ -743,15 +737,13 @@ struct SurahReaderView: View {
                 // خيط زخرفيّ بنجمة — بلون القراءة، لا ينافس الاسم
                 HStack(spacing: 7) {
                     Rectangle()
-                        .fill(LinearGradient(colors: [palette.accent.opacity(0.45), palette.accent.opacity(0)],
-                                             startPoint: .leading, endPoint: .trailing))
+                        .fill(palette.accent.opacity(0.45))
                         .frame(width: 44, height: 1)
                     EightPointStar(innerRatio: 0.6)
                         .fill(palette.accent.opacity(0.55))
                         .frame(width: 7, height: 7)
                     Rectangle()
-                        .fill(LinearGradient(colors: [palette.accent.opacity(0), palette.accent.opacity(0.45)],
-                                             startPoint: .leading, endPoint: .trailing))
+                        .fill(palette.accent.opacity(0.45))
                         .frame(width: 44, height: 1)
                 }
 
