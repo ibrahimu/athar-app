@@ -232,7 +232,7 @@ struct AyahStudioView: View {
                 }
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 10).frame(height: 30)
-                .background(.thinMaterial, in: Capsule())
+                .settingsInkCapsule(false)
             case .ready where voiceTrack != nil:
                 let sounding = voice.clockStart != nil
                 Button {
@@ -250,7 +250,8 @@ struct AyahStudioView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 38, height: 38)
-                        .background(.thinMaterial, in: Circle())
+                        .background(Circle().fill(Theme.surface))
+                        .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.5))
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
@@ -267,7 +268,7 @@ struct AyahStudioView: View {
                     }
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 10).frame(height: 30)
-                    .background(.thinMaterial, in: Capsule())
+                    .settingsInkCapsule(false)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -296,12 +297,13 @@ struct AyahStudioView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
                     .frame(maxWidth: .infinity, minHeight: 50)
+                    // الأداة المختارة حدُّها بالحبر ينتقل بينها — لا لوحٌ ملوّن.
                     .background {
                         if on {
                             RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                .fill(tint)
+                                .strokeBorder(Theme.ink, lineWidth: 1)
                                 .matchedGeometryEffect(id: "tool", in: toolSpace)
                         }
                     }
@@ -432,7 +434,7 @@ struct AyahStudioView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "circle.lefthalf.filled").foregroundStyle(Theme.inkSoft)
                         Slider(value: $design.dim, in: 0...0.8)
-                            .tint(tint)
+                            .tint(Theme.ink)
                             .accessibilityLabel(loc("تعتيم الصورة"))
                     }
                     note(loc("عتّم الصورة حتى يُقرأ النص بوضوح."))
@@ -441,7 +443,6 @@ struct AyahStudioView: View {
                 Toggle(isOn: $design.pattern) {
                     Text(loc("نقش خفيف")).font(Theme.display(14)).foregroundStyle(Theme.ink)
                 }
-                .tint(tint)
             }
         }
     }
@@ -469,7 +470,7 @@ struct AyahStudioView: View {
 
     private func swatchBorder(selected: Bool) -> some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(selected ? tint : Theme.hairline.opacity(0.6), lineWidth: selected ? 2.5 : 0.6)
+            .strokeBorder(selected ? Theme.ink : Theme.hairline, lineWidth: selected ? 1.5 : 0.5)
     }
 
     // MARK: النص: الخط واللون
@@ -515,7 +516,7 @@ struct AyahStudioView: View {
                         Circle()
                             .fill(ink.color)
                             .frame(width: 36, height: 36)
-                            .overlay(Circle().strokeBorder(on ? tint : Theme.hairline, lineWidth: on ? 2.5 : 1))
+                            .overlay(Circle().strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5))
                             .overlay {
                                 if on {
                                     Image(systemName: "checkmark")
@@ -651,12 +652,9 @@ struct AyahStudioView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+            .foregroundStyle(Theme.choiceInk(on))
             .frame(maxWidth: .infinity, minHeight: 62)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                .fill(on ? AnyShapeStyle(tint) : AnyShapeStyle(Theme.surface)))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                .strokeBorder(Theme.hairline.opacity(on ? 0 : 0.6), lineWidth: 0.6))
+            .settingsInkChoice(on, radius: Theme.Radius.md)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -703,7 +701,7 @@ struct AyahStudioView: View {
                     } label: {
                         VStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(on ? Theme.onAccent : Theme.inkSoft, lineWidth: 1.6)
+                                .strokeBorder(on ? Theme.ink : Theme.inkSoft, lineWidth: on ? 1.6 : 1)
                                 .frame(width: 34 * min(1, aspect.ratio / 0.8), height: 34 * min(1, 0.8 / aspect.ratio))
                                 .frame(height: 36)
                             Text(aspect.title)
@@ -711,12 +709,9 @@ struct AyahStudioView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
-                        .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                        .foregroundStyle(Theme.choiceInk(on))
                         .frame(maxWidth: .infinity, minHeight: 84)
-                        .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                            .fill(on ? AnyShapeStyle(tint) : AnyShapeStyle(Theme.surface)))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                            .strokeBorder(Theme.hairline.opacity(on ? 0 : 0.6), lineWidth: 0.6))
+                        .settingsInkChoice(on, radius: Theme.Radius.md)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -726,7 +721,6 @@ struct AyahStudioView: View {
             Toggle(isOn: $design.signature) {
                 Text(loc("اسم «أثر» أسفل الصورة")).font(Theme.display(14)).foregroundStyle(Theme.ink)
             }
-            .tint(tint)
         }
     }
 
@@ -741,8 +735,8 @@ struct AyahStudioView: View {
             }
             if exporting {
                 VStack(spacing: 10) {
-                    ProgressView(value: exportProgress)
-                        .tint(tint)
+                    // التقدّم خطُّ حبر كخطّ اليوم، لا شريطٌ ملوّن.
+                    InkStroke(progress: exportProgress, weight: 2)
                     HStack {
                         Text(loc("جارٍ إنشاء المقطع… %1$@٪", Int((exportProgress * 100).rounded()).counterText))
                             .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
@@ -758,7 +752,7 @@ struct AyahStudioView: View {
                 Button(action: export) {
                     Label(exportTitle, systemImage: design.motion.isAnimated ? "film" : "square.and.arrow.up")
                         .font(Theme.display(16, weight: .semibold))
-                        .gradientButton(Theme.goldButtonGradient, glow: tint)
+                        .gradientButton()
                 }
                 .pressable()
                 .disabled(!canExport)
@@ -787,7 +781,6 @@ struct AyahStudioView: View {
 
     private func groupTitle(_ title: String, detail: String?) -> some View {
         HStack(spacing: 8) {
-            Capsule().fill(tint).frame(width: 3, height: 15)
             Text(title).font(Theme.display(15, weight: .bold)).foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
             if let detail {
@@ -827,11 +820,10 @@ struct AyahStudioView: View {
             if let icon { Image(systemName: icon).font(.system(size: 12, weight: .semibold)) }
             Text(title).font(Theme.display(13, weight: .semibold)).lineLimit(1)
         }
-        .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
+        .foregroundStyle(Theme.choiceInk(selected))
         .padding(.horizontal, 14)
         .frame(minHeight: 40)
-        .background(Capsule().fill(selected ? AnyShapeStyle(tint) : AnyShapeStyle(Theme.surface)))
-        .overlay(Capsule().strokeBorder(Theme.hairline.opacity(selected ? 0 : 0.6), lineWidth: 0.6))
+        .settingsInkCapsule(selected)
         .contentShape(Capsule())
     }
 
@@ -1049,9 +1041,9 @@ struct StudioPassagePicker: View {
                 Text(surah.id.counterText)
                     .font(Theme.display(13, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(tint)
+                    // الرقم بالحبر الخفيف بلا دائرة مصبوغة — كفهرس المصحف.
+                    .foregroundStyle(Theme.inkSoft)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(tint.opacity(0.13)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(loc("سورة %1$@", surah.name))
                         .font(Theme.display(15, weight: .medium))
@@ -1107,10 +1099,10 @@ private struct StudioRangePicker: View {
                                 } label: {
                                     Text(loc("السورة كاملة"))
                                         .font(Theme.display(12, weight: .semibold))
-                                        .foregroundStyle(tint)
+                                        .foregroundStyle(Theme.ink)
                                         .padding(.horizontal, 12)
                                         .frame(minHeight: 32)
-                                        .background(Capsule().fill(tint.opacity(0.14)))
+                                        .settingsInkCapsule(false)
                                         .frame(minHeight: 44)
                                         .contentShape(Rectangle())
                                 }
@@ -1188,13 +1180,13 @@ private struct StudioRangePicker: View {
             Text(n.counterText)
                 .font(Theme.display(14, weight: edge ? .bold : .medium))
                 .monospacedDigit()
-                .foregroundStyle(edge ? Theme.onAccent : Theme.ink)
+                // طرفا المدى حدُّهما بالحبر، وما بينهما حدٌّ أخفّ ورقمٌ بالحبر — لا تعبئة ملوّنة.
+                .foregroundStyle(edge || inside ? Theme.ink : Theme.inkSoft)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(edge ? AnyShapeStyle(tint)
-                          : inside ? AnyShapeStyle(tint.opacity(0.22)) : AnyShapeStyle(Theme.surface)))
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.surface))
                 .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .strokeBorder(Theme.hairline.opacity(edge || inside ? 0 : 0.6), lineWidth: 0.6))
+                    .strokeBorder(edge || inside ? Theme.ink : Theme.hairline,
+                                  lineWidth: edge ? 1.5 : (inside ? 0.75 : 0.5)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(loc("الآية %1$@", n.counterText))

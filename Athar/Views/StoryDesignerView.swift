@@ -122,7 +122,9 @@ struct StoryDesignerView: View {
         }
         .frame(width: StoryCard.size.width * scale, height: StoryCard.size.height * scale)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+        // حدٌّ شعريّ حول المعاينة بدل الظلّ — البطاقة نفسها لا تتغيّر.
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .strokeBorder(Theme.hairline, lineWidth: 0.5))
         .padding(.top, 4)
         .animation(Motion.smooth, value: design)
         // البطاقة صورةٌ تُصيَّر، لا نصٌّ يُقرأ: تُطوى في عنصر واحد يسمّي ما اختير فيها،
@@ -222,17 +224,17 @@ struct StoryDesignerView: View {
                 HStack(spacing: 12) {
                     ForEach(AppTheme.allCases) { theme in
                         let on = design.theme == theme
-                        let a = Color(hex: theme.accent.light), b = Color(hex: theme.accent2.light)
+                        let a = Color(hex: theme.accent.light)
                         Button {
                             design.theme = theme
                             Haptics.tap(enabled: store.hapticsEnabled)
                         } label: {
                             VStack(spacing: 6) {
+                                // قرص الطابع مصمتًا، وحلقة الاختيار بالحبر — بلا تدرّج.
                                 Circle()
-                                    .fill(LinearGradient(colors: [b, a], startPoint: .top, endPoint: .bottom))
+                                    .fill(a)
                                     .frame(width: 40, height: 40)
-                                    .overlay(Circle().strokeBorder(Theme.surface, lineWidth: on ? 3 : 0))
-                                    .overlay(Circle().strokeBorder(on ? a : .clear, lineWidth: 2).padding(-3))
+                                    .overlay(Circle().strokeBorder(on ? Theme.ink : .clear, lineWidth: 1.5).padding(-4))
                                     .overlay {
                                         if on {
                                             Image(systemName: "checkmark")
@@ -379,12 +381,12 @@ struct StoryDesignerView: View {
                 }
                 Text(title).font(font ?? Theme.display(13, weight: .semibold))
             }
-            .foregroundStyle(selected ? Theme.onAccent : Theme.inkSoft)
+            .foregroundStyle(Theme.choiceInk(selected))
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
             .frame(maxWidth: icon == nil ? nil : .infinity)
-            .background(Capsule().fill(selected ? tint : Theme.surface))
-            .overlay(Capsule().strokeBorder(selected ? Color.clear : Theme.hairline, lineWidth: 1))
+            // المختارة حدُّها بالحبر كرقائق المسبحة، لا تعبئة بلون القسم.
+            .settingsInkCapsule(selected)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

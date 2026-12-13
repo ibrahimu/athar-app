@@ -227,11 +227,12 @@ struct FridayShareSheet: View {
     private var sunanRow: some View {
         HStack(spacing: 12) {
             ZStack {
-                ProgressRing(progress: progress.fraction, color: tint, lineWidth: 5)
+                // حلقةُ حبرٍ رفيعة على خطٍّ شعريّ — كحلقة المسبحة.
+                ProgressRing(progress: progress.fraction, color: Theme.ink, lineWidth: 2)
                     .frame(width: 40, height: 40)
                 Image(systemName: progress.isComplete ? "checkmark" : "list.bullet")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(progress.isComplete ? Theme.ink : Theme.inkSoft)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -255,7 +256,9 @@ struct FridayShareSheet: View {
     private func preview(_ card: FridayCard) -> some View {
         face(card, scale: 0.23)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+            // حدٌّ شعريّ بدل الظلّ — البطاقة نفسها لا تتغيّر.
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Theme.hairline, lineWidth: 0.5))
             .padding(.top, 2)
             // البطاقة صورةٌ تُصيَّر لا نصٌّ يُتصفَّح: تُطوى في عنصر واحد ينطق بما فيها.
             .accessibilityElement(children: .ignore)
@@ -341,8 +344,8 @@ struct FridayShareSheet: View {
         } label: {
             face(card, scale: 0.088)
                 .clipShape(shape)
-                .overlay(shape.strokeBorder(on ? tint : Theme.hairline, lineWidth: on ? 2.5 : 0.5))
-                .shadow(color: .black.opacity(on ? 0.16 : 0.06), radius: on ? 9 : 4, y: 3)
+                // المختارة حدُّها بالحبر، بلا ظلّ.
+                .overlay(shape.strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5))
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -359,7 +362,7 @@ struct FridayShareSheet: View {
                 Label(form.isTransparent ? loc("مشاركة الملصق") : loc("مشاركة البطاقة"),
                       systemImage: "square.and.arrow.up")
                     .font(Theme.display(16, weight: .semibold))
-                    .gradientButton(Theme.goldButtonGradient, glow: Theme.gold)
+                    .gradientButton()
             }
             .pressable()
 
@@ -426,12 +429,11 @@ struct FridayShareSheet: View {
                     .accessibilityHidden(true)
                 Text(title).font(Theme.display(13, weight: .semibold))
             }
-            .foregroundStyle(selected ? Theme.onAccent : Theme.inkSoft)
+            .foregroundStyle(Theme.choiceInk(selected))
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
             .tapTarget()
-            .background(Capsule().fill(selected ? tint : Theme.surface))
-            .overlay(Capsule().strokeBorder(selected ? Color.clear : Theme.hairline, lineWidth: 1))
+            .settingsInkCapsule(selected)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

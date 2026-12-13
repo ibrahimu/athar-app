@@ -119,7 +119,7 @@ struct WalletCardsView: View {
                     if !inWallet.isEmpty {
                         Text(verbatim: "البطاقات في محفظتك: \(inWallet.count.counterText)")
                             .font(Theme.display(12, weight: .medium))
-                            .foregroundStyle(tint)
+                            .foregroundStyle(Theme.inkSoft)
                     }
                 }
             }
@@ -174,8 +174,8 @@ struct WalletCardsView: View {
                     Text(card.source).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
                         .lineLimit(2)
                     if added {
-                        Label("في المحفظة", systemImage: "checkmark.circle.fill")
-                            .font(Theme.display(11)).foregroundStyle(Theme.success)
+                        Label("في المحفظة", systemImage: "checkmark")
+                            .font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -413,9 +413,9 @@ struct WalletCardSheet: View {
     private var actions: some View {
         if isInWallet, let url = pass?.passURL {
             VStack(spacing: 10) {
-                Label(loc("موجودة في محفظتك"), systemImage: "checkmark.seal.fill")
+                Label(loc("موجودة في محفظتك"), systemImage: "checkmark")
                     .font(Theme.display(14, weight: .medium))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.ink)
                 Button {
                     UIApplication.shared.open(url)
                 } label: {
@@ -426,7 +426,7 @@ struct WalletCardSheet: View {
                 .pressable()
             }
         } else if isLoading {
-            ProgressView("جارٍ تجهيز البطاقة…").tint(tint)
+            ProgressView("جارٍ تجهيز البطاقة…").tint(Theme.inkSoft)
         } else if pass == nil {
             Text(loc("تعذّر تحميل هذه البطاقة."))
                 .font(Theme.display(13))
@@ -521,7 +521,6 @@ private struct WalletCardArtwork: View {
         .background(paper)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(gold.opacity(0.3), lineWidth: 0.7))
-        .shadow(color: Color.black.opacity(0.12), radius: 15, y: 8)
         .environment(\.layoutDirection, .rightToLeft)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("معاينة بطاقة \(card.title). النص الكامل أسفل زر الإضافة.")

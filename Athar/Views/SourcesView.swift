@@ -157,22 +157,11 @@ struct SourcesView: View {
     private func block(icon: String, title: String, body: String,
                        linkTitle: String?, url: String?, note: String?,
                        accent: Color, index: Int) -> some View {
-        AtharCard(padding: 18, tint: accent) {
+        AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 11) {
-                    // أيقونة القسم في دائرة مصبوغة بلونه، خلفها نجمة باهتة
-                    Image(systemName: icon)
-                        .font(.system(size: 16))
-                        .foregroundStyle(accent)
-                        .frame(width: 38, height: 38)
-                        .background(
-                            Circle().fill(accent.opacity(0.14))
-                                .overlay(
-                                    EightPointStar(innerRatio: 0.66)
-                                        .fill(accent.opacity(0.10))
-                                        .padding(7)
-                                )
-                        )
+                    // أيقونة القسم بالحبر الخفيف في إطارها، بلا دائرة مصبوغة — كصفوف الإعدادات.
+                    IconChip(icon: icon, size: .md)
                     Text(title)
                         .font(Theme.display(17, weight: .semibold))
                         .foregroundStyle(Theme.ink)
@@ -191,18 +180,18 @@ struct SourcesView: View {
                             Text(linkTitle).font(Theme.display(13, weight: .semibold))
                             Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
                         }
-                        .foregroundStyle(accent)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(accent.opacity(0.13)))
+                        // الرابط كلمةٌ بلون التمييز وحدها، بلا كبسولة مصبوغة.
+                        .foregroundStyle(Theme.accent)
+                        .padding(.vertical, 4)
                     }
                     .pressable()
                 }
 
                 if let note {
                     HStack(spacing: 7) {
-                        Capsule()
-                            .fill(accent.opacity(0.5))
-                            .frame(width: 2.5, height: 13)
+                        Rectangle()
+                            .fill(Theme.hairline)
+                            .frame(width: 1, height: 13)
                         Text(note)
                             .font(Theme.display(11))
                             .foregroundStyle(Theme.inkFaint)
@@ -212,21 +201,12 @@ struct SourcesView: View {
                 }
             }
         }
-        // نجمة زاويّة باهتة جدًا بلون القسم — مقصوصة على حدّ البطاقة كي لا تنافس النص
-        .overlay {
-            EightPointStar(innerRatio: 0.68)
-                .fill(accent.opacity(0.04))
-                .frame(width: 104, height: 104)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
-                .allowsHitTesting(false)
-        }
         .appearStagger(index)
     }
 
     // MARK: - ختام الصفحة
 
-    /// إعلان المنهج ثم الدعوة إلى التصحيح، تسبقهما زخرفة نجمة ذهبية كفاصلة المصاحف.
+    /// إعلان المنهج ثم الدعوة إلى التصحيح، تسبقهما نجمةٌ مخطوطة كفاصلة المصاحف.
     private var closing: some View {
         VStack(spacing: 14) {
             goldStarDivider
@@ -246,20 +226,14 @@ struct SourcesView: View {
         .padding(.top, 4)
     }
 
-    /// فاصلة زخرفية: خيطان ذهبيان يتلاشيان نحو نجمة ثمانية في الوسط.
+    /// فاصلة: خيطان شعريّان ونجمةٌ ثمانية مخطوطة بالحبر بينهما — لا ذهب ولا تدرّج.
     private var goldStarDivider: some View {
         HStack(spacing: 12) {
-            Rectangle()
-                .fill(LinearGradient(colors: [.clear, Theme.gold.opacity(0.35)],
-                                     startPoint: .leading, endPoint: .trailing))
-                .frame(height: 1)
+            Rectangle().fill(Theme.hairline).frame(height: 0.5)
             EightPointStar(innerRatio: 0.6)
-                .fill(Theme.goldGradient)
+                .stroke(Theme.inkFaint, lineWidth: 0.75)
                 .frame(width: 12, height: 12)
-            Rectangle()
-                .fill(LinearGradient(colors: [Theme.gold.opacity(0.35), .clear],
-                                     startPoint: .leading, endPoint: .trailing))
-                .frame(height: 1)
+            Rectangle().fill(Theme.hairline).frame(height: 0.5)
         }
         .frame(maxWidth: 220)
     }
