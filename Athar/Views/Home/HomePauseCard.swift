@@ -12,8 +12,6 @@ struct HomePauseCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let now: Date
-    /// اللون يُمرَّر قيمةً من الأب ليُعاد الرسم فور تبديل الطابع.
-    var tint: Color
 
     private var pause: DailyContent.Pause? {
         DailyContent.pause(at: now, times: store.prayerTimes(for: now)?.times,

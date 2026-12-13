@@ -136,13 +136,13 @@ struct HomeView: View {
         switch card {
         case .prayer:      prayerStrip
         // «خطّ اليوم»: الصلوات نقاطٌ على خطّ حبرٍ واحد، تُحبَّر بلمسة (Home/HomeDayLineCard).
-        case .checkin:     HomeDayLineCard(now: now, tint: dayTint)
+        case .checkin:     HomeDayLineCard(now: now)
         case .radio:       radioStrip
         case .continueReading: continueReadingCard
         case .stats:       statsRow
         case .suggestion:  if let suggested { suggestionCard(suggested) }
         // «وقفة اليوم»: نصٌّ واحد يختاره سياق اليوم (Home/HomePauseCard).
-        case .dailyDhikr:  HomePauseCard(now: now, tint: Theme.accent(for: "gold"))
+        case .dailyDhikr:  HomePauseCard(now: now)
         case .occasion:    if let next = Occasions.upcoming(from: now, limit: 1).first { occasionCard(next) }
         case .friday:      if Calendar.current.component(.weekday, from: now) == 6 { fridayCard }
         case .ramadan:     if store.isRamadanDay(now) { ramadanCard }
@@ -183,8 +183,7 @@ struct HomeView: View {
                                 .font(Theme.display(12))
                                 .foregroundStyle(Theme.inkFaint)
                                 .monospacedDigit()
-                            InkStroke(progress: Double(page) / Double(Quran.pageCount), weight: 1.5,
-                                      ink: Theme.iconTint(Theme.accent(for: AppTab.mushaf.accentKey)))
+                            InkStroke(progress: Double(page) / Double(Quran.pageCount), weight: 1.5)
                                 .padding(.top, 5)
                         }
                         Spacer(minLength: Theme.Space.sm)
@@ -289,10 +288,18 @@ struct HomeView: View {
         let imsak = (maghrib.map { $0 <= now } ?? false) ? tomorrowFajr : fajr
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: loc("رمضان كريم"))
+            // صفٌّ من عائلة الصفوف كرابط الختمة تحته: رقاقةٌ بلون الغسق، والنصّ بالحبر، وسهم.
             NavigationLink { RamadanView() } label: {
-                Label("افتح صفحة رمضان وإمساكية الشهر", systemImage: "moon.stars.fill")
-                    .font(Theme.display(14, weight: .semibold))
+                HStack(spacing: 10) {
+                    IconChip(icon: "moon.stars.fill", tint: Theme.accent(for: "dusk"), size: .sm)
+                    Text(loc("افتح صفحة رمضان وإمساكية الشهر"))
+                        .font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             AtharCard(padding: 16, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 0) {
@@ -373,9 +380,10 @@ struct HomeView: View {
             NavigationLink { HijriCalendarView() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.sm) {
                     HStack(spacing: 6) {
+                        // بلون العلامة لا بلون اليوم: لون الظهر الذهبي يقصر تباينه عن ٣:١ في رمزٍ بهذا الصغر.
                         Image(systemName: timeSymbol)
                             .font(.system(size: 11, weight: .regular))
-                            .foregroundStyle(Theme.iconTint(dayTint))
+                            .foregroundStyle(Theme.mark)
                         Text(hijriDate)
                             .font(Theme.display(12, weight: .medium))
                             .foregroundStyle(Theme.inkSoft)
@@ -495,7 +503,9 @@ struct HomeView: View {
         let title = due ? loc("حان وقت %1$@", upcoming.prayer.title) : upcoming.prayer.title
         return AtharCard(padding: Theme.Space.lg, elevation: .e0) {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
+                HStack(alignment: .center, spacing: Theme.Space.md) {
+                    // رقاقة الصلاة بلون اليوم في الطرف القائد، كبطاقتَي الجمعة والمناسبة.
+                    IconChip(icon: upcoming.prayer.icon, tint: dayTint, size: .lg)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(title)
                             .font(Theme.display(24, weight: .bold))
@@ -653,6 +663,8 @@ struct HomeView: View {
         let off = AppTab.moreSections(visibleTabs: store.visibleTabs, shownCards: shownCards)
         if !off.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
+                // رأسٌ بحجم رؤوس «اليوم» كلها (`SectionHeader`) لا برأس العائلة الصغير في «الأقسام»
+                // (`InkGroupTitle`): هنا هو عنوان بطاقةٍ بين بطاقات، وهناك عنوانُ فصلٍ في فهرس.
                 NavigationLink { SectionsView(onOpenTab: onOpenTab) } label: {
                     SectionHeader(title: loc("أقسام أخرى"))
                 }
@@ -904,7 +916,7 @@ struct CategoryTile: View {
                     Spacer()
                     if completed {
                         // تمّ: نقطةٌ مُصمتة بلون العلامة كسائر حالات الإتمام.
-                        InkDot(state: .inked, size: 9, ink: Theme.iconTint(tint))
+                        InkDot(state: .inked, size: 9)
                             .accessibilityLabel(loc("أتممتها اليوم"))
                     }
                 }

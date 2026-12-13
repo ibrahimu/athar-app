@@ -17,7 +17,6 @@ struct HomeDayLineCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let now: Date
-    var tint: Color
 
     private typealias Status = AtharStore.PrayerStatus
 
