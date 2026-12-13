@@ -3,7 +3,7 @@ import SwiftUI
 #if canImport(ActivityKit)
 import ActivityKit
 
-// MARK: - النشاط الحيّ: الصلاة القادمة
+// MARK: - النشاط الحيّ: الصلاة القادمة و«حان الآن»
 
 /// وجهة النقر: شاشة المواقيت. يوضع على بطاقة شاشة القفل، وعلى الجزيرة نفسها لا على
 /// مناطقها: `DynamicIsland.widgetURL` هو الرابط الأصل لهيئاتها كلّها — الموسّعة
@@ -12,104 +12,149 @@ import ActivityKit
 /// وواحدٌ لا اثنان — «تعدُّد widgetURL في شجرةٍ واحدة سلوكه غير معرَّف» كما تقول WidgetKit.
 private let prayerLink = URL(string: "athar://open/prayer")
 
-/// الصلاة القادمة بعدٍّ تنازلي في Dynamic Island وشاشة القفل.
-/// الألوان من هوية الويدجت (AtharStyle) لا من طابع التطبيق: لوحة لحظة اليوم نفسها التي
-/// تلبسها ويدجتات الشاشة الرئيسية، محمولةً في حالة النشاط وقت طلبه — فلا يظهر الويدجت
-/// بلون الغروب والنشاط بلون الليل معًا. شاشة القفل لا تُعاد رسمها من تلقاء نفسها.
-/// عند الأذان يعدّ النظام النشاطَ قديمًا (isStale) ولا يُنهيه — التطبيق يُنهيه عند تنشيطه
-/// التالي — فنعرض «حان وقت …» بدل عدٍّ صفري وشريط تقدّم ممتلئ قد يبقيان ساعات.
+/// الصلاة القادمة بعدٍّ تنازلي، و«حان الآن أذان …» عند دخول الوقت، في Dynamic Island وشاشة القفل،
+/// ومن iOS 18 بهيئته الصغرى أيضًا (CarPlay Dashboard ورزمة الساعة الذكية).
+/// مسطّح بلا تدرّج ولا وهج: أرضيّةٌ واحدة من لوحة لحظة اليوم (أعمق ألوانها)، ولون تمييزٍ
+/// واحد، وتراتبٌ بالحرف لا بالزخرفة — عنوانٌ صغير ملوّن، فاسم الصلاة كبيرًا، فسطرٌ هادئ.
+/// اللوحة من هوية الويدجت (AtharStyle) محمولةً في حالة النشاط وقت طلبه، فلا يخالف لونُ
+/// شاشة القفل لونَ الشاشة الرئيسية. شاشة القفل لا تُعاد رسمها من تلقاء نفسها.
 /// هدف النشر iOS 17، فواجهات ActivityKit (iOS 16.2) متاحة بلا حراسة #available.
 struct NextPrayerActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: NextPrayerAttributes.self) { context in
-            let look = NextPrayerLook(context: context)
-            NextPrayerLockScreenView(look: look)
-                .activityBackgroundTint(look.moment.gradient.first)
-                .activitySystemActionForegroundColor(look.moment.ink)
-        } dynamicIsland: { context in
-            let look = NextPrayerLook(context: context)
-            return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 6) {
-                        Image(systemName: look.icon)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(look.tint)
-                        Text(look.state.prayerTitle)
-                            .font(.system(size: 17, weight: .bold))
-                            .lineLimit(1)
-                    }
-                    .padding(.top, 4)
+        // نوعٌ معتم بفرعين مشروطين بالإصدار وحده (SE-0360): الهيئة الصغرى من iOS 18.
+        if #available(iOS 18.0, *) {
+            return nextPrayerConfiguration().supplementalActivityFamilies([.small])
+        } else {
+            return nextPrayerConfiguration()
+        }
+    }
+}
+
+private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttributes> {
+    ActivityConfiguration(for: NextPrayerAttributes.self) { context in
+        let look = NextPrayerLook(context: context)
+        NextPrayerContentView(look: look)
+            .activityBackgroundTint(look.ground)
+            .activitySystemActionForegroundColor(look.moment.ink)
+    } dynamicIsland: { context in
+        let look = NextPrayerLook(context: context)
+        return DynamicIsland {
+            DynamicIslandExpandedRegion(.leading) {
+                HStack(spacing: 6) {
+                    Image(systemName: look.icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(look.tint)
+                    Text(look.headline)
+                        .font(.system(size: 17, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Group {
-                        if look.isStale {
-                            Text(look.dueShort)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        } else {
-                            Text(timerInterval: look.range, countsDown: true)
-                                .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
-                                .monospacedDigit()
-                        }
-                    }
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(look.tint)
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 82, alignment: .trailing)
-                    .padding(.top, 4)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        if !look.isStale {
-                            ProgressView(timerInterval: look.range, countsDown: false)
-                                .progressViewStyle(.linear)
-                                .tint(look.tint)
-                        }
-                        HStack {
-                            Text(look.state.place)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            Spacer(minLength: 8)
-                            Text(look.clock)
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundStyle(.secondary)
-                        }
-                        .environment(\.layoutDirection, .rightToLeft)
-                    }
-                    .padding(.top, 2)
-                }
-            } compactLeading: {
-                Image(systemName: look.icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(look.tint)
-            } compactTrailing: {
-                // الجزيرة المضغوطة شقٌّ ضيّق حول الكاميرا، فما وُضع فيه يُقاس لا يُخمَّن:
-                // «حان الوقت» يحتاج 57.6 نقطة عند 13pt والإطار 54 — فكان يُضغط ويلتصق
-                // بالحافّتين. و«الآن» تكفي (19.2)، واسم الصلاة تحملُه البطاقة الموسّعة.
-                // والعرض ثابت لأن العدّ يتغيّر كل ثانية، فلو ساير النصَّ لارتجفت الجزيرة —
-                // و40 تسع أطولَ عدٍّ ممكن «29:59» (37.9) ولا تزيد عليه.
-                // بلا محاذاةٍ اتجاهية: التوسيط لا يعرف يمينًا من يسار فلا ينقلب مع اللغة.
+                .padding(.top, 4)
+            }
+            DynamicIslandExpandedRegion(.trailing) {
                 Group {
-                    if look.isStale {
-                        Text(look.dueNow)
-                            .lineLimit(1)
+                    if look.isDue {
+                        Text(look.clockShort)
+                            .monospacedDigit()
                     } else {
                         Text(timerInterval: look.range, countsDown: true)
                             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
                             .monospacedDigit()
                     }
                 }
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(look.tint)
-                .frame(width: 40)
-            } minimal: {
-                Image(systemName: look.icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(look.tint)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 82, alignment: .trailing)
+                .padding(.top, 4)
             }
-            .widgetURL(prayerLink)
-            .keylineTint(look.tint)
+            DynamicIslandExpandedRegion(.bottom) {
+                VStack(spacing: 6) {
+                    if !look.isDue {
+                        ProgressView(timerInterval: look.range, countsDown: false)
+                            .progressViewStyle(.linear)
+                            .tint(look.tint)
+                    }
+                    HStack {
+                        Text(look.caption)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(look.tint)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(look.state.place)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .environment(\.layoutDirection, .rightToLeft)
+                }
+                .padding(.top, 2)
+            }
+        } compactLeading: {
+            Image(systemName: look.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(look.tint)
+                .accessibilityLabel(look.state.prayerTitle)
+        } compactTrailing: {
+            // الجزيرة المضغوطة شقٌّ ضيّق حول الكاميرا، فما وُضع فيه يُقاس لا يُخمَّن:
+            // «حان الوقت» يحتاج 57.6 نقطة عند 13pt والإطار 54 — فكان يُضغط ويلتصق
+            // بالحافّتين. و«الآن» تكفي (19.2)، واسم الصلاة تحملُه البطاقة الموسّعة.
+            // وبعد عمر «حان الآن» تُعرض ساعة الأذان «5:12» (أطولها «12:59» دون 40).
+            // والعرض ثابت لأن العدّ يتغيّر كل ثانية، فلو ساير النصَّ لارتجفت الجزيرة —
+            // و40 تسع أطولَ عدٍّ ممكن «29:59» (37.9) ولا تزيد عليه.
+            // بلا محاذاةٍ اتجاهية: التوسيط لا يعرف يمينًا من يسار فلا ينقلب مع اللغة.
+            Group {
+                if look.isSettled {
+                    Text(look.clockShort)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                } else if look.isDue {
+                    Text(look.dueNow)
+                        .lineLimit(1)
+                } else {
+                    Text(timerInterval: look.range, countsDown: true)
+                        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                        .monospacedDigit()
+                }
+            }
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .foregroundStyle(look.tint)
+            .frame(width: 40)
+        } minimal: {
+            Image(systemName: look.icon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(look.tint)
+                .accessibilityLabel(look.accessibilitySummary)
+        }
+        .widgetURL(prayerLink)
+        .keylineTint(look.tint)
+    }
+}
+
+// MARK: - اختيار الهيئة
+
+/// شاشة القفل واللافتة، أو الهيئة الصغرى حيث يطلبها النظام (iOS 18+).
+private struct NextPrayerContentView: View {
+    let look: NextPrayerLook
+
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            FamilyAwareContent(look: look)
+        } else {
+            NextPrayerLockScreenView(look: look)
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct FamilyAwareContent: View {
+    let look: NextPrayerLook
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .small:  NextPrayerSmallView(look: look)
+        default:      NextPrayerLockScreenView(look: look)
         }
     }
 }
@@ -120,78 +165,129 @@ private struct NextPrayerLockScreenView: View {
     let look: NextPrayerLook
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: look.icon)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(look.tint)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(look.tint.opacity(0.16)))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(look.state.prayerTitle)
-                        .font(.system(size: 19, weight: .bold))
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    // عنوانٌ صغير ملوّن: «الصلاة القادمة» أو «حان الآن».
+                    Text(look.caption)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(look.tint)
+                        .lineLimit(1)
+                    Text(look.headline)
+                        .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(look.moment.ink)
                         .lineLimit(1)
-                    Text(look.state.place)
-                        .font(.system(size: 12))
-                        .foregroundStyle(look.moment.inkSoft)
-                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
 
                 Spacer(minLength: 8)
 
-                VStack(alignment: .trailing, spacing: 2) {
-                    if look.isStale {
-                        // بعد الأذان: جملة بدل عدٍّ صفري — النظام لا يطوي النشاط من تلقاء نفسه.
-                        Text(look.dueTitle)
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                VStack(alignment: .trailing, spacing: 3) {
+                    if look.isDue {
+                        // عند دخول الوقت: ساعة الأذان نفسها بدل عدٍّ صفري.
+                        Text(look.clockShort)
+                            .monospacedDigit()
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundStyle(look.tint)
-                            .multilineTextAlignment(.trailing)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                        Text(look.period)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(look.moment.inkSoft)
                     } else {
                         Text(timerInterval: look.range, countsDown: true)
                             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
                             .monospacedDigit()
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundStyle(look.tint)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
+                        Text(look.clock)
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .foregroundStyle(look.moment.inkSoft)
                     }
-                    Text(look.clock)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(look.moment.inkSoft)
                 }
             }
 
-            // خط تقدّم رفيع: يمتلئ من بدء النشاط حتى الأذان — ويُخفى بعده، فلا يبقى ممتلئًا ساعات.
-            if !look.isStale {
-                ProgressView(timerInterval: look.range, countsDown: false)
-                    .progressViewStyle(.linear)
-                    .tint(look.tint)
-                    .scaleEffect(x: 1, y: 0.6, anchor: .center)
+            // خطٌّ شعريّ: يمتلئ بلون التمييز من بدء العدّ حتى الأذان، ويبقى خطًّا ساكنًا بعده.
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(look.moment.ink.opacity(0.14))
+                    .frame(height: 1)
+                if !look.isDue {
+                    ProgressView(timerInterval: look.range, countsDown: false)
+                        .progressViewStyle(.linear)
+                        .tint(look.tint)
+                        .labelsHidden()
+                        .scaleEffect(x: 1, y: 0.5, anchor: .center)
+                }
             }
+
+            Text(look.state.place)
+                .font(.system(size: 12))
+                .foregroundStyle(look.moment.inkSoft)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        // خلفية الويدجت نفسها (تدرّج اللحظة والوهج وحلقات الأثر) لا لونٌ مسطّح، فتبدو
-        // بطاقة شاشة القفل امتدادًا لبطاقة الشاشة الرئيسية. الحلقات أصغر كما في الويدجت الصغير.
-        .background(AtharStyle.Backdrop(moment: look.moment, rippleScale: 0.75))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        // أرضيّة مسطّحة واحدة — لون شاشة القفل نفسه من activityBackgroundTint، بلا تدرّج ولا وهج.
+        .background(look.ground)
         .environment(\.layoutDirection, .rightToLeft)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(look.accessibilitySummary)
+        .widgetURL(prayerLink)
+    }
+}
+
+// MARK: - الهيئة الصغرى (CarPlay ورزمة الساعة الذكية)
+
+/// مساحةٌ صغيرة تُقرأ بنظرة وهو يقود أو يرفع معصمه: اسم الصلاة كبيرًا، والوقت، والعدّ أو «حان الآن».
+private struct NextPrayerSmallView: View {
+    let look: NextPrayerLook
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(look.caption)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(look.tint)
+                .lineLimit(1)
+            Text(look.state.prayerTitle)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(look.moment.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            HStack(spacing: 6) {
+                Text(look.clockShort)
+                    .monospacedDigit()
+                    .foregroundStyle(look.moment.inkSoft)
+                if !look.isDue {
+                    Text(timerInterval: look.range, countsDown: true)
+                        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                        .monospacedDigit()
+                        .foregroundStyle(look.tint)
+                }
+            }
+            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(10)
+        .background(look.ground)
+        .environment(\.layoutDirection, .rightToLeft)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(look.accessibilitySummary)
         .widgetURL(prayerLink)
     }
 }
 
 // MARK: - المظهر
 
-/// ما يُشتق من حالة النشاط لعرضه: الأيقونة واللون والمدى الزمني وساعة الأذان.
+/// ما يُشتق من حالة النشاط لعرضه: الأيقونة واللون والمدى الزمني وساعة الأذان والنصوص.
 private struct NextPrayerLook {
     let state: NextPrayerAttributes.ContentState
     let startedAt: Date
-    /// هل بلغ النشاط تاريخ قِدَمه (الأذان)؟ النظام يعلّمه قديمًا فقط ولا يُنهيه — التطبيق
-    /// يُنهيه عند تنشيطه التالي — فتُستبدل بالعدّ جملةُ «حان وقت …» ويُخفى شريط التقدّم.
+    /// هل بلغ النشاط تاريخ قِدَمه؟ للعدّ هو الأذان، ولـ«حان الآن» عشرون دقيقة بعده. النظام
+    /// يعلّمه قديمًا فقط ولا يُنهيه — التطبيق يُنهيه عند تنشيطه التالي.
     let isStale: Bool
 
     init(context: ActivityViewContext<NextPrayerAttributes>) {
@@ -204,15 +300,36 @@ private struct NextPrayerLook {
 
     var icon: String { prayer.icon }
 
-    /// «حان وقت العصر» — لشاشة القفل حيث المتّسع.
-    var dueTitle: String { loc("حان وقت %1$@", state.prayerTitle) }
+    /// دخل الوقت: نشاط «حان الآن»، أو عدٌّ بلغ أذانه — فتُعرض ساعة الأذان لا عدٌّ صفري.
+    var isDue: Bool { state.isArrival || isStale }
 
-    /// «حان الوقت» — للجزيرة الموسّعة: 75.0 نقطة عند 17pt في إطار 82، فتسع.
-    var dueShort: String { loc("حان الوقت") }
+    /// «حان الآن» انقضى عمره (عشرون دقيقة بعد الأذان) ولم يُنهه التطبيق بعد: يهدأ إلى «دخل الوقت».
+    var isSettled: Bool { state.isArrival && isStale }
+
+    /// العنوان الصغير فوق اسم الصلاة.
+    var caption: String {
+        if isSettled { return loc("دخل الوقت") }
+        if state.isArrival { return loc("حان الآن") }
+        if isStale { return loc("حان الوقت") }
+        return loc("الصلاة القادمة")
+    }
+
+    /// السطر الكبير: «أذان المغرب» عند دخول الوقت، واسم الصلاة وحده في العدّ.
+    var headline: String {
+        isDue ? loc("أذان %1$@", state.prayerTitle) : state.prayerTitle
+    }
 
     /// «الآن» — للجزيرة المضغوطة وحدها: 19.2 نقطة عند 13pt في إطار 40.
     /// أخصرُ ما يدلّ على دخول الوقت، ومعه أيقونةُ الصلاة في الشقّ المقابل.
     var dueNow: String { loc("الآن") }
+
+    /// ما يُقرأ لـVoiceOver جملةً واحدة.
+    var accessibilitySummary: String {
+        if isDue {
+            return loc("%1$@، أذان %2$@، %3$@", caption, state.prayerTitle, clock)
+        }
+        return loc("الصلاة القادمة %1$@، الساعة %2$@، %3$@", state.prayerTitle, clock, state.place)
+    }
 
     /// لحظة اليوم كما رآها التطبيق وقت طلب النشاط — لوحة الويدجتات نفسها (قبل العشاء غروبٌ
     /// ورديّ كالويدجت، لا ليلٌ أزرق). نشاطٌ قائم من إصدار سابق بلا مفتاح يسقط إلى لحظة
@@ -230,15 +347,26 @@ private struct NextPrayerLook {
 
     var tint: Color { moment.tint }
 
+    /// الأرضيّة المسطّحة: أعمق ألوان اللحظة لونًا واحدًا، فيبقى النص فوقه مقروءًا.
+    var ground: Color { moment.gradient.first ?? Color(hex: 0x0B1220) }
+
     /// من بدء النشاط إلى الأذان. الحدّ الأدنى لا يتجاوز الأعلى أبدًا — وإلا انهار
     /// ClosedRange عند التشغيل (يحدث لو انقضى الموعد قبل أن يُنهي التطبيق النشاط).
     var range: ClosedRange<Date> { min(startedAt, state.time)...state.time }
 
     /// ساعة الأذان بأرقام غربية وبمنطقة المكان المختار لا الجهاز — كما في ويدجت الأوقات.
-    var clock: String {
+    var clock: String { format("h:mm a") }
+
+    /// الساعة بلا «ص/م» — للأرقام الكبيرة والأماكن الضيّقة.
+    var clockShort: String { format("h:mm") }
+
+    /// «ص» أو «م» وحدها، تحت الساعة الكبيرة.
+    var period: String { format("a") }
+
+    private func format(_ pattern: String) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar_SA@numbers=latn")
-        f.dateFormat = "h:mm a"
+        f.dateFormat = pattern
         f.timeZone = AtharStore.shared.placeTimeZone
         return f.string(from: state.time)
     }
