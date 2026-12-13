@@ -158,9 +158,9 @@ struct GroupKhatmahView: View {
                     }
                 }
                 let total = members.reduce(0) { $0 + $1.pages }
-                ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: tint, lineWidth: 3)
+                ProgressRing(progress: min(1, Double(total) / Double(Quran.pageCount)), color: Theme.iconTint(tint), lineWidth: 3)
                     .frame(width: 70, height: 70)
-                    .overlay(Text(verbatim: "\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.iconTint(tint)))
+                    .overlay(Text(verbatim: "\(Int(min(100, Double(total) / Double(Quran.pageCount) * 100)).counterText)٪").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.markText(tint)))
                 // صفحات كلّ عضوٍ تُعدّ من أوّل المصحف، فجمعُها يحسب الصفحةَ الواحدة
                 // مرارًا — فلا يصحّ نسبتُه إلى ٦٠٤. يُقال ما هو: مجموعُ ما قرأوه.
                 // (والحلقة تبقى مؤشّرًا مقيَّدًا لا كسرًا دقيقًا.)
@@ -191,7 +191,7 @@ struct GroupKhatmahView: View {
                            progress: min(1, Double(m.pages) / Double(Quran.pageCount))) {
                         Text(loc("%1$@ صفحة", m.pages.counterText))
                             .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundStyle(m.mine ? Theme.iconTint(tint) : Theme.inkSoft)
+                            .foregroundStyle(m.mine ? Theme.markText(tint) : Theme.inkSoft)
                             .monospacedDigit()
                     }
                     if i < members.count - 1 { InkDivider() }

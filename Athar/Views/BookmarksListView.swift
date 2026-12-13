@@ -46,10 +46,11 @@ struct BookmarksListView: View {
             AtharBackground()
 
             if refs.isEmpty {
-                ContentUnavailableView(
-                    loc("لا علامات بعد"),
-                    systemImage: "bookmark",
-                    description: Text(loc("اضغط على آية في المصحف ثم علّمها لتجدها هنا."))
+                QuranEmptyState(
+                    icon: "bookmark",
+                    tint: Theme.accent(for: "gold"),
+                    title: loc("لا علامات بعد"),
+                    description: loc("اضغط على آية في المصحف ثم علّمها لتجدها هنا.")
                 )
             } else {
                 // قائمة النظام (السحب للحذف من عندها) بهيئة مجموعة المصحف InkGroup: ورقٌ واحد

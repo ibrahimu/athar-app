@@ -80,7 +80,7 @@ struct MushafView: View {
                         }
 
                         // السور صفوفًا مسطّحة على سطحٍ واحد بفواصل شعرية، كأبواب الفهرس فوقها:
-                        // رقمٌ بالحبر لا نجمة، والاسم، ووصفٌ خافت. والمكدّس الداخليّ كسولٌ
+                        // رقمٌ في رقاقةٍ بلون الفهرس، والاسم، ووصفٌ خافت. والمكدّس الداخليّ كسولٌ
                         // كالخارجيّ فلا تُبنى ١١٤ صفًّا دفعةً واحدة.
                         // وعلى الشاشة العريضة عمودان داخل السطح نفسه: صفٌّ عرضُه سبعُمئة نقطة
                         // يحمل اسمًا وسطرًا وبقيّتُه بياض، والفهرسُ يطول حتى يُملّ التمرير.
@@ -106,11 +106,15 @@ struct MushafView: View {
 
                         if !hits.isEmpty {
                             InkGroupTitle(loc("آيات مطابقة"))
-                            ForEach(hits) { ref in
-                                NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
-                                    SearchHitRow(ref: ref, query: query)
+                            // الآيات المطابقة مجموعةٌ واحدة بفواصل شعرية كسائر الفهرس، لا بطاقاتٍ متفرّقة.
+                            InkGroup {
+                                ForEach(Array(hits.enumerated()), id: \.element.id) { i, ref in
+                                    if i > 0 { InkDivider(inset: 16) }
+                                    NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
+                                        SearchHitRow(ref: ref, query: query)
+                                    }
+                                    .pressable()
                                 }
-                                .pressable()
                             }
                         }
 
@@ -121,8 +125,10 @@ struct MushafView: View {
             if searching {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.top, 40)
             } else if filtered.isEmpty && hits.isEmpty && pageJump == nil && !query.isEmpty {
-                            ContentUnavailableView(loc("لا توجد نتائج"), systemImage: "magnifyingglass",
-                                                   description: Text(loc("جرّب اسم سورة أو جزءًا من آية")))
+                            QuranEmptyState(icon: "magnifyingglass",
+                                            tint: Theme.accent(for: AppTab.mushaf.accentKey),
+                                            title: loc("لا توجد نتائج"),
+                                            description: loc("جرّب اسم سورة أو جزءًا من آية"))
                                 .padding(.top, 50)
                         }
                     }
@@ -538,7 +544,7 @@ struct SurahRow: View {
             // رقم السورة في رقاقةٍ ملوّنة بحجم رقاقات الأبواب فوقها (٣٨) — فتصطفّ النصوص
             // والفواصل على عمودٍ واحد، ويبقى للفهرس لونه كما كانت نجومه.
             Text(surah.id.counterText)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(Theme.display(13, weight: .semibold))
                 .foregroundStyle(Theme.iconTint(accent))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -599,19 +605,20 @@ struct SearchHitRow: View {
     var accent: Color = Theme.mark
 
     var body: some View {
-        AtharCard(padding: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(accent)
-                Text(Quran.text(ref) ?? "")
-                    .font(Theme.dhikrFont(size: 17))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(8)
-                    .lineLimit(3)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        // صفٌّ داخل InkGroup (السطح والحدّ منها) لا بطاقةٌ قائمة بنفسها.
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
+                .font(Theme.display(12, weight: .semibold))
+                .foregroundStyle(accent)
+            Text(Quran.text(ref) ?? "")
+                .font(Theme.dhikrFont(size: 17))
+                .foregroundStyle(Theme.ink)
+                .lineSpacing(8)
+                .lineLimit(3)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .contentShape(Rectangle())
     }
 }
 

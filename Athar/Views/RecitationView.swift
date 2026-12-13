@@ -100,13 +100,14 @@ struct RecitationView: View {
         }
         .overlay(alignment: .bottom) {
             // شريط التبويب مخفيّ هنا، فكانت صفوف القائمة تمرّ تحت الشريط وتظهر كاملةً في
-            // شريحة مؤشّر الرئيسية؛ ورقٌ مصمت من منتصف الشريط إلى أسفل الشاشة يغطّيها —
-            // مسطّحٌ بلا تدرّج، وحدُّه مختبئٌ خلف بطاقة الشريط نفسها.
+            // شريحة مؤشّر الرئيسية؛ ورقٌ مصمت من حافّة البطاقة السفلى (حاشيتها ٨) إلى أسفل
+            // الشاشة يغطّيها — مسطّحٌ بلا تدرّج، ولا يعلو خلف جانبَي البطاقة فيرسم حدًّا
+            // مستقيمًا في الهامشين ويقطع نقش الخلفية.
             Group { if selecting { selectionBar } else { MiniPlayer() } }
                 .background(alignment: .bottom) {
                     if selecting || audio.surah != nil {
                         Theme.canvas
-                            .padding(.top, 28)
+                            .frame(height: 8)
                             .ignoresSafeArea(edges: .bottom)
                             .allowsHitTesting(false)
                     }
@@ -476,16 +477,17 @@ struct RecitationView: View {
     private var emptyList: some View {
         // البحث يتقدّم على الترشيح في الوصف: من بحث في «المحمَّل» عمّا لم ينزّله
         // كان يُقال له «لم تنزّل شيئًا بعد» وفوقه رقاقةٌ تقول إنّ عنده خمسًا.
-        ContentUnavailableView(
-            !query.isEmpty ? loc("لا توجد نتائج")
-            : (onlyDownloaded ? loc("لم تنزّل شيئًا بعد") : loc("لا توجد نتائج")),
-            systemImage: !query.isEmpty ? "magnifyingglass"
+        QuranEmptyState(
+            icon: !query.isEmpty ? "magnifyingglass"
             : (onlyDownloaded ? "arrow.down.circle" : "magnifyingglass"),
-            description: Text(!query.isEmpty
-                              ? (onlyDownloaded ? loc("لا سورة محمَّلة بهذا الاسم — جرّب «الكل».")
-                                 : loc("جرّب اسم سورة أخرى."))
-                              : (onlyDownloaded ? loc("نزّل سورة لتسمعها بدون إنترنت.")
-                                 : loc("جرّب اسم سورة أخرى."))))
+            tint: Theme.accent(for: AppTab.recitation.accentKey),
+            title: !query.isEmpty ? loc("لا توجد نتائج")
+            : (onlyDownloaded ? loc("لم تنزّل شيئًا بعد") : loc("لا توجد نتائج")),
+            description: !query.isEmpty
+                ? (onlyDownloaded ? loc("لا سورة محمَّلة بهذا الاسم — جرّب «الكل».")
+                   : loc("جرّب اسم سورة أخرى."))
+                : (onlyDownloaded ? loc("نزّل سورة لتسمعها بدون إنترنت.")
+                   : loc("جرّب اسم سورة أخرى.")))
             .padding(.top, 30)
     }
 
@@ -586,8 +588,9 @@ struct PlayerView: View {
                     .scrollIndicators(.hidden)
                     .modifier(PaperTopEdge())
                 } else {
-                    ContentUnavailableView(loc("لا تلاوة الآن"), systemImage: "waveform",
-                                           description: Text(loc("اختر سورة من قائمة التلاوة.")))
+                    QuranEmptyState(icon: "waveform", tint: Theme.accent(for: AppTab.recitation.accentKey),
+                                    title: loc("لا تلاوة الآن"),
+                                    description: loc("اختر سورة من قائمة التلاوة."))
                 }
             }
             .navigationTitle(loc("التلاوة"))

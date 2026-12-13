@@ -32,10 +32,11 @@ struct NotesView: View {
             AtharBackground(tint: tint)
 
             if rows.isEmpty {
-                ContentUnavailableView(
-                    loc("لا تدبّرات بعد"),
-                    systemImage: "square.and.pencil",
-                    description: Text(loc("اضغط على آية في المصحف ثم «اكتب تدبّرك» لتدوّن ما تأمّلته فيها."))
+                QuranEmptyState(
+                    icon: "square.and.pencil",
+                    tint: tint,
+                    title: loc("لا تدبّرات بعد"),
+                    description: loc("اضغط على آية في المصحف ثم «اكتب تدبّرك» لتدوّن ما تأمّلته فيها.")
                 )
             } else {
                 // قائمة النظام لا كومةً في ScrollView: السحب للحذف من عندها، وهيئتها
@@ -267,10 +268,11 @@ private struct NoteRecoveryView: View {
             AtharBackground(tint: tint)
 
             if revisions.isEmpty {
-                ContentUnavailableView(
-                    loc("لا نسخ سابقة"),
-                    systemImage: "clock.arrow.circlepath",
-                    description: Text(loc("ما تعدّله أو تحذفه من تدبّراتك يبقى هنا لتستعيده متى أردت."))
+                QuranEmptyState(
+                    icon: "clock.arrow.circlepath",
+                    tint: tint,
+                    title: loc("لا نسخ سابقة"),
+                    description: loc("ما تعدّله أو تحذفه من تدبّراتك يبقى هنا لتستعيده متى أردت.")
                 )
             } else {
                 List {
