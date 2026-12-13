@@ -5,15 +5,15 @@ import SwiftUI
 /// خلفية الشاشة: ورقٌ مصمت بنقش هندسي محفور ناعم جدًا (يُحسّ ولا يُقرأ).
 /// مسطّحة تمامًا: لا وهج ولا غسالة لونية. `tint` و`secondary` باقيان في التوقيع
 /// حتى لا تنكسر الشاشات التي تمرّر لونها، ولا يُرسم بهما شيء.
-/// خلفية الشاشات: ورقٌ سادة بلون الطابع، والورقُ نفسه هو الهوية — خطُّ الحبر ونقطه
-/// تُكتب عليه، فلا نقش تحتها يزاحمها. المعاملات باقيةٌ للتوافق مع من يمرّرها.
 struct AtharBackground: View {
     var tint: Color = Theme.accent
     var secondary: Color? = nil
     var motif: Bool = true
 
     var body: some View {
-        Theme.canvas.ignoresSafeArea()
+        Theme.canvas
+            .overlay { if motif { PaperMotif().allowsHitTesting(false) } }  // نقش الورق كامل الصفحة
+            .ignoresSafeArea()
     }
 }
 
