@@ -50,7 +50,7 @@ struct TasbihView: View {
                     NavigationLink {
                         TasbihStatsView()
                     } label: {
-                        Image(systemName: "chart.bar.xaxis")
+                        Image(systemName: "circle.dotted")
                     }
                     .accessibilityLabel(loc("إحصاء التسبيح"))
                 }
