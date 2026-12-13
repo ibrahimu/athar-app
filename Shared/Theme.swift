@@ -27,10 +27,9 @@ enum Theme {
     static var surfaceAlt: Color { .adaptive(light: Color(hex: current.surfaceAlt.light), dark: Color(hex: current.surfaceAlt.dark)) }
 
     static var accent: Color { .adaptive(light: Color(hex: current.accent.light), dark: Color(hex: current.accent.dark)) }
-    static var accentSoft: Color {
-        .adaptive(light: Color(hex: current.accent.light).opacity(0.13),
-                  dark:  Color(hex: current.accent.dark).opacity(0.18))
-    }
+    /// كانت صبغةً من اللون المميّز؛ صارت ورقًا ثانويًا محايدًا — لغة الحبر لا تصبغ الأسطح،
+    /// واللون المميّز للتأكيد الصغير وحده (كلمة رابط، العنصر الحاضر)، لا تعبئةً.
+    static var accentSoft: Color { surfaceAlt }
     /// اللون الزخرفي — يتبع الطابع المختار.
     /// لون النص فوق الأزرار الملوّنة — أبيض في الفاتح، خلفية داكنة في الداكن،
     /// لتجاوز فشل التباين (أبيض على لون فاتح ~٢:١).
@@ -56,20 +55,11 @@ enum Theme {
         unifyIcons ? accent : .adaptive(light: Color(hex: current.ornament.light), dark: Color(hex: current.ornament.dark))
     }
 
-    /// الذهبي للزخارف والميداليات (يتبع التوحيد كذلك). اسمه «تدرّج» للتوافق مع ما سبق،
-    /// وهو اليوم لونٌ مصمت: التصميم مسطّح بلا تدرّجات ولا بريق.
-    static var goldGradient: LinearGradient {
-        if unifyIcons { return accentGradient }
-        return flat(gold)
-    }
+    /// اسمه «تدرّج» للتوافق مع ما سبق، وهو لونٌ مصمت. لغة الحبر: الزخرفة والميداليات بالحبر نفسه، لا بذهبيٍّ ملوّن.
+    static var goldGradient: LinearGradient { flat(ink) }
 
-    /// تعبئة الأزرار الذهبية: الذهبي أعمق قليلًا لونًا واحدًا مصمتًا، فيقرأ النصّ فوقه
-    /// بتباينٍ أوضح من الذهبي الفاتح (وكان طرفَ التدرّج القديم الأعمق).
-    static var goldButtonGradient: LinearGradient {
-        if unifyIcons { return flat(accent) }
-        let o = current.ornament
-        return flat(.adaptive(light: Color(hex: shaded(o.light, 0.84)), dark: Color(hex: shaded(o.dark, 0.86))))
-    }
+    /// لغة الحبر: الزرّ الأساسي حبرٌ مصمت ونصّه بلون الورق (onAccent) — زرٌّ واحد للتطبيق كلّه.
+    static var goldButtonGradient: LinearGradient { flat(ink) }
 
     /// لونٌ واحد في هيئة `LinearGradient` بوقفتين متطابقتين — يبقي توقيعات الرموز القديمة
     /// (التي تنتظر LinearGradient) تعمل، والناتج تعبئة مسطّحة لا تدرّج فيها.
@@ -108,32 +98,24 @@ enum Theme {
     static var hairline: Color { .adaptive(light: Color(hex: current.hairline.light), dark: Color(hex: current.hairline.dark)) }
 
     // MARK: Fills — تعبئات مسطّحة (أسماء «Gradient» باقية للتوافق، والقيم ألوانٌ مصمتة)
+    //
+    // لغة الحبر (Shared/Ink.swift) هي هويّة التطبيق الواحدة: ورقٌ وحبر. فكلّ رموز التعبئة
+    // هنا تعود حبرًا أو ورقًا، فترث الشاشات القديمة الهويّة نفسها من مصدرها دون أن تُمسّ:
+    // الأزرار والرقائق المختارة وأقواس الحلقات حبرٌ مصمت ونصّها onAccent (بلون الورق)،
+    // ولا ألوان أقسامٍ في التعبئات.
 
     /// تعبئة البطاقة الافتراضية: سطحٌ مصمت.
     static var surfaceGradient: LinearGradient { flat(surface) }
-    /// تعبئة اللون المميّز للأزرار والرقائق المختارة وأقواس الحلقات — لونٌ واحد.
-    static var accentGradient: LinearGradient { flat(accent) }
+    /// تعبئة الأزرار والرقائق المختارة وأقواس الحلقات — حبرٌ مصمت.
+    static var accentGradient: LinearGradient { flat(ink) }
     /// كانت غسالةً علوية متدرّجة؛ صارت شفّافة — الخلفيات مسطّحة.
     static var accentSheen: LinearGradient { flat(.clear) }
-    /// سطح مصبوغ بلون قسم — لبطاقات «اللحظة»: صبغة خفيفة مصمتة فوق السطح.
-    static func surfaceTint(_ c: Color) -> LinearGradient {
-        flat(blend(c, over: surface, amount: 0.08))
-    }
-    /// لون كل قسم تعبئةً مصمتة — لرؤوس الأقسام وأشرطة التقدّم.
-    static func gradient(for key: String) -> LinearGradient {
-        if unifyIcons { return accentGradient }   // وضع الأيقونات الموحّد — كله بلون الطابع
-        let c: Color
-        switch key {
-        case "dawn", "fajr":  c = Color(hex: 0xE0A063)
-        case "night", "isha": c = Color(hex: 0x3A4F86)
-        case "sea", "hifz":   c = Color(hex: 0x2E9AAE)
-        case "calm":          c = Color(hex: 0xC06A88)
-        case "gold":          c = gold
-        case "green":         c = accent
-        default:              c = accent(for: key)
-        }
-        return flat(c)
-    }
+    /// كان سطحًا مصبوغًا بلون القسم؛ صار الورق نفسه — لا أسطح ملوّنة في لغة الحبر.
+    /// `c` باقٍ في التوقيع للتوافق ولا يُرسم.
+    static func surfaceTint(_ c: Color) -> LinearGradient { flat(surface) }
+    /// كان لونَ كلّ قسمٍ تعبئةً؛ صار حبرًا واحدًا لكلّ الأقسام (أزرار، أشرطة تقدّم، رقائق).
+    /// `key` باقٍ في التوقيع للتوافق.
+    static func gradient(for key: String) -> LinearGradient { flat(ink) }
 
     // MARK: Category accents — لوحة الأقسام القانونية الوحيدة
 
@@ -239,53 +221,27 @@ enum Theme {
     }
     static let gutter: CGFloat = 18
 
-    // MARK: Elevation — عمق خفيض مسطّح
+    // MARK: Elevation — لا عمق: ورقٌ مسطّح
+    //
+    // لغة الحبر بلا ظلال ولا ارتفاع: السطح ينفصل عن الورق بحدّه الشعري وحده.
+    // المستويات باقية في الواجهة حتى تبنى مواضع الاستدعاء كما هي، وكلّها لا تُرسم شيئًا.
 
     struct ShadowSpec { let color: Color; let radius: CGFloat; let x: CGFloat; let y: CGFloat }
 
     enum Elevation { case e0, e1, e2, e3 }
 
-    /// لون ظلّ ثابت من حبر الطابع (داكن) بشفافية منخفضة — كالأصل.
-    private static var shadowInk: Color { Color(hex: current.ink.light) }
+    /// كلّ المستويات بلا ظلّ.
+    static func elevation(_ level: Elevation) -> [ShadowSpec] { [] }
 
-    static func elevation(_ level: Elevation) -> [ShadowSpec] {
-        switch level {
-        case .e0: return []
-        // عمقٌ خفيض: ظلٌّ واحد قصير بحبر الطابع، بلا ظلال ملوّنة ولا هالات — البطاقة
-        // تنفصل عن الورق بحدّها الشعري أولًا، والظلّ تلميحٌ لا أكثر.
-        case .e1: return [ShadowSpec(color: shadowInk.opacity(0.035), radius: 4, x: 0, y: 1)]
-        case .e2: return [ShadowSpec(color: shadowInk.opacity(0.05), radius: 10, x: 0, y: 4)]
-        case .e3: return [ShadowSpec(color: shadowInk.opacity(0.08), radius: 18, x: 0, y: 8)]
-        }
-    }
-
-    /// ظل ناعم يرفع البطاقة عن الخلفية بلا حدّ صلب — أخفّ على العين من الإطار.
-    /// (مُبقى للتوافق؛ الجديد يستعمل atharElevation.)
-    static var cardShadow: (color: Color, radius: CGFloat, y: CGFloat) {
-        (Color(hex: current.ink.light).opacity(0.055), 14, 5)
-    }
+    /// مُبقى للتوافق: ظلٌّ شفّاف بلا نصف قطر — لا يُرسم شيئًا.
+    static var cardShadow: (color: Color, radius: CGFloat, y: CGFloat) { (.clear, 0, 0) }
 }
 
 // MARK: - Elevation modifier
 
-private struct ElevationModifier: ViewModifier {
-    let specs: [Theme.ShadowSpec]
-    func body(content: Content) -> some View {
-        content
-            .shadow(color: specs.count > 0 ? specs[0].color : .clear,
-                    radius: specs.count > 0 ? specs[0].radius : 0,
-                    x: specs.count > 0 ? specs[0].x : 0, y: specs.count > 0 ? specs[0].y : 0)
-            .shadow(color: specs.count > 1 ? specs[1].color : .clear,
-                    radius: specs.count > 1 ? specs[1].radius : 0,
-                    x: specs.count > 1 ? specs[1].x : 0, y: specs.count > 1 ? specs[1].y : 0)
-    }
-}
-
 extension View {
-    /// يرفع العنصر بظلّين متراكبين حسب مستوى العمق.
-    func atharElevation(_ level: Theme.Elevation = .e1) -> some View {
-        modifier(ElevationModifier(specs: Theme.elevation(level)))
-    }
+    /// كان يرفع العنصر بظلّ؛ لغة الحبر مسطّحة فلا يفعل شيئًا. باقٍ لتبنى مواضع الاستدعاء.
+    func atharElevation(_ level: Theme.Elevation = .e1) -> some View { self }
 }
 
 // MARK: - Color helpers
