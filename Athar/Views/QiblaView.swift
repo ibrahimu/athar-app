@@ -20,8 +20,6 @@ struct QiblaView: View {
     @State private var location: LocationProvider?
     @State private var showCityPicker = false
 
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     /// هل الشاشة ظاهرة الآن؟ تُقرأ عند عودة التطبيق إلى الواجهة، فلا نعيد البوصلة لتبويبٍ
@@ -161,29 +159,16 @@ struct QiblaView: View {
     // قصيرة ثابتة (٠٫٢٥ث) لتلاحق الدوران بسلاسة دون أن تتخلّف عن اليد.
     private var dial: some View {
         ZStack {
-            // وجه البوصلة: سطح مرفوع، بريق علوي يمنحه حجمًا، وإطار خارجي متدرّج خلف التدريج
+            // وجه البوصلة بلغة الحبر: ورقٌ مسطّح بحدٍّ شعري، وحلقةٌ شعرية ثانية في موضع
+            // الإطار القديم تحفظ للتدريج والحروف مواضعها — بلا بريقٍ ولا تدرّجٍ ولا ظلّ.
             Circle()
                 .fill(Theme.surface)
-                .overlay(
-                    Circle().fill(
-                        RadialGradient(colors: [Color.white.opacity(scheme == .dark ? 0.10 : 0.55), .clear],
-                                       center: .top, startRadius: 0, endRadius: 210)
-                    )
-                )
-                .overlay(
-                    Circle().strokeBorder(
-                        AngularGradient(colors: [Theme.gold.opacity(0.30),
-                                                 Theme.accent.opacity(0.18),
-                                                 Theme.gold.opacity(0.30)],
-                                        center: .center),
-                        lineWidth: 14)
-                )
-                .overlay(Circle().strokeBorder(Theme.hairline.opacity(0.7), lineWidth: 1))
-                .atharElevation(.e2)
+                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
+                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.5).padding(14))
 
-            // علامة مائية: نجمة ثمانية باهتة جدًا في القلب خلف السهم
+            // علامة مائية: نجمة ثمانية بخطٍّ شعري في القلب خلف السهم
             EightPointStar(innerRatio: 0.68)
-                .fill(Theme.gold.opacity(0.04))
+                .stroke(Theme.hairline, lineWidth: 0.75)
                 .frame(width: 148, height: 148)
 
             // تدريج كل ١٥ درجة، يدور مع الجهاز
@@ -216,57 +201,45 @@ struct QiblaView: View {
             .rotationEffect(.degrees(dialRotation))
             .animation(.smooth(duration: 0.25), value: dialRotation)
 
-            // علامة القبلة الثابتة على الإطار — ماسة ذهبية عند زاوية القبلة، تدور مع القرص
+            // علامة القبلة الثابتة على الإطار — ماسةٌ بالحبر عند زاوية القبلة، تدور مع القرص
             Image(systemName: "diamond.fill")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Theme.gold)
-                .shadow(color: Theme.gold.opacity(0.35), radius: 3)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Theme.ink)
                 .offset(y: -142)
                 .rotationEffect(.degrees(arrowRotation))
                 .animation(.smooth(duration: 0.25), value: arrowRotation)
 
-            // سهم القبلة — أكبر عنصر في الشاشة، فيلبس لون الطابع دائمًا لا عند الانطباق فقط.
-            // الانطباق يزيد شدّة الظلّ والتوهّج، ولا يغيّر اللون (الذهبي يبقى للزخرفة الصغيرة).
+            // سهم القبلة — أكبر عنصر في الشاشة: حبرٌ مصمت، بلا ظلٍّ ولا توهّج.
+            // قبل الانطباق أخفّ قليلًا، وعنده يكتمل حبرُه.
             QiblaArrow()
-                .fill(Theme.accentGradient)
+                .fill(Theme.ink.opacity(isAligned ? 1 : 0.85))
                 .frame(width: 46, height: 128)
-                .shadow(color: Theme.accent.opacity(isAligned ? 0.30 : 0.18),
-                        radius: isAligned ? 8 : 5, y: 3)
-                .overlay(alignment: .top) {
-                    Circle()
-                        .fill(Theme.accent)
-                        .opacity(isAligned ? 1 : 0.75)
-                        .frame(width: 7, height: 7)
-                        .blur(radius: 2)
-                        .offset(y: -2)
-                }
                 .offset(y: -46)
                 .rotationEffect(.degrees(arrowRotation))
                 .animation(.smooth(duration: 0.25), value: arrowRotation)
                 .animation(.smooth(duration: 0.2), value: isAligned)
 
-            // القلب: الكعبة — توهّج محيطي عند الانطباق، وهالة تتمدّد مرّة واحدة احتفاءً
+            // القلب: الكعبة — حلقةٌ شعرية على الورق، تصير حلقةَ حبرٍ عند الانطباق،
+            // وحبرٌ ينتشر في الورق مرّةً واحدة احتفاءً (InkSoak) ثم يجفّ.
             ZStack {
-                // الهالة تُركَّب فتُشغَّل حركتها عند الظهور، فلو رُبطت بـ isAligned الخام
-                // لأعادت التمدّد مع كل ذبذبة حسّاس حول الحدّ. نربطها بالعلَم ذي التخلّف
-                // (ينطبق عند ≤٤° ولا يعود إلا فوق ١٢°) فتحتفي مرّة واحدة لكل اقتراب.
-                if didAlignHaptic, !reduceMotion {
-                    QiblaAlignHalo(tint: Theme.accent)
+                // يُركَّب الانتشار فتُشغَّل حركته عند الظهور، فلو رُبط بـ isAligned الخام
+                // لأعاد الانتشار مع كل ذبذبة حسّاس حول الحدّ. نربطه بالعلَم ذي التخلّف
+                // (ينطبق عند ≤٤° ولا يعود إلا فوق ١٢°) فيحتفي مرّة واحدة لكل اقتراب.
+                // ومع «تقليل الحركة» يرسم InkSoak أثره الأخير ساكنًا.
+                if didAlignHaptic {
+                    InkSoak(tint: Theme.ink, mark: 0, ring: 0, spread: 104)
+                        .frame(width: 104, height: 104)
+                        .allowsHitTesting(false)
                 }
                 Circle()
-                    .fill(isAligned ? Theme.accentSoft : Theme.surfaceAlt)
+                    .fill(Theme.surface)
                     .frame(width: 64, height: 64)
-                    .background(
-                        Circle()
-                            .fill(Theme.accent.opacity(isAligned ? 0.22 : 0))
-                            .frame(width: 82, height: 82)
-                            .blur(radius: 10)
-                    )
-                    .overlay(Circle().strokeBorder(Theme.accent.opacity(isAligned ? 0.4 : 0), lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(isAligned ? Theme.ink : Theme.hairline,
+                                                   lineWidth: isAligned ? 1.5 : 1))
                     .overlay(
-                        Image(systemName: "cube.fill")
-                            .font(.system(size: 24))
-                            .foregroundStyle(isAligned ? Theme.accent : Theme.inkSoft)
+                        Image(systemName: "cube")
+                            .font(.system(size: 22, weight: .regular))
+                            .foregroundStyle(isAligned ? Theme.ink : Theme.inkSoft)
                     )
                     .animation(.smooth(duration: 0.25), value: isAligned)
             }
@@ -305,7 +278,7 @@ struct QiblaView: View {
             if let q = qiblaBearing {
                 Text(String(format: "%.0f°", q))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .foregroundStyle(isAligned ? Theme.accent : Theme.ink)
+                    .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
 
                 // الزاوية محسوبة من الشمال الحقيقي دائمًا، فلا تُقرن بحالة البوصلة؛
@@ -316,11 +289,16 @@ struct QiblaView: View {
             }
 
             if isAligned {
-                Label(loc("أنت تواجه القبلة"), systemImage: "checkmark.seal.fill")
+                // الحال بالحبر: نقطةٌ مُصمتة وكلمة، في حدٍّ من الحبر لا في كبسولةٍ مصبوغة.
+                HStack(spacing: 7) {
+                    InkDot(state: .inked, size: 8)
+                    Text(loc("أنت تواجه القبلة"))
+                }
                     .font(Theme.display(14, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 14).padding(.vertical, 7)
-                    .background(Capsule().fill(Theme.accentSoft))
+                    .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 1))
+                    .accessibilityElement(children: .combine)
                     .transition(.scale.combined(with: .opacity))
             } else if let off = offBy {
                 Text(turnInstruction(off))
@@ -335,9 +313,9 @@ struct QiblaView: View {
             // وهي زرّ يفتح منتقي الموقع، فالاتجاه كلّه مبنيّ على هذا الموقع ولا بدّ من طريق لتغييره.
             Button { openCityPicker() } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                    Image(systemName: "location")
+                        .font(.system(size: 10, weight: .regular))
+                        .foregroundStyle(Theme.inkSoft)
                     Text(store.placeName)
                     Text("·")
                     Text(distanceText)
@@ -348,7 +326,7 @@ struct QiblaView: View {
                 .font(Theme.display(12, weight: .medium))
                 .foregroundStyle(Theme.inkSoft)
                 .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(Capsule().fill(Theme.accentSoft))
+                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
                 // الكبسولة ٢٨ نقطة فقط؛ نوسّع منطقة اللمس لا الشكل حتى ٤٤ نقطة.
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
@@ -382,11 +360,11 @@ struct QiblaView: View {
     // MARK: حالات خاصة
 
     private var atKaabaCard: some View {
-        AtharCard(padding: 24) {
+        AtharCard(padding: 24, elevation: .e0) {
             VStack(spacing: 12) {
-                Image(systemName: "cube.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(Theme.accent)
+                Image(systemName: "cube")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(Theme.ink)
                 Text(loc("أنت عند الكعبة"))
                     .font(Theme.display(22, weight: .bold))
                     .foregroundStyle(Theme.ink)
@@ -400,7 +378,7 @@ struct QiblaView: View {
     }
 
     private var unavailableCard: some View {
-        AtharCard(padding: 22) {
+        AtharCard(padding: 22, elevation: .e0) {
             Text(loc("تعذّر تحديد اتجاه القبلة لهذا الموقع."))
                 .font(Theme.display(15))
                 .foregroundStyle(Theme.inkSoft)
@@ -408,11 +386,11 @@ struct QiblaView: View {
         }
     }
 
-    /// بطاقة ملاحظة بنسيج بطاقة الملاحظة في شاشة الصلاة نفسه: رقاقة صغيرة، سطح
-    /// ثانوي، حدّ شعري ونصف قطر md — لا نسخة ثالثة بزاوية ١٤ وأيقونة عارية.
-    private func note(_ icon: String, _ text: String, color: Color, trailing: Bool = false) -> some View {
+    /// بطاقة ملاحظة بنسيج بطاقة الملاحظة في شاشة الصلاة نفسه: أيقونةٌ بالحبر الليّن،
+    /// ورقٌ مسطّح بحدٍّ شعري ونصف قطر md.
+    private func note(_ icon: String, _ text: String, trailing: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            IconChip(icon: icon, tint: color, size: .sm)
+            IconChip(icon: icon, size: .sm)
             Text(text)
                 .font(Theme.display(12))
                 .foregroundStyle(Theme.inkSoft)
@@ -426,32 +404,29 @@ struct QiblaView: View {
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-            .fill(Theme.surfaceAlt))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-            .strokeBorder(Theme.hairline.opacity(0.5), lineWidth: 0.5))
+        .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
     }
 
     private var calibrationNote: some View {
         // الرقم بالأرقام الغربية عمدًا: رسم ٨ العربي حرف عُلويّ (^)، لا ثمانية الحركة المطلوبة.
-        note("dot.circle.and.hand.point.up.left.fill",
+        note("dot.circle.and.hand.point.up.left",
              loc("البوصلة تحتاج معايرة — حرّك الجهاز على شكل الرقم 8 في الهواء، وابتعد عن المعادن والمغناطيس."),
-             color: Theme.gold)
+)
     }
 
     private var noCompassNote: some View {
-        note("exclamationmark.triangle.fill",
+        note("exclamationmark.triangle",
              loc("لا توجد بوصلة في هذا الجهاز، فالسهم ثابت. استعن بزاوية القبلة أعلاه مع بوصلة أخرى."),
-             color: Theme.gold)
+)
     }
 
     /// الملاحظة تطلب «فعّل الموقع»، فلا بدّ أن تقود إليه: تفتح منتقي الموقع حيث
     /// زرّ «استخدام موقعي الحالي» (ومنه «فتح الإعدادات» عند الرفض).
     private var magneticNote: some View {
         Button { openCityPicker() } label: {
-            note("info.circle.fill",
+            note("info.circle",
                  loc("القراءة بالشمال المغناطيسي لأن خدمات الموقع مغلقة. فعّل الموقع لقراءة أدق بالشمال الحقيقي."),
-                 color: Theme.inkFaint, trailing: true)
+                 trailing: true)
         }
         .buttonStyle(.plain)
         .accessibilityHint(loc("لتغيير الموقع"))
@@ -471,24 +446,6 @@ private struct QiblaCardinal: Identifiable {
     let letter: String
     let angle: Double
     var id: String { letter }
-}
-
-/// هالة تتمدّد مرّة واحدة خلف الكعبة لحظة الانطباق ثم تتلاشى (٠٫٦ ← ١٫٤، ٠٫٢٨ ← ٠).
-/// تُركَّب مرّة لكل اقتراب (بعلَم ذي تخلّف لا بمقارنة خام) ومع تعطيل «تقليل الحركة»،
-/// فتُشغَّل حركتها عند الظهور مرّة واحدة بدل أن تتكرّر مع ذبذبة الحسّاس.
-private struct QiblaAlignHalo: View {
-    var tint: Color
-    @State private var expand = false
-
-    var body: some View {
-        Circle()
-            .fill(tint.opacity(0.28))
-            .frame(width: 72, height: 72)
-            .scaleEffect(expand ? 1.4 : 0.6)
-            .opacity(expand ? 0 : 1)
-            .onAppear { withAnimation(.easeOut(duration: 0.5)) { expand = true } }
-            .allowsHitTesting(false)
-    }
 }
 
 /// سهم مدبّب برأس عريض وذيل رفيع.

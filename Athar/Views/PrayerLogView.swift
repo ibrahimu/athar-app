@@ -91,19 +91,20 @@ struct PrayerLogView: View {
                 Text(gregorianDay(day).counterText)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                 Circle()
-                    .fill(logged ? (on ? Theme.onAccent : tint) : Color.clear)
+                    .fill(logged ? Theme.ink : Color.clear)
                     .frame(width: 4, height: 4)
             }
-            .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+            .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
+            // المختار حدٌّ من الحبر على الورق — كرقاقات هدف المسبحة — لا تعبئةٌ ملوّنة.
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(on ? AnyShapeStyle(Theme.gradient(for: "night")) : AnyShapeStyle(Theme.surface))
+                    .fill(Theme.surface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(on ? Color.clear : Theme.hairline.opacity(0.5), lineWidth: 0.5)
+                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.25 : 0.75)
             )
         }
         .pressable()
@@ -113,10 +114,10 @@ struct PrayerLogView: View {
     // MARK: بطاقة اليوم
 
     private var dayCard: some View {
-        AtharCard(padding: 0, elevation: .e2, tint: isToday ? tint : nil) {
+        AtharCard(padding: 0, elevation: .e0) {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    IconChip(icon: "checkmark.circle.fill", tint: tint, size: .sm)
+                    IconChip(icon: "checkmark.circle", size: .sm)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(isToday ? loc("صلوات اليوم") : loc("صلوات %1$@", weekdayName(selectedDay)))
                             .font(Theme.display(16, weight: .semibold))
@@ -132,9 +133,10 @@ struct PrayerLogView: View {
                         } label: {
                             Text(loc("الكل في وقتها"))
                                 .font(Theme.display(12, weight: .semibold))
-                                .foregroundStyle(Theme.accent(for: "green"))
+                                .foregroundStyle(Theme.ink)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Capsule().fill(Theme.accent(for: "green").opacity(0.12)))
+                                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                                .contentShape(Capsule())
                         }
                         .pressable()
                     }
@@ -154,9 +156,8 @@ struct PrayerLogView: View {
     private func prayerRow(_ p: Prayer) -> some View {
         let status = store.prayerStatus(p, on: selectedDay)
         let due = isDue(p)
-        let color = Theme.accent(for: p.accentKey)
         return HStack(spacing: 13) {
-            IconChip(icon: p.icon, tint: color, size: .sm)
+            IconChip(icon: p.icon, size: .sm)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.title)
                     .font(Theme.display(16))
@@ -175,20 +176,20 @@ struct PrayerLogView: View {
     }
 
     /// رقاقة الحالة: نقرة تدوّرها (لم تُسجَّل ← في وقتها ← متأخّرة ← فائتة).
+    /// بلغة الحبر: نقطةُ الحال (InkDot) وكلمتها في حدٍّ شعري — لا ألوانُ إشارة.
     private func statusChip(_ s: AtharStore.PrayerStatus, enabled: Bool, action: @escaping () -> Void) -> some View {
-        let color = s.logColor
-        return Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: s.logIcon)
-                    .font(.system(size: 11, weight: .semibold))
+        Button(action: action) {
+            HStack(spacing: 6) {
+                InkDot(state: s.logDot, size: 9)
                 Text(enabled ? s.title : loc("لم يحن وقتها"))
                     .font(Theme.display(12, weight: .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(color)
+            .foregroundStyle(s == .none ? Theme.inkFaint : Theme.ink)
             .padding(.horizontal, 11).padding(.vertical, 7)
-            .background(Capsule().fill(color.opacity(s == .none ? 0.04 : 0.13)))
-            .overlay(Capsule().strokeBorder(color.opacity(s == .none ? 0.35 : 0.22), lineWidth: 0.7))
+            .overlay(Capsule().strokeBorder(s == .none ? Theme.hairline : Theme.inkSoft.opacity(0.6),
+                                            lineWidth: 0.75))
+            .contentShape(Capsule())
             .contentTransition(.opacity)
             .animation(Motion.snappy, value: s)
         }
@@ -261,21 +262,21 @@ struct PrayerLogView: View {
     private var statsCard: some View {
         let s = weekStats
         let ratio = s.logged > 0 ? Double(s.onTime) / Double(s.logged) : 0
-        return AtharCard(padding: 16) {
+        // النسبة رقمًا بالحبر وتحته خطُّ حبرٍ بقدرها — لا حلقةٌ خضراء.
+        return AtharCard(padding: 16, elevation: .e0) {
             HStack(spacing: 16) {
-                ZStack {
-                    ProgressRing(progress: ratio, color: Theme.accent(for: "green"), lineWidth: 7)
-                    Text(s.logged > 0 ? "\(Int((ratio * 100).rounded()).counterText)٪" : "—")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.ink)
-                        .monospacedDigit()
-                }
-                .frame(width: 64, height: 64)
-
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(loc("هذا الأسبوع"))
-                        .font(Theme.display(15, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(loc("هذا الأسبوع"))
+                            .font(Theme.display(15, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        Text(s.logged > 0 ? "\(Int((ratio * 100).rounded()).counterText)٪" : "—")
+                            .font(Theme.display(20, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                            .monospacedDigit()
+                    }
+                    InkStroke(progress: ratio, weight: 1.5)
                     Text(s.logged > 0
                          ? loc("%1$@ من %2$@ في وقتها", s.onTime.counterText, s.logged.counterText)
                          : loc("لم تسجّل شيئًا بعد — ابدأ بصلاة اليوم."))
@@ -283,9 +284,9 @@ struct PrayerLogView: View {
                         .foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        statTag(s.onTime, color: Theme.accent(for: "green"), title: loc("في وقتها"))
-                        statTag(s.late, color: Theme.gold, title: loc("متأخّرة"))
-                        statTag(s.missed, color: Theme.danger, title: loc("فائتة"))
+                        statTag(s.onTime, dot: .inked, title: loc("في وقتها"))
+                        statTag(s.late, dot: .current, title: loc("متأخّرة"))
+                        statTag(s.missed, dot: .missed, title: loc("فائتة"))
                     }
                 }
                 Spacer(minLength: 0)
@@ -293,17 +294,19 @@ struct PrayerLogView: View {
         }
     }
 
-    private func statTag(_ n: Int, color: Color, title: String) -> some View {
+    private func statTag(_ n: Int, dot: InkDot.State, title: String) -> some View {
         HStack(spacing: 4) {
+            InkDot(state: dot, size: 7)
             Text(n.counterText)
                 .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.ink)
                 .monospacedDigit()
             Text(title)
                 .font(Theme.display(10, weight: .medium))
+                .foregroundStyle(Theme.inkSoft)
         }
-        .foregroundStyle(color)
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(Capsule().fill(color.opacity(0.12)))
+        .padding(.trailing, 4)
+        .accessibilityElement(children: .combine)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
@@ -314,7 +317,7 @@ struct PrayerLogView: View {
 
     private var qadaCard: some View {
         VStack(spacing: 10) {
-            SectionHeader(title: loc("الفوائت"), tint: Theme.danger)
+            SectionHeader(title: loc("الفوائت"))
             SettingsCard {
                 ForEach(Array(prayers.enumerated()), id: \.element.id) { i, p in
                     qadaRow(p)
@@ -329,7 +332,7 @@ struct PrayerLogView: View {
     private func qadaRow(_ p: Prayer) -> some View {
         let n = store.qadaCount(p)
         return HStack(spacing: 13) {
-            IconChip(icon: p.icon, tint: Theme.accent(for: p.accentKey), size: .sm)
+            IconChip(icon: p.icon, size: .sm)
             Text(p.title)
                 .font(Theme.display(16))
                 .foregroundStyle(Theme.ink)
@@ -349,8 +352,7 @@ struct PrayerLogView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityValue(loc("%1$@ فائتة", n.counterText))
-            .background(Capsule().fill(Theme.surfaceAlt))
-            .overlay(Capsule().strokeBorder(Theme.hairline.opacity(0.5), lineWidth: 0.5))
+            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
@@ -363,7 +365,7 @@ struct PrayerLogView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(enabled ? tint : Theme.inkFaint.opacity(0.5))
+                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint.opacity(0.5))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -385,8 +387,8 @@ struct PrayerLogView: View {
                 }
             } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: 13, weight: .regular))
                     Text(loc("قضيت واحدة"))
                         .font(Theme.display(15, weight: .semibold))
                     Spacer(minLength: 0)
@@ -395,18 +397,17 @@ struct PrayerLogView: View {
                         .foregroundStyle(Theme.inkSoft)
                         .monospacedDigit()
                 }
-                .foregroundStyle(Theme.accent(for: "green"))
+                .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 16).padding(.vertical, 13)
                 .contentShape(Rectangle())
             }
         } else {
             HStack(spacing: 7) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                InkDot(state: .inked, size: 8)
                 Text(loc("لا فوائت عليك — الحمد لله"))
                     .font(Theme.display(13, weight: .medium))
             }
-            .foregroundStyle(Theme.accent(for: "green"))
+            .foregroundStyle(Theme.inkSoft)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
         }
@@ -480,22 +481,14 @@ struct PrayerLogView: View {
 // MARK: - مظهر الحالة
 
 private extension AtharStore.PrayerStatus {
-    var logIcon: String {
+    /// الحال نقطةَ حبر: حلقةٌ فارغة لما لم يُسجَّل، ومُصمتةٌ في وقتها، وحلقةٌ بقلبٍ
+    /// للمتأخّرة (أُدّيت بعد حين)، ونقطةٌ باهتة للفائتة — كنقاط «خطّ اليوم».
+    var logDot: InkDot.State {
         switch self {
-        case .none:   return "circle"
-        case .onTime: return "checkmark.circle.fill"
-        case .late:   return "clock.fill"
-        case .missed: return "xmark.circle.fill"
-        }
-    }
-
-    /// في وقتها أخضر، متأخّرة ذهبيّ، فائتة بلون الخطر الوحيد في التطبيق.
-    var logColor: Color {
-        switch self {
-        case .none:   return Theme.inkFaint
-        case .onTime: return Theme.accent(for: "green")
-        case .late:   return Theme.gold
-        case .missed: return Theme.danger
+        case .none:   return .upcoming
+        case .onTime: return .inked
+        case .late:   return .current
+        case .missed: return .missed
         }
     }
 

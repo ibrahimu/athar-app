@@ -36,7 +36,7 @@ struct HomeDayLineCard: View {
 
     var body: some View {
         if let line {
-            AtharCard(padding: Theme.Space.lg, elevation: .e1) {
+            AtharCard(padding: Theme.Space.lg, elevation: .e0) {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
                     header
                     dayRow(line)

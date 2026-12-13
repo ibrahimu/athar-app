@@ -12,13 +12,13 @@ struct PrayerOffsetsView: View {
         ScrollView {
             VStack(spacing: 18) {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "info.circle.fill").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
+                    Image(systemName: "info.circle").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
                     Text(loc("الحساب الفلكي قد يختلف دقائق عن تقويم مسجدك. اضبط كل صلاة بالدقائق، والوقت المعروض هو النتيجة بعد التعديل."))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous).fill(Theme.surfaceAlt))
+                .background(CardSurface(radius: Theme.Radius.sm, elevation: .e0))
 
                 SettingsCard {
                     ForEach(Array(prayers.enumerated()), id: \.element) { i, p in
@@ -65,9 +65,8 @@ struct PrayerOffsetsView: View {
 
     private func row(_ p: Prayer) -> some View {
         let offset = store.prayerOffset(p)
-        let color = Theme.accent(for: p.accentKey)
         return HStack(spacing: 13) {
-            IconChip(icon: p.icon, tint: color, size: .sm)
+            IconChip(icon: p.icon, size: .sm)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.title).font(Theme.display(16)).foregroundStyle(Theme.ink)
                 Text(store.prayerTimes()?[p].map(clock) ?? "—")
@@ -90,8 +89,7 @@ struct PrayerOffsetsView: View {
                 step("plus", enabled: offset < 30) { change(p, 1) }
                     .accessibilityLabel(loc("تأخير %1$@ دقيقة", p.title))
             }
-            .background(Capsule().fill(Theme.surfaceAlt))
-            .overlay(Capsule().strokeBorder(Theme.hairline.opacity(0.5), lineWidth: 0.5))
+            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
             .accessibilityElement(children: .contain)
             .accessibilityValue(offsetText(offset))
         }
@@ -106,7 +104,7 @@ struct PrayerOffsetsView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.accent : Theme.inkFaint)
+                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

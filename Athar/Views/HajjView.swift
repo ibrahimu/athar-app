@@ -58,27 +58,28 @@ struct HajjView: View {
         NavigationLink {
             HajjGuideView(guide: guide, tint: tint)
         } label: {
-            AtharCard(padding: 20, elevation: .e2, tint: tint) {
+            AtharCard(padding: 20, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 14) {
                     // الشارة تتوسّط دائرة الأيقونة رأسيًا لا تتعلّق بحافتها العليا.
                     HStack(alignment: .center) {
-                        // رمز مختلف لكل نسك، بلون واحد على دائرة صبغته
+                        // رمز مختلف لكل نسك، بالحبر الليّن في حلقةٍ شعرية — لا دائرةٌ مصبوغة
                         ZStack {
-                            Circle().fill(tint.opacity(0.13))
+                            Circle().strokeBorder(Theme.hairline, lineWidth: 1)
                             if badge == loc("العمرة") {
-                                KaabaMark(color: tint).padding(15)      // العمرة: الكعبة
+                                KaabaMark(color: Theme.inkSoft).padding(16)      // العمرة: الكعبة
                             } else {
-                                Image(systemName: "mountain.2.fill")     // الحج: عرفة
-                                    .font(.system(size: 26)).foregroundStyle(tint)
+                                Image(systemName: "mountain.2")     // الحج: عرفة
+                                    .font(.system(size: 22, weight: .regular)).foregroundStyle(Theme.inkSoft)
                             }
                         }
-                        .frame(width: 58, height: 58)
+                        .frame(width: 54, height: 54)
+                        .accessibilityHidden(true)
                         Spacer()
                         Text(badge)
-                            .font(Theme.display(13, weight: .bold))
-                            .foregroundStyle(Theme.onAccent)
+                            .font(Theme.display(13, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
                             .padding(.horizontal, 14).padding(.vertical, 6)
-                            .background(Capsule().fill(Theme.gradient(for: badge == loc("العمرة") ? "sea" : "gold")))
+                            .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 1))
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
@@ -93,16 +94,19 @@ struct HajjView: View {
 
                     HStack(spacing: 6) {
                         Image(systemName: "list.bullet.rectangle.portrait")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(Theme.inkSoft)
                         Text(loc("%1$@ خطوات", guide.steps.count.counterText))
-                            .font(Theme.display(13, weight: .semibold))
+                            .font(Theme.display(13, weight: .medium))
+                            .foregroundStyle(Theme.inkSoft)
                         Spacer()
                         Text(loc("ابدأ الدليل"))
                             .font(Theme.display(13, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.inkFaint)
                     }
-                    .foregroundStyle(tint)
                     .padding(.top, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,14 +141,13 @@ struct HajjGuideView: View {
                 VStack(spacing: 14) {
                     // شريط تعريفي بعدد الخطوات
                     HStack(spacing: 8) {
-                        Image(systemName: "list.bullet.rectangle.portrait.fill")
-                            .font(.system(size: 13))
+                        Image(systemName: "list.bullet.rectangle.portrait")
+                            .font(.system(size: 13, weight: .regular))
                         Text(loc("%1$@ خطوات · بالأدعية المأثورة", guide.steps.count.counterText))
-                            .font(Theme.display(13, weight: .semibold))
+                            .font(Theme.display(13, weight: .medium))
                     }
-                    .foregroundStyle(tint)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Capsule().fill(tint.opacity(0.12)))
+                    .foregroundStyle(Theme.inkSoft)
+                    .padding(.vertical, 8)
                     .padding(.top, 4)
 
                     ForEach(Array(guide.steps.enumerated()), id: \.element.id) { i, step in
@@ -165,16 +168,15 @@ struct HajjGuideView: View {
     }
 
     private func stepCard(index: Int, step: HajjStep, isLast: Bool) -> some View {
-        AtharCard(padding: 0) {
+        AtharCard(padding: 0, elevation: .e0) {
             VStack(alignment: .leading, spacing: 0) {
-                // رأس الخطوة: رقم + أيقونة معناها + الاسم، على صبغة لون النسك
+                // رأس الخطوة: رقمها في نجمةٍ بخطٍّ شعري، ثم اسمها — بالحبر وحده
                 HStack(spacing: 12) {
                     ZStack {
-                        EightPointStar().fill(tint.opacity(0.16))
-                        EightPointStar().stroke(tint.opacity(0.5), lineWidth: 1)
+                        EightPointStar().stroke(Theme.inkFaint, lineWidth: 0.75)
                         Text(index.counterText)
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(tint)
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.ink)
                     }
                     .frame(width: 40, height: 40)
 
@@ -200,9 +202,10 @@ struct HajjGuideView: View {
                 // الذكر المأثور
                 if step.hasDua {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "hands.and.sparkles.fill")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Theme.gold)
+                        Image(systemName: "hands.and.sparkles")
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundStyle(Theme.inkSoft)
+                            .accessibilityHidden(true)
                             .padding(.top, 2)
                         Text(step.dua)
                             .font(Theme.dhikrFont(size: 17))
@@ -213,11 +216,9 @@ struct HajjGuideView: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
+                    .overlay(
                         RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                            .fill(Theme.gold.opacity(0.08))
-                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                                .strokeBorder(Theme.gold.opacity(0.22), lineWidth: 0.5))
+                            .strokeBorder(Theme.hairline, lineWidth: 0.75)
                     )
                     .padding(.horizontal, 12).padding(.top, 12)
                 }

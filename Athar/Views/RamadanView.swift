@@ -18,9 +18,9 @@ struct RamadanView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                AtharCard(padding: 18, tint: tint) {
+                AtharCard(padding: 18, elevation: .e0) {
                     HStack(alignment: .top, spacing: 14) {
-                        IconChip(icon: preferences.icon, tint: tint, size: .lg)
+                        IconChip(icon: preferences.icon, size: .lg)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 7) {
                             Text("رمضان مع أثر")
@@ -37,8 +37,20 @@ struct RamadanView: View {
                 Text("يومك في رمضان")
                     .font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.inkSoft)
                     .padding(.top, 8).padding(.horizontal, 4)
-                ForEach(preferences.sections.filter { !preferences.hidden.contains($0) }) { section in
-                    content(section)
+                // الأبواب صفوفٌ في مجموعةٍ مسطّحة واحدة بفواصل شعرية — نسقُ فهرس المصحف.
+                let shown = preferences.sections.filter { !preferences.hidden.contains($0) }
+                if !shown.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(Array(shown.enumerated()), id: \.element) { i, section in
+                            if i > 0 {
+                                Rectangle().fill(Theme.hairline).frame(height: 0.7)
+                                    .padding(.leading, Theme.Space.lg + 24 + Theme.Space.md)
+                            }
+                            content(section)
+                        }
+                    }
+                    .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 }
             }
             .padding(Theme.gutter).readableWidth(620)
@@ -72,11 +84,11 @@ struct RamadanView: View {
             }.buttonStyle(.plain)
         case .readings:
             NavigationLink { ReadingPathsView() } label: {
-                tile("قراءاتي", detail: "لكل ختمة ومراجعة موضعها المحفوظ", icon: "signpost.right.fill")
+                tile("قراءاتي", detail: "لكل ختمة ومراجعة موضعها المحفوظ", icon: "signpost.right")
             }.buttonStyle(.plain)
         case .qiyam:
             NavigationLink { QiyamReaderView() } label: {
-                tile("مصحف القيام", detail: "المصحف كاملًا في 200 لوحة قراءة مكثّفة", icon: "book.pages.fill")
+                tile("مصحف القيام", detail: "المصحف كاملًا في 200 لوحة قراءة مكثّفة", icon: "book.pages")
             }.buttonStyle(.plain)
         case .adhkar:
             NavigationLink { AdhkarIndexView(embedded: true) } label: {
@@ -85,18 +97,26 @@ struct RamadanView: View {
         }
     }
     private func tile(_ title: String, detail: String, icon: String) -> some View {
-        AtharCard(padding: 16) {
-            HStack(spacing: 14) {
-                IconChip(icon: icon, tint: tint, size: .lg)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(Theme.display(17, weight: .semibold)).foregroundStyle(Theme.ink)
-                    Text(detail).font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkSoft)
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(Theme.inkSoft)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(detail).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: Theme.Space.sm)
+            Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
         }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, 13)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
