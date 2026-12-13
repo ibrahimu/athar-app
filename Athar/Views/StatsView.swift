@@ -50,8 +50,11 @@ struct StatsView: View {
             withAnimation(Motion.snappy) { action() }
             Haptics.tap(enabled: store.hapticsEnabled)
         } label: {
-            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(tint)
-                .frame(width: 34, height: 34).background(Circle().fill(tint.opacity(0.12)))
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink)
+                .frame(width: 34, height: 34)
+                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(icon == "chevron.forward" ? loc("الشهر التالي") : loc("الشهر السابق"))
@@ -65,19 +68,20 @@ struct StatsView: View {
 
     private var grid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            tile("text.book.closed.fill", Theme.accent(for: "sea"), stats.dhikr, loc("ذكرًا وتسبيحة"))
-            tile("book.closed.fill", Theme.gold, stats.pages, loc("صفحة من المصحف"))
-            tile("checkmark.circle.fill", Theme.accent(for: "green"), stats.prayersOnTime, loc("صلاة في وقتها"))
-            tile("sun.max.fill", Theme.accent(for: "dusk"), stats.kahfFridays, loc("جمعة قرأت فيها الكهف"))
-            tile("flame.fill", Theme.accent(for: "dawn"), stats.bestDayDhikr, loc("أكثر أيامك ذكرًا"))
-            tile("calendar", Theme.accent(for: "night"), stats.activeDays, loc("يوم نشط"))
+            tile("text.book.closed", stats.dhikr, loc("ذكرًا وتسبيحة"))
+            tile("book.closed", stats.pages, loc("صفحة من المصحف"))
+            tile("checkmark.circle", stats.prayersOnTime, loc("صلاة في وقتها"))
+            tile("sun.max", stats.kahfFridays, loc("جمعة قرأت فيها الكهف"))
+            tile("flame", stats.bestDayDhikr, loc("أكثر أيامك ذكرًا"))
+            tile("calendar", stats.activeDays, loc("يوم نشط"))
         }
     }
 
-    private func tile(_ icon: String, _ color: Color, _ value: Int, _ label: String) -> some View {
-        AtharCard(padding: 14, tint: color) {
+    /// بلاطةٌ بالحبر: رمزٌ ليّن، والرقم بالحبر الداكن، والوصف باهت — لا لون لكلّ باب.
+    private func tile(_ icon: String, _ value: Int, _ label: String) -> some View {
+        AtharCard(padding: 14, elevation: .e0) {
             VStack(alignment: .leading, spacing: 6) {
-                IconChip(icon: icon, tint: color, size: .sm)
+                IconChip(icon: icon, size: .sm)
                 Text(value.counterText)
                     .font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
                     .monospacedDigit().contentTransition(.numericText())
@@ -86,6 +90,7 @@ struct StatsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var note: some View {

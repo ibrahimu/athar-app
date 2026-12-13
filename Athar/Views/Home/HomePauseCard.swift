@@ -22,7 +22,7 @@ struct HomePauseCard: View {
 
     var body: some View {
         if let pause {
-            AtharCard(padding: Theme.Space.xl, elevation: .e1) {
+            AtharCard(padding: Theme.Space.xl, elevation: .e0) {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(loc("وقفة اليوم"))
@@ -40,7 +40,7 @@ struct HomePauseCard: View {
                 .padding(.leading, Theme.Space.lg)
                 // الحلية الوحيدة: خطُّ حبرٍ قائمٌ على حافّة السطر الأولى بطول الوقفة كلّها.
                 .overlay(alignment: .leading) {
-                    InkStroke(axis: .vertical, progress: 1, weight: 1.5, ink: tint)
+                    InkStroke(axis: .vertical, progress: 1, weight: 1.5, ink: Theme.ink)
                         .padding(.vertical, 2)
                 }
                 .animation(reduceMotion ? nil : Motion.gentle, value: contentId(pause))
@@ -136,8 +136,8 @@ struct HomePauseCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             ShareLink(item: share) {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(Theme.inkSoft)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

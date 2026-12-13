@@ -12,12 +12,12 @@ struct PrayerAlertsView: View {
         ScrollView {
             VStack(spacing: 18) {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "info.circle.fill").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
+                    Image(systemName: "info.circle").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
                     Text(loc("يُطبَّق على تنبيه دخول الوقت. خيار «حسب الإعداد العام» يأخذ دقائق التنبيه المسبق من الإعداد العام."))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous).fill(Theme.surfaceAlt))
+                .background(CardSurface(radius: Theme.Radius.sm, elevation: .e0))
 
                 ForEach(prayers) { p in card(p) }
 
@@ -56,9 +56,8 @@ struct PrayerAlertsView: View {
 
     private func card(_ p: Prayer) -> some View {
         let prefs = store.prayerPrefs(p)
-        let color = Theme.accent(for: p.accentKey)
         return SettingsCard {
-            SettingsRow(icon: p.icon, tint: color, title: p.title, subtitle: prefs.enabled ? nil : loc("لا تنبيه لهذه الصلاة")) {
+            SettingsRow(icon: p.icon, title: p.title, subtitle: prefs.enabled ? nil : loc("لا تنبيه لهذه الصلاة")) {
                 Toggle("", isOn: Binding(get: { prefs.enabled }, set: { v in var n = prefs; n.enabled = v; save(n, p) }))
                     .labelsHidden().accessibilityLabel(loc("تنبيه %1$@", p.title))
             }
@@ -81,7 +80,7 @@ struct PrayerAlertsView: View {
                         Text(loc("حسب الإعداد العام")).tag(-1)
                         ForEach(preChoices, id: \.self) { m in Text(m == 0 ? loc("بدون") : loc("قبل %1$@ د", m.counterText)).tag(m) }
                     }
-                    .pickerStyle(.menu).tint(color)
+                    .pickerStyle(.menu).tint(Theme.ink)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
             }
