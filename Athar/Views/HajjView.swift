@@ -55,21 +55,23 @@ struct HajjView: View {
     }
 
     private func guideSquare(_ guide: HajjGuide, tint: Color, badge: String) -> some View {
-        NavigationLink {
+        // لون النسك يتبع اختيار «موحّد/متعدّد»: لون الطابع، أو لونه الخاص (البحر للعمرة والذهب للحج).
+        let mark = Theme.iconTint(tint)
+        return NavigationLink {
             HajjGuideView(guide: guide, tint: tint)
         } label: {
             AtharCard(padding: 20, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 14) {
                     // الشارة تتوسّط دائرة الأيقونة رأسيًا لا تتعلّق بحافتها العليا.
                     HStack(alignment: .center) {
-                        // رمز مختلف لكل نسك، بالحبر الليّن في حلقةٍ شعرية — لا دائرةٌ مصبوغة
+                        // رمز مختلف لكل نسك في رقاقةٍ ملوّنة كسائر رقائق التطبيق (دائرةٌ خفيفة من اللون).
                         ZStack {
-                            Circle().strokeBorder(Theme.hairline, lineWidth: 1)
+                            Circle().fill(Theme.chipFill(mark))
                             if badge == loc("العمرة") {
-                                KaabaMark(color: Theme.inkSoft).padding(16)      // العمرة: الكعبة
+                                KaabaMark(color: mark).padding(16)      // العمرة: الكعبة
                             } else {
-                                Image(systemName: "mountain.2")     // الحج: عرفة
-                                    .font(.system(size: 22, weight: .regular)).foregroundStyle(Theme.inkSoft)
+                                Image(systemName: "mountain.2.fill")     // الحج: عرفة
+                                    .font(.system(size: 22, weight: .medium)).foregroundStyle(mark)
                             }
                         }
                         .frame(width: 54, height: 54)
@@ -77,9 +79,9 @@ struct HajjView: View {
                         Spacer()
                         Text(badge)
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(mark)
                             .padding(.horizontal, 14).padding(.vertical, 6)
-                            .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 1))
+                            .overlay(Capsule().strokeBorder(mark, lineWidth: 1))
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
@@ -95,14 +97,14 @@ struct HajjView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "list.bullet.rectangle.portrait")
                             .font(.system(size: 12, weight: .regular))
-                            .foregroundStyle(Theme.inkSoft)
+                            .foregroundStyle(mark)
                         Text(loc("%1$@ خطوات", guide.steps.count.counterText))
                             .font(Theme.display(13, weight: .medium))
                             .foregroundStyle(Theme.inkSoft)
                         Spacer()
                         Text(loc("ابدأ الدليل"))
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(mark)
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
@@ -143,6 +145,7 @@ struct HajjGuideView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "list.bullet.rectangle.portrait")
                             .font(.system(size: 13, weight: .regular))
+                            .foregroundStyle(Theme.iconTint(tint))
                         Text(loc("%1$@ خطوات · بالأدعية المأثورة", guide.steps.count.counterText))
                             .font(Theme.display(13, weight: .medium))
                     }
@@ -170,13 +173,14 @@ struct HajjGuideView: View {
     private func stepCard(index: Int, step: HajjStep, isLast: Bool) -> some View {
         AtharCard(padding: 0, elevation: .e0) {
             VStack(alignment: .leading, spacing: 0) {
-                // رأس الخطوة: رقمها في نجمةٍ بخطٍّ شعري، ثم اسمها — بالحبر وحده
+                // رأس الخطوة: رقمها في نجمةٍ بلون النسك على صبغةٍ خفيفة منه، ثم اسمها بالحبر.
                 HStack(spacing: 12) {
                     ZStack {
-                        EightPointStar().stroke(Theme.inkFaint, lineWidth: 0.75)
+                        EightPointStar().fill(Theme.chipFill(Theme.iconTint(tint)))
+                        EightPointStar().stroke(Theme.iconTint(tint), lineWidth: 1)
                         Text(index.counterText)
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(Theme.iconTint(tint))
                     }
                     .frame(width: 40, height: 40)
 
@@ -188,7 +192,7 @@ struct HajjGuideView: View {
                 }
                 .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
 
-                SettingsDivider()
+                InkDivider(inset: 16)
 
                 // الشرح
                 Text(step.detail)
@@ -202,9 +206,9 @@ struct HajjGuideView: View {
                 // الذكر المأثور
                 if step.hasDua {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "hands.and.sparkles")
+                        Image(systemName: "hands.and.sparkles.fill")
                             .font(.system(size: 13, weight: .regular))
-                            .foregroundStyle(Theme.inkSoft)
+                            .foregroundStyle(Theme.iconTint(tint))
                             .accessibilityHidden(true)
                             .padding(.top, 2)
                         Text(step.dua)

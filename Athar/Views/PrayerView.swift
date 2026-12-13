@@ -105,9 +105,9 @@ struct PrayerView: View {
                             Text(store.placeName)
                                 .font(Theme.display(13, weight: .medium))
                         }
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.mark)
                     }
-                    .tint(Theme.accent)
+                    .tint(Theme.mark)
                 }
             }
             .sheet(isPresented: $showCityPicker) {
@@ -224,7 +224,7 @@ struct PrayerView: View {
         return HStack(alignment: .top, spacing: 0) {
             ForEach(line.prayers) { m in
                 VStack(spacing: 6) {
-                    InkDot(state: dotState(m, line: line), size: 11, ink: Theme.ink, paper: Theme.surface,
+                    InkDot(state: dotState(m, line: line), size: 11, ink: Theme.mark, paper: Theme.surface,
                            faint: m.date <= now ? Theme.inkSoft : Theme.inkFaint)
                         .frame(height: row)
                     Text(m.prayer.title)
@@ -238,9 +238,9 @@ struct PrayerView: View {
         }
         .background(alignment: .top) {
             ZStack {
-                InkStroke(progress: f, weight: 1.5, ink: Theme.ink, paper: Theme.hairline)
+                InkStroke(progress: f, weight: 1.5, ink: Theme.mark, paper: Theme.hairline)
                 GeometryReader { g in
-                    InkSunMark(size: s, ink: Theme.ink, paper: Theme.surface)
+                    InkSunMark(size: s, ink: Theme.mark, paper: Theme.surface)
                         .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
                         .frame(width: g.size.width, height: g.size.height, alignment: .leading)
                         .animation(reduceMotion ? nil : Motion.smooth, value: f)
@@ -276,7 +276,7 @@ struct PrayerView: View {
 
                     // نُخفي الفاصلين الملاصقين لرقاقة الصلاة القادمة لتبدو طليقة.
                     if index < ordered.count - 1, index != nextIdx, index + 1 != nextIdx {
-                        SettingsDivider()
+                        InkDivider()
                     }
                 }
             }
@@ -289,12 +289,10 @@ struct PrayerView: View {
         let entered = entry.prayer.isPrayer && entry.date <= now
         let open = entered && elapsedFor == entry.prayer
         return HStack(spacing: 12) {
-            // رمزٌ بحبرٍ خافت لا رقاقةٌ ملوّنة: القائمة أحاديّة اللون، والقادمة يميّزها خطُّ الحبر.
-            Image(systemName: entry.prayer.icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+            // رقاقةٌ ملوّنة كسائر صفوف التطبيق: لون الطابع في الوضع الموحّد، ولون وقت
+            // الصلاة نفسها في «متعدّد». والشروق ليس صلاةً فتخفت رقاقته قليلًا.
+            IconChip(icon: entry.prayer.icon, tint: entry.prayer.inkTint, size: .md)
+                .opacity(entry.prayer.isPrayer ? 1 : 0.7)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.prayer.title)
@@ -331,12 +329,13 @@ struct PrayerView: View {
             } else {
                 Text(Self.time(entry.date, in: store.placeTimeZone))
                     .font(.system(size: 17, weight: isNext ? .bold : .regular, design: .rounded))
-                    .foregroundStyle(isNext ? Theme.ink : Theme.inkSoft)
+                    .foregroundStyle(isNext ? Theme.mark : Theme.inkSoft)
                     .monospacedDigit()
             }
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 56)
         .background {
             if isNext { nextHighlight }
         }
@@ -378,14 +377,14 @@ struct PrayerView: View {
         }
     }
 
-    /// الصلاة القادمة في الجدول: خطُّ حبرٍ رفيع على الحافة البادئة فقط — مسطّحٌ بلا صبغة.
+    /// الصلاة القادمة في الجدول: صبغةٌ خفيفة جدًّا من لون العلامة وخطٌّ رفيع بلونها على
+    /// الحافة البادئة — مسطّحةٌ بلا ظلّ، فتُعرف القادمة من أوّل نظرة بلون الطابع.
     @ViewBuilder
     private var nextHighlight: some View {
-        Rectangle().fill(Color.clear)
+        Rectangle().fill(Theme.mark.opacity(0.06))
             .overlay(alignment: .leading) {
-                Capsule().fill(Theme.ink).frame(width: 2).padding(.vertical, 12)
+                Capsule().fill(Theme.mark).frame(width: 2.5).padding(.vertical, 12)
             }
-            .padding(.leading, 6)
     }
 
     // MARK: المسافر
@@ -430,7 +429,7 @@ struct PrayerView: View {
                     } label: {
                         Text(loc("انتهى سفري"))
                             .font(Theme.display(12, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(Theme.mark)
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
                             .contentShape(Capsule())
@@ -528,7 +527,7 @@ struct PrayerView: View {
                         Haptics.tap(enabled: store.hapticsEnabled)
                         Task { await Reminders.rescheduleAll(store: store) }
                     } label: {
-                        Text(loc("أنا مسافر")).font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text(loc("أنا مسافر")).font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.mark)
                             .padding(.horizontal, 14).padding(.vertical, 10)
                             .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
                             .contentShape(Capsule())
@@ -558,11 +557,11 @@ struct PrayerView: View {
                                 }
                             }
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.mark)
                         }
                         Button(loc("اختر مدينتك")) { showCityPicker = true }
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.mark)
                     }
                 }
             }
@@ -583,8 +582,8 @@ struct PrayerView: View {
                               action: { showSecondPicker = true }, actionTitle: loc("تغيير"))
                 AtharCard(padding: 14, elevation: .e0) {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 8) {
-                            IconChip(icon: "globe.asia.australia", size: .sm)
+                        HStack(spacing: 12) {
+                            IconChip(icon: "globe.asia.australia", tint: Theme.accent(for: "sea"), size: .md)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(city.name).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                 Text(verbatim: "\(city.country) · \(secondClock(now, tz: city.tz))")
@@ -612,12 +611,14 @@ struct PrayerView: View {
                     }
                 }
             } else {
-                Button { showSecondPicker = true } label: {
-                    linkRow(icon: "globe.asia.australia", title: loc("مدينة أخرى"),
-                            subtitle: loc("مواقيت مدينة ثانية بتوقيتها، لك في السفر أو لأهلك"))
-                        .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+                InkGroup {
+                    Button { showSecondPicker = true } label: {
+                        linkRow(icon: "globe.asia.australia", tint: Theme.accent(for: "sea"),
+                                title: loc("مدينة أخرى"),
+                                subtitle: loc("مواقيت مدينة ثانية بتوقيتها، لك في السفر أو لأهلك"))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .sheet(isPresented: $showSecondPicker) {
@@ -643,12 +644,13 @@ struct PrayerView: View {
     private var qiblaLink: some View {
         linkGroup {
             NavigationLink { QiblaView() } label: {
-                linkRow(icon: "location.north.line", title: loc("اتجاه القبلة"), subtitle: qiblaSubtitle)
+                linkRow(icon: "location.north.line", tint: Theme.accent(for: "green"),
+                        title: loc("اتجاه القبلة"), subtitle: qiblaSubtitle)
             }
             .buttonStyle(.plain)
             linkDivider
             NavigationLink { SunanView() } label: {
-                linkRow(icon: AppTab.sunan.icon, title: loc("السنن الرواتب"),
+                linkRow(icon: AppTab.sunan.icon, tint: Theme.accent(for: "dusk"), title: loc("السنن الرواتب"),
                         subtitle: loc("ما قبل كل فريضة وما بعدها، والوتر والضحى — بدليلها"))
             }
             .buttonStyle(.plain)
@@ -669,8 +671,8 @@ struct PrayerView: View {
             let done = store.completedToday.contains(category.id)
             linkDivider
             NavigationLink { DhikrSessionView(category: category) } label: {
-                linkRow(icon: category.icon, title: category.title, subtitle: category.subtitle,
-                        done: done)
+                linkRow(icon: category.icon, tint: Theme.accent(for: category.accent),
+                        title: category.title, subtitle: category.subtitle, done: done)
             }
             .buttonStyle(.plain)
         }
@@ -678,54 +680,27 @@ struct PrayerView: View {
 
     // MARK: لبنات المجموعة
 
-    /// سطحٌ مسطّح واحد بحدٍّ شعري، بلا صبغة ولا ظلّ — تُرصّ فيه الصفوف (كفهرس المصحف).
+    /// المجموعة المشتركة (InkGroup): ورقٌ بحدٍّ شعري ونصف قطر الطابع — كفهرس المصحف وصفوف «الأقسام».
     private func linkGroup<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(spacing: 0) { content() }
-            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+        InkGroup { content() }
     }
 
     /// فاصلٌ شعري يبدأ حيث يبدأ نصّ الصفّ.
-    private var linkDivider: some View {
-        Rectangle()
-            .fill(Theme.hairline)
-            .frame(height: 0.7)
-            .padding(.leading, Theme.Space.lg + 24 + Theme.Space.md)
-    }
+    private var linkDivider: some View { InkDivider() }
 
-    /// صفٌّ بأيقونةٍ بحبرٍ ليّن، وعنوانٍ ووصفه، ونقطة حبرٍ مُصمتة لما أُتمّ اليوم، وسهم.
-    private func linkRow(icon: String, title: String, subtitle: String, done: Bool = false) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(subtitle)
-                    .font(Theme.display(12))
+    /// الصفّ المشترك (InkRow): رقاقةٌ ملوّنة وعنوانٌ ووصفه، ونقطة حبرٍ مُصمتة لما أُتمّ اليوم، وسهم.
+    private func linkRow(icon: String, tint: Color = Theme.mark, title: String, subtitle: String,
+                         done: Bool = false) -> some View {
+        InkRow(icon: icon, tint: tint, title: title, subtitle: subtitle) {
+            HStack(spacing: 8) {
+                if done { InkDot(state: .inked, size: 9, ink: Theme.iconTint(tint)) }
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.inkFaint)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: Theme.Space.sm)
-            if done {
-                InkDot(state: .inked, size: 8)
-            }
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
         }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
         .frame(minHeight: 56)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", title, subtitle))
         .accessibilityValue(done ? loc("أتممتها اليوم") : "")
     }
 
@@ -737,19 +712,19 @@ struct PrayerView: View {
             AtharCard(padding: 16, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
-                        IconChip(icon: "moon.stars", size: .md)
+                        IconChip(icon: "moon.stars", tint: Theme.accent(for: "night"), size: .md)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(loc("قيام الليل"))
                                 .font(Theme.display(16, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
                             Text(inWindow ? loc("أنت في ثلث الليل الآخر") : loc("ثلث الليل الآخر"))
                                 .font(Theme.display(11))
-                                .foregroundStyle(inWindow ? Theme.accent : Theme.inkFaint)
+                                .foregroundStyle(inWindow ? Theme.mark : Theme.inkFaint)
                         }
                         Spacer()
                         if inWindow {
                             // الحاضرة الآن: حلقةُ حبرٍ بقلبٍ صغير كنقطة الصلاة الحاضرة على خطّ اليوم.
-                            InkDot(state: .current, size: 10)
+                            InkDot(state: .current, size: 10, ink: Theme.iconTint(Theme.accent(for: "night")))
                         }
                     }
 
@@ -845,12 +820,12 @@ struct PrayerView: View {
     private func noteCard<Content: View>(icon: String,
                                          @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            IconChip(icon: icon, size: .sm)
+            IconChip(icon: icon, size: .md)
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+        .background(CardSurface(radius: Theme.corner, elevation: .e0))
     }
 
     /// Renders an instant in the chosen place's own zone, so a city picked from
@@ -984,7 +959,7 @@ struct LocationPickerView: View {
                     } else if store.usesDeviceLocation {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 17))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(Theme.mark)
                     }
                 }
             }
@@ -1006,7 +981,7 @@ struct LocationPickerView: View {
                             }
                         }
                         .font(Theme.display(13, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.mark)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1033,7 +1008,7 @@ struct LocationPickerView: View {
                     .font(.system(size: 17))
                     // hairline يكاد يختفي على الورق الفاتح (تباين ١٫٣:١)، فتبدو
                     // صفوفُ المدن نصًّا لا خيارًا — كما عولج في سائر قوائم الاختيار.
-                    .foregroundStyle(on ? Theme.ink : Theme.inkFaint)
+                    .foregroundStyle(on ? Theme.mark : Theme.inkFaint)
                 Text(city.name)
                     .font(Theme.display(15, weight: on ? .semibold : .regular))
                     .foregroundStyle(Theme.ink)
@@ -1044,5 +1019,15 @@ struct LocationPickerView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+// MARK: - لون الصلاة
+
+extension Prayer {
+    /// لون رقاقة الصلاة: لون الطابع في الوضع الموحّد، ولون وقتها في «متعدّد»
+    /// (الفجر والشروق بلون السَّحَر، والظهر، والعصر، والمغرب، والعشاء).
+    var inkTint: Color {
+        Theme.accent(for: self == .sunrise ? "dawn" : rawValue)
     }
 }

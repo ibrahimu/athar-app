@@ -11,19 +11,21 @@ struct PrayerOffsetsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "info.circle").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
+                // ملاحظةٌ بنسيج ملاحظات شاشة الصلاة: رقاقةٌ ملوّنة على ورقٍ بحدٍّ شعري.
+                HStack(alignment: .top, spacing: 12) {
+                    IconChip(icon: "info.circle", size: .sm)
                     Text(loc("الحساب الفلكي قد يختلف دقائق عن تقويم مسجدك. اضبط كل صلاة بالدقائق، والوقت المعروض هو النتيجة بعد التعديل."))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(CardSurface(radius: Theme.Radius.sm, elevation: .e0))
+                .padding(12)
+                .background(CardSurface(radius: Theme.corner, elevation: .e0))
 
                 SettingsCard {
                     ForEach(Array(prayers.enumerated()), id: \.element) { i, p in
                         row(p)
-                        if i < prayers.count - 1 { SettingsDivider() }
+                        if i < prayers.count - 1 { InkDivider() }
                     }
                 }
 
@@ -65,8 +67,8 @@ struct PrayerOffsetsView: View {
 
     private func row(_ p: Prayer) -> some View {
         let offset = store.prayerOffset(p)
-        return HStack(spacing: 13) {
-            IconChip(icon: p.icon, size: .sm)
+        return HStack(spacing: 12) {
+            IconChip(icon: p.icon, tint: p.inkTint, size: .md)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.title).font(Theme.display(16)).foregroundStyle(Theme.ink)
                 Text(store.prayerTimes()?[p].map(clock) ?? "—")
@@ -104,7 +106,7 @@ struct PrayerOffsetsView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint)
+                .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

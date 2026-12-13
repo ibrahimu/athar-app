@@ -84,7 +84,7 @@ struct FridayView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "calendar")
                         .font(.system(size: 11, weight: .regular))
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(Theme.iconTint(tint))
                         .accessibilityHidden(true)
                     Text(hijriLine)
                         .font(Theme.display(12, weight: .medium))
@@ -95,18 +95,17 @@ struct FridayView: View {
                         .font(Theme.display(26, weight: .bold))
                         .foregroundStyle(Theme.ink)
                     Spacer(minLength: Theme.Space.sm)
+                    // العدد مرّةً واحدة بلون العلامة — كان يتكرّر سطرًا تحته «3 من 7 من سنن اليوم».
+                    // ويُنطق جملةً تامّة لا «3 شرطة 7».
                     Text(verbatim: "\(progress.done.counterText)/\(progress.total.counterText)")
-                        .font(Theme.display(18, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
+                        .font(Theme.display(20, weight: .bold))
+                        .foregroundStyle(Theme.mark)
                         .monospacedDigit()
-                        .accessibilityHidden(true)
+                        .accessibilityLabel(loc("%1$@ من %2$@ من سنن اليوم",
+                                                progress.done.counterText, progress.total.counterText))
                 }
-                Text(loc("%1$@ من %2$@ من سنن اليوم",
-                         progress.done.counterText, progress.total.counterText))
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.inkSoft)
-                InkStroke(progress: progress.fraction, weight: 1.5)
-                    .padding(.top, 6)
+                InkStroke(progress: progress.fraction, weight: 2, ink: Theme.mark)
+                    .padding(.top, 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -137,11 +136,11 @@ struct FridayView: View {
 
     private var checklist: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("سنن الجمعة"))
+            SectionHeader(title: loc("سنن الجمعة"), tint: tint)
             SettingsCard {
                 ForEach(Array(FridaySunan.all.enumerated()), id: \.element.id) { i, s in
                     sunnahRow(s)
-                    if i < FridaySunan.count - 1 { SettingsDivider(inset: 0) }
+                    if i < FridaySunan.count - 1 { InkDivider(inset: 14 + 34 + 12) }
                 }
             }
             Text(loc("اضغط على السنّة لتعليمها، وعلى رمز الاقتباس لعرض دليلها"))
@@ -163,19 +162,15 @@ struct FridayView: View {
                     if ledgerLed { openReader = true } else { toggle(s) }
                 } label: {
                     HStack(spacing: 12) {
-                        // حلقةٌ شعرية برمز السنّة تنتظر، وقرصُ حبرٍ مُصمت بعلامةٍ إذا تمّت.
+                        // رقاقةٌ ملوّنة برمز السنّة تنتظر، وقرصٌ مُصمت بلون العلامة بعلامةٍ إذا تمّت.
                         ZStack {
-                            if done {
-                                Circle().fill(Theme.ink)
-                            } else {
-                                Circle().strokeBorder(Theme.hairline, lineWidth: 1)
-                            }
+                            Circle().fill(done ? Theme.mark : Theme.chipFill(Theme.iconTint(tint)))
                             Image(systemName: done ? "checkmark" : s.icon)
-                                .font(.system(size: done ? 13 : 14, weight: done ? .bold : .regular))
-                                .foregroundStyle(done ? Theme.onAccent : Theme.inkSoft)
+                                .font(.system(size: done ? 13 : 15, weight: done ? .bold : .medium))
+                                .foregroundStyle(done ? Theme.onAccent : Theme.iconTint(tint))
                                 .contentTransition(.symbolEffect(.replace))
                         }
-                        .frame(width: 32, height: 32)
+                        .frame(width: 34, height: 34)
                         .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 3) {
@@ -212,7 +207,7 @@ struct FridayView: View {
                     } label: {
                         Image(systemName: "text.quote")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(open ? Theme.ink : Theme.inkFaint)
+                            .foregroundStyle(open ? Theme.mark : Theme.inkFaint)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -265,11 +260,11 @@ struct FridayView: View {
 
     private var kahfBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("سورة الكهف"))
+            SectionHeader(title: loc("سورة الكهف"), tint: tint)
             AtharCard(padding: 18, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
-                        IconChip(icon: kahfRead ? "checkmark.seal" : "book.closed", size: .lg)
+                        IconChip(icon: kahfRead ? "checkmark.seal.fill" : "book.closed.fill", tint: tint, size: .lg)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(kahfRead ? loc("قرأتها لهذه الجمعة")
                                  : (kahfClosed ? loc("انتهى وقتها لهذه الجمعة") : loc("لم تُقرأ بعد")))
@@ -342,7 +337,7 @@ struct FridayView: View {
         if let dhikr = salawatDhikr {
             let count = store.fridaySalawatCount
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: loc("الصلاة على النبي ﷺ"))
+                SectionHeader(title: loc("الصلاة على النبي ﷺ"), tint: tint)
                 AtharCard(padding: 18, elevation: .e0) {
                     VStack(spacing: 14) {
                         Text(dhikr.text)
@@ -354,7 +349,7 @@ struct FridayView: View {
 
                         Text(count.counterText)
                             .font(.system(size: 46, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(count > 0 ? Theme.mark : Theme.inkFaint)
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .accessibilityHidden(true)
@@ -390,7 +385,7 @@ struct FridayView: View {
                         if let category = AdhkarLibrary.category(id: "salawat") {
                             NavigationLink { DhikrSessionView(category: category) } label: {
                                 HStack(spacing: 10) {
-                                    IconChip(icon: category.icon, size: .sm)
+                                    IconChip(icon: category.icon, tint: Theme.accent(for: category.accent), size: .md)
                                     Text(loc("صيغ الصلاة على النبي ﷺ مع تخريجها"))
                                         .font(Theme.display(14, weight: .semibold))
                                         .foregroundStyle(Theme.ink)

@@ -24,6 +24,10 @@ struct ZakatView: View {
     }
 
     private var tint: Color { Theme.accent(for: "calm") }
+    /// الذهب والفضة يتمايزان لونًا في «متعدّد» (الذهب بلون الزخرفة، والفضة بلون الليل الهادئ)،
+    /// ورمزًا في كل حال (مصمتٌ للذهب ومفرَّغٌ للفضة) حتى إذا توحّد اللون لم يلتبسا.
+    private var goldTint: Color { Theme.accent(for: "gold") }
+    private var silverTint: Color { Theme.accent(for: "night") }
 
     private var input: ZakatInput {
         ZakatInput(cash: ZakatNumber.parse(cash),
@@ -75,7 +79,7 @@ struct ZakatView: View {
                 Spacer()
                 Button(loc("تم")) { focused = nil }
                     .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.mark)
             }
         }
         .onAppear(perform: loadPrices)
@@ -119,10 +123,10 @@ struct ZakatView: View {
                     .font(Theme.display(13, weight: .medium))
                     .foregroundStyle(Theme.inkSoft)
 
-                // الرقم الكبير بالحبر — ذروة الشاشة كلها، بحجمه لا بلونه.
+                // الرقم الكبير بلون العلامة — ذروة الشاشة كلها.
                 Text(ZakatNumber.string(r.due))
                     .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(r.due > 0 ? Theme.mark : Theme.ink)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(Motion.snappy, value: r.due)
@@ -131,7 +135,7 @@ struct ZakatView: View {
 
                 statusPill(reaches: r.reachesNisab, priceMissing: priceMissing)
 
-                SettingsDivider(inset: 0)
+                InkDivider(inset: 0)
 
                 HStack(spacing: 0) {
                     figure(title: loc("مجموع المال الزكوي"), value: ZakatNumber.string(r.base))
@@ -143,7 +147,7 @@ struct ZakatView: View {
                 HStack(alignment: .top, spacing: 7) {
                     Image(systemName: "calendar.badge.clock")
                         .font(.system(size: 12, weight: .regular))
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(Theme.mark)
                         .padding(.top, 1)
                     Text(loc("تجب الزكاة إذا مضت على المال سنة هجرية كاملة (الحَوْل) وهو بالغٌ النصاب."))
                         .font(Theme.display(12))
@@ -179,13 +183,16 @@ struct ZakatView: View {
             : reaches
                 ? (.inked, loc("بلغ المال النصاب"))
                 : (.upcoming, loc("لم يبلغ المال النصاب — لا زكاة عليه"))
+        let on = reaches && !priceMissing
         return HStack(spacing: 7) {
-            InkDot(state: dot, size: 8)
+            InkDot(state: dot, size: 8, ink: Theme.mark)
             Text(text).font(Theme.display(12, weight: .semibold))
         }
-        .foregroundStyle(priceMissing ? Theme.inkFaint : Theme.ink)
+        .foregroundStyle(priceMissing ? Theme.inkFaint : (on ? Theme.mark : Theme.ink))
         .padding(.horizontal, 13).padding(.vertical, 7)
-        .overlay(Capsule().strokeBorder(reaches && !priceMissing ? Theme.ink : Theme.hairline, lineWidth: 0.75))
+        // بلوغ النصاب كالرقاقة المختارة: حدٌّ بلون العلامة على صبغةٍ خفيفة منه.
+        .background(Capsule().fill(on ? Theme.chipFill(Theme.mark) : Color.clear))
+        .overlay(Capsule().strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.25 : 0.75))
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
     }
@@ -194,28 +201,28 @@ struct ZakatView: View {
 
     private var amountsSection: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("أموالك"))
+            SettingsGroupTitle(text: loc("أموالك"), tint: tint)
             SettingsCard {
                 // مجموعتان لأن باني الواجهة يقبل عشرة عناصر لا أكثر (6 صفوف + 5 فواصل = 11).
                 Group {
-                    amountRow(.cash, icon: "banknote",
+                    amountRow(.cash, icon: "banknote.fill", tint: tint,
                               title: loc("النقد"), subtitle: loc("في اليد والحسابات"), text: $cash)
-                    SettingsDivider(inset: 16)
-                    amountRow(.gold, icon: "circle.hexagongrid",
+                    InkDivider()
+                    amountRow(.gold, icon: "circle.hexagongrid.fill", tint: goldTint,
                               title: loc("الذهب (غرام)"), subtitle: nil, text: $gold)
-                    SettingsDivider(inset: 16)
-                    amountRow(.silver, icon: "circle.hexagongrid",
+                    InkDivider()
+                    amountRow(.silver, icon: "circle.hexagonpath", tint: silverTint,
                               title: loc("الفضة (غرام)"), subtitle: nil, text: $silver)
-                    SettingsDivider(inset: 16)
+                    InkDivider()
                 }
                 Group {
-                    amountRow(.trade, icon: "shippingbox",
+                    amountRow(.trade, icon: "shippingbox.fill", tint: Theme.accent(for: "dusk"),
                               title: loc("عروض التجارة"), subtitle: loc("بسعر بيعها اليوم"), text: $trade)
-                    SettingsDivider(inset: 16)
-                    amountRow(.receivables, icon: "arrow.down.left.circle",
+                    InkDivider()
+                    amountRow(.receivables, icon: "arrow.down.left.circle.fill", tint: Theme.accent(for: "sea"),
                               title: loc("ديون لك"), subtitle: loc("المرجوّ سدادها"), text: $receivables)
-                    SettingsDivider(inset: 16)
-                    amountRow(.debts, icon: "arrow.up.right.circle",
+                    InkDivider()
+                    amountRow(.debts, icon: "arrow.up.right.circle.fill", tint: Theme.accent(for: "maghrib"),
                               title: loc("ديون عليك"), subtitle: loc("الحالّة — تُخصم"), text: $debts)
                 }
             }
@@ -224,22 +231,22 @@ struct ZakatView: View {
 
     private var pricesSection: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("أسعار اليوم — تُحفظ"))
+            SettingsGroupTitle(text: loc("أسعار اليوم — تُحفظ"), tint: goldTint)
             SettingsCard {
-                amountRow(.goldPrice, icon: "tag",
+                amountRow(.goldPrice, icon: "tag.fill", tint: goldTint,
                           title: loc("سعر غرام الذهب"), subtitle: loc("عيار ما تملكه"), text: $goldPrice)
-                SettingsDivider(inset: 16)
-                amountRow(.silverPrice, icon: "tag",
+                InkDivider()
+                amountRow(.silverPrice, icon: "tag", tint: silverTint,
                           title: loc("سعر غرام الفضة"), subtitle: nil, text: $silverPrice)
             }
         }
     }
 
-    private func amountRow(_ field: Field, icon: String, title: String,
+    private func amountRow(_ field: Field, icon: String, tint: Color, title: String,
                            subtitle: String?, text: Binding<String>) -> some View {
         let active = focused == field
-        return HStack(spacing: 13) {
-            IconChip(icon: icon, size: .sm)
+        return HStack(spacing: 12) {
+            IconChip(icon: icon, tint: tint, size: .md)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(Theme.display(15))
@@ -261,9 +268,9 @@ struct ZakatView: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 140)
                 .padding(.horizontal, 10).padding(.vertical, 7)
-                // الحقل ورقٌ بحدٍّ شعري، والنشِط حدٌّ من الحبر — لا صبغة.
+                // الحقل ورقٌ بحدٍّ شعري، والنشِط حدٌّ بلون العلامة — لا صبغة.
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(active ? Theme.ink : Theme.hairline,
+                    .strokeBorder(active ? Theme.mark : Theme.hairline,
                                   lineWidth: active ? 1.25 : 0.75))
                 .animation(Motion.snappy, value: active)
         }
@@ -311,14 +318,14 @@ struct ZakatView: View {
 
     private var notesCard: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("مسائل تهمّك"))
+            SettingsGroupTitle(text: loc("مسائل تهمّك"), tint: tint)
             AtharCard(padding: 16, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(Zakat.notes.enumerated()), id: \.offset) { _, note in
                         HStack(alignment: .top, spacing: 9) {
                             Circle()
-                                .fill(Theme.inkSoft)
-                                .frame(width: 4, height: 4)
+                                .fill(Theme.iconTint(tint))
+                                .frame(width: 5, height: 5)
                                 .padding(.top, 7)
                             Text(note)
                                 .font(Theme.display(14))
@@ -334,12 +341,12 @@ struct ZakatView: View {
 
     private var evidenceCard: some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("الدليل"))
+            SettingsGroupTitle(text: loc("الدليل"), tint: tint)
             AtharCard(padding: 0, elevation: .e0) {
                 VStack(spacing: 0) {
                     ForEach(Array(Zakat.evidence.enumerated()), id: \.offset) { i, e in
                         evidenceRow(text: e.text, source: e.source, ref: e.ref)
-                        if i < Zakat.evidence.count - 1 { SettingsDivider(inset: 16) }
+                        if i < Zakat.evidence.count - 1 { InkDivider(inset: 16 + 20 + 12) }
                     }
                 }
             }
@@ -350,9 +357,9 @@ struct ZakatView: View {
     private func evidenceRow(text: String, source: String, ref: AyahRef?) -> some View {
         let isHadith = source.hasPrefix("رواه") || source.hasPrefix("متفق")
         return HStack(alignment: .top, spacing: 12) {
-            Image(systemName: isHadith ? "quote.opening" : "book.closed")
+            Image(systemName: isHadith ? "quote.opening" : "book.closed.fill")
                 .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(Theme.inkSoft)
+                .foregroundStyle(Theme.iconTint(tint))
                 .frame(width: 20)
                 .padding(.top, 4)
             VStack(alignment: .leading, spacing: 6) {

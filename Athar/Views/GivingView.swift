@@ -49,7 +49,7 @@ struct GivingView: View {
 
     private var ehsanSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: loc("منصة إحسان"))
+            SectionHeader(title: loc("منصة إحسان"), tint: gold)
             AtharCard(padding: 16, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center, spacing: 14) {
@@ -92,7 +92,8 @@ struct GivingView: View {
 
     private func doorTile(_ door: GivingDoor) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            IconChip(icon: door.icon, size: .sm)
+            // رقاقة البلاطة بمقاس البلاطات (٤٤) وبلون الباب في «متعدّد» — كبلاطات «الأقسام».
+            IconChip(icon: door.icon, tint: Theme.accent(for: door.accent), size: .lg)
             Text(door.title)
                 .font(Theme.display(14, weight: .semibold))
                 .foregroundStyle(Theme.ink)
@@ -107,7 +108,9 @@ struct GivingView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(12)
-        // بلاطةٌ من ورق بحدٍّ شعري — لا صبغة باب.
+        // بلاطةٌ من ورق بحدٍّ شعري — اللون في الرقاقة وحدها، لا صبغةٌ على البلاطة كلها.
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+            .fill(Theme.surface))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
             .strokeBorder(Theme.hairline, lineWidth: 0.75))
         .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
@@ -117,12 +120,12 @@ struct GivingView: View {
 
     private var platformsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: loc("منصات رسمية أخرى"))
+            SectionHeader(title: loc("منصات رسمية أخرى"), tint: gold)
             SettingsCard {
                 ForEach(Array(Giving.platforms.enumerated()), id: \.element.id) { i, platform in
                     Button { open(platform.url) } label: {
-                        HStack(spacing: 13) {
-                            IconChip(icon: platform.icon, size: .sm)
+                        HStack(spacing: 12) {
+                            IconChip(icon: platform.icon, tint: Theme.accent(for: platform.accent), size: .md)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(platform.name)
                                     .font(Theme.display(16, weight: .semibold))
@@ -150,12 +153,12 @@ struct GivingView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(loc("يفتح موقع المنصة"))
-                    SettingsDivider()
+                    InkDivider()
                 }
                 // حاسبة الزكاة آخرُ صفوف البطاقة بنسقها نفسه — كانت رابطًا سائبًا بين قسمين.
                 NavigationLink { ZakatView() } label: {
-                    HStack(spacing: 13) {
-                        IconChip(icon: "plus.forwardslash.minus", size: .sm)
+                    HStack(spacing: 12) {
+                        IconChip(icon: "plus.forwardslash.minus", tint: Theme.accent(for: "calm"), size: .md)
                         Text(loc("احسب زكاتك أولًا في حاسبة الزكاة"))
                             .font(Theme.display(16, weight: .semibold))
                             .foregroundStyle(Theme.ink)
@@ -180,14 +183,14 @@ struct GivingView: View {
 
     private var reminderSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: loc("تذكير العطاء"))
+            SectionHeader(title: loc("تذكير العطاء"), tint: gold)
             SettingsCard {
                 ForEach(Array(GivingReminder.allCases.enumerated()), id: \.element.id) { i, mode in
                     Button { choose(mode) } label: {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: store.givingReminder == mode ? "checkmark.circle.fill" : "circle")
                                 .font(.system(size: 18))
-                                .foregroundStyle(store.givingReminder == mode ? Theme.ink : Theme.inkFaint)
+                                .foregroundStyle(store.givingReminder == mode ? Theme.mark : Theme.inkFaint)
                                 .padding(.top, 1)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
@@ -272,7 +275,7 @@ struct GivingPickCard: View {
                 }
 
                 HStack(alignment: .center, spacing: 12) {
-                    IconChip(icon: door.icon, size: .lg)
+                    IconChip(icon: door.icon, tint: Theme.accent(for: door.accent), size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(door.title)
                             .font(Theme.display(detailed ? 21 : 19, weight: .bold))
@@ -351,7 +354,7 @@ private struct EhsanLogoMark: View {
             .renderingMode(store.unifyIcons ? .template : .original)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.mark)
             .frame(height: onChip ? height - 10 : height)
             .padding(onChip ? 5 : 0)
             .background {

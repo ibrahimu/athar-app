@@ -92,9 +92,9 @@ struct HijriCalendarView: View {
                 } label: {
                     Text(loc("اليوم"))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         .padding(.horizontal, 10).padding(.vertical, 7)
-                        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(Theme.mark, lineWidth: 1))
                         .contentShape(Capsule())
                 }
                 .pressable()
@@ -110,9 +110,9 @@ struct HijriCalendarView: View {
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(Theme.mark)
                 .frame(width: 34, height: 34)
-                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
+                .background(Circle().fill(Theme.chipFill(Theme.mark)))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -128,7 +128,7 @@ struct HijriCalendarView: View {
             ForEach(0..<7, id: \.self) { i in
                 Text(i < names.count ? names[i] : "")
                     .font(Theme.display(11, weight: .semibold))
-                    .foregroundStyle(i == 5 ? Theme.ink : Theme.inkFaint)   // الجمعة مميّزة
+                    .foregroundStyle(i == 5 ? Theme.mark : Theme.inkFaint)   // الجمعة مميّزة بلون العلامة
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity)
@@ -183,16 +183,17 @@ struct HijriCalendarView: View {
                     .font(.system(size: 15, weight: isToday || isSelected ? .bold : .medium, design: .rounded))
                     .foregroundStyle(isToday ? Theme.onAccent : Theme.ink)
                     .frame(width: 34, height: 34)
-                    // اليوم قرصُ حبرٍ مُصمت، والمختار حلقةٌ من الحبر — لا تعبئةٌ ملوّنة.
-                    .background(Circle().fill(isToday ? Theme.ink : Color.clear))
+                    // اليوم قرصٌ مُصمت بلون العلامة (لون الطابع)، والمختار حلقةٌ بلونها على صبغةٍ خفيفة.
+                    .background(Circle().fill(isToday ? Theme.mark
+                                              : (isSelected ? Theme.chipFill(Theme.mark) : Color.clear)))
                     .overlay(
-                        Circle().strokeBorder(isSelected && !isToday ? Theme.ink : Color.clear, lineWidth: 1.25)
+                        Circle().strokeBorder(isSelected && !isToday ? Theme.mark : Color.clear, lineWidth: 1.25)
                     )
-                // نقاط المناسبات بالحبر الليّن — ثلاث على الأكثر.
+                // نقاط المناسبات بلون العلامة — ثلاث على الأكثر.
                 HStack(spacing: 2) {
                     ForEach(marks.prefix(3)) { o in
                         Circle()
-                            .fill(Theme.inkSoft)
+                            .fill(Theme.mark)
                             .frame(width: 4, height: 4)
                     }
                 }
@@ -255,7 +256,7 @@ struct HijriCalendarView: View {
         return VStack(spacing: 8) {
             SettingsCard {
                 // «زائد وناقص» كصفّ ضبط المواقيت بالدقائق — تعديلٌ يدويّ على حسابٍ آليّ.
-                SettingsRow(icon: "plusminus.circle",
+                SettingsRow(icon: "plusminus.circle", tint: tint,
                             title: loc("ضبط التاريخ الهجري"),
                             subtitle: offsetLabel(offset)) {
                     HStack(spacing: 0) {
@@ -281,7 +282,7 @@ struct HijriCalendarView: View {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "info.circle")
                     .font(.system(size: 10))
-                    .foregroundStyle(Theme.inkFaint)
+                    .foregroundStyle(Theme.mark)
                     .padding(.top, 2)
                     .accessibilityHidden(true)
                 Text(loc("اختلاف المطالع: عدّل يومًا أو يومين ليوافق تقويم بلدك"))
@@ -298,7 +299,7 @@ struct HijriCalendarView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint)
+                .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint)
                 // أربعون وأربع: هدف اللمس لا ينزل عنها وإن كان الرمز صغيرًا.
                 .frame(width: 40, height: 44)
                 .contentShape(Rectangle())
@@ -347,7 +348,7 @@ struct HijriCalendarView: View {
         return AtharCard(padding: 16, elevation: .e0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
-                    IconChip(icon: isToday ? "sun.max" : "calendar", size: .md)
+                    IconChip(icon: isToday ? "sun.max.fill" : "calendar", tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: "\(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ")
                             .font(Theme.display(17, weight: .semibold))
@@ -359,10 +360,10 @@ struct HijriCalendarView: View {
                     Spacer(minLength: 0)
                     if isToday {
                         HStack(spacing: 5) {
-                            InkDot(state: .current, size: 8)
+                            InkDot(state: .current, size: 8, ink: Theme.mark)
                             Text(loc("اليوم"))
                                 .font(Theme.display(11, weight: .semibold))
-                                .foregroundStyle(Theme.inkSoft)
+                                .foregroundStyle(Theme.mark)
                         }
                     }
                 }
@@ -372,13 +373,13 @@ struct HijriCalendarView: View {
                             HStack(spacing: 7) {
                                 Image(systemName: o.icon)
                                     .font(.system(size: 11, weight: .regular))
-                                    .foregroundStyle(Theme.inkSoft)
+                                    .foregroundStyle(Theme.mark)
                                 Text(o.title)
                                     .font(Theme.display(12, weight: .semibold))
                                     .foregroundStyle(Theme.ink)
                             }
                             .padding(.horizontal, 10).padding(.vertical, 6)
-                            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
+                            .background(Capsule().fill(Theme.chipFill(Theme.mark)))
                         }
                     }
                     .padding(.top, 2)
@@ -392,12 +393,12 @@ struct HijriCalendarView: View {
     private var upcomingSection: some View {
         let items = Occasions.upcoming(from: Date(), limit: 8)
         return VStack(spacing: 10) {
-            SectionHeader(title: loc("مناسبات قادمة"))
+            SectionHeader(title: loc("مناسبات قادمة"), tint: tint)
             SettingsCard {
                 // المعرّف بالترتيب لا بمسار مفتاح داخل الصفّ (tuple) — أضمن للمترجم.
                 ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                     occasionRow(item)
-                    if i < items.count - 1 { SettingsDivider(inset: 16) }
+                    if i < items.count - 1 { InkDivider() }
                 }
             }
         }
@@ -414,7 +415,7 @@ struct HijriCalendarView: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
-                    IconChip(icon: o.icon, size: .md)
+                    IconChip(icon: o.icon, tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(o.title)
                             .font(Theme.display(16, weight: .semibold))
@@ -422,7 +423,7 @@ struct HijriCalendarView: View {
                         Text(verbatim: "\(whenText(days)) · \(c.day.counterText) \(Occasions.monthName(c.month))"
                              + (o.days > 1 ? " · \(dayCountText(o.days))" : ""))
                             .font(Theme.display(12))
-                            .foregroundStyle(days <= 0 ? Theme.accent : Theme.inkSoft)
+                            .foregroundStyle(days <= 0 ? Theme.mark : Theme.inkSoft)
                     }
                     Spacer(minLength: 6)
                     Image(systemName: "chevron.down")
