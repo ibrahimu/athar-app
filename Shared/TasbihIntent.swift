@@ -25,6 +25,7 @@ extension AtharStore {
     func countTasbih() {
         tasbihCount += 1
         noteDhikr()
+        noteTasbihHour()
         totalDhikrCount += 1
         touchStreak()
     }
