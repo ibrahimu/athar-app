@@ -47,10 +47,13 @@ struct AtharApp: App {
                         .appAppearance()
                         .environmentObject(store)
                         .environment(\.layoutDirection, AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection)
+                        .environment(\.locale, Digits.locale(for: store.digitStyle))
                         .tint(Theme.accent)
                 }
                 .environmentObject(store)
                 .environment(\.layoutDirection, AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection)
+                // صيغة الأرقام: Text والتواريخ وأرقام القوالب تتبعها في كل شاشة.
+                .environment(\.locale, Digits.locale(for: store.digitStyle))
                 .tint(Theme.accent)
                 // القارئ الظاهر يفرض سِمة ورقه على شريط الحالة أيضًا.
                 // بحث iOS واختصارات الودجات: كلاهما يصبّ في وجهة معلّقة يعرضها الجذر.

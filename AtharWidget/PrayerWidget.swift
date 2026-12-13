@@ -158,7 +158,7 @@ struct PrayerWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, .rightToLeft)
-            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
+            .environment(\.locale, Digits.locale)   // عدّادات الوقت بأرقام لاتينية
 
         case .systemSmall:
             BareAware(moment: entry.moment) { smallCard } bare: { ink in glance(ink) }
@@ -273,7 +273,7 @@ struct PrayerWidgetView: View {
                 }
             }
             .environment(\.layoutDirection, .rightToLeft)
-            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
+            .environment(\.locale, Digits.locale)   // عدّادات الوقت بأرقام لاتينية
     }
 
     /// الوسطى: الصلاة القادمة، فخطّ اليوم بنقاطه، فأعمدة الصلوات الخمس تحت نقاطها تمامًا
@@ -360,7 +360,7 @@ struct PrayerWidgetView: View {
                 .accessibilityElement(children: .combine)
             }
             .environment(\.layoutDirection, .rightToLeft)
-            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
+            .environment(\.locale, Digits.locale)   // عدّادات الوقت بأرقام لاتينية
     }
 }
 
@@ -372,6 +372,7 @@ struct PrayerWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: PrayerProvider()) { entry in
             PrayerWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment) }
                 // نقرةٌ على الودجة تُنزل صاحبها على المواقيت، لا على آخر شاشة فارقها.
                 .widgetURL(URL(string: "athar://open/prayer"))

@@ -49,7 +49,7 @@ struct SunriseWidgetView: View {
     private var time: String {
         guard let sunrise = entry.sunrise else { return "غير متاح" }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = entry.zone
         f.dateFormat = "h:mm a"
         return f.string(from: sunrise)
@@ -83,7 +83,7 @@ struct SunriseWidgetView: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+        .environment(\.locale, Digits.locale)
     }
 
     private var card: some View {
@@ -122,6 +122,7 @@ struct SunriseWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "AtharSunriseWidget", provider: SunriseProvider()) { entry in
             SunriseWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment) }
                 .widgetURL(URL(string: "athar://open/prayer"))
         }

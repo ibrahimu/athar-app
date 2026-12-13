@@ -626,7 +626,7 @@ struct AppearanceView: View {
 
                         if editing {
                             Text(verbatim: (i + 1).counterText)
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .font(.system(size: 12, weight: .bold, design: Digits.design))
                                 .foregroundStyle(Theme.inkFaint)
                                 .frame(width: 18)
                         }
@@ -757,7 +757,7 @@ struct AppearanceView: View {
                         IconChip(icon: card.icon, tint: Theme.mark, size: .md)
                         if editingCards {
                             Text(verbatim: (i + 1).counterText)
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .font(.system(size: 12, weight: .bold, design: Digits.design))
                                 .foregroundStyle(Theme.inkFaint)
                                 .frame(width: 18)
                         }

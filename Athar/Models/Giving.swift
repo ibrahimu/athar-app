@@ -19,8 +19,7 @@ struct GivingDoor: Identifiable, Equatable {
 
     /// «البقرة: 280» — اسم السورة من المصحف نفسه.
     var ayahReference: String {
-        guard let name = Quran.surah(ayah.surah)?.name else { return "" }
-        return "\(name): \(ayah.ayah.counterText)"
+        ayah.citation
     }
 }
 

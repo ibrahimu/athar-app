@@ -98,8 +98,8 @@ struct TasbihView: View {
         return Button(action: increment) {
             ZStack {
                 // التقدّم نحو الهدف: خطّ حبرٍ رفيع بلون الطابع على دائرةٍ باهتة، يبدأ من أعلاها.
-                InkCircle(progress: progress, tint: Theme.mark)
-                    .padding(8)
+                InkCircle(progress: completed ? 1 : progress, tint: Theme.mark)
+                    .aspectRatio(1, contentMode: .fit)
                     // الإتمام: يتشرّب الحبر عند رأس الدائرة مرّةً ويبقى أثره حتى العدّة التالية.
                     .overlay {
                         if completed {
@@ -109,6 +109,7 @@ struct TasbihView: View {
                                 .id(soakToken)
                         }
                     }
+                    .padding(8)
 
                 VStack(spacing: Theme.Space.md) {
                     // النص الشرعي بخطّ النسخ، حبرًا بلا صبغة.
@@ -121,9 +122,13 @@ struct TasbihView: View {
                         .lineLimit(3)
                         .minimumScaleFactor(0.55)
 
-                    Text(count.counterText)
+                    // الصفر الهنديّ بهذا الحجم ماسةٌ لا تُقرأ عددًا: عند تمام الجولة يُكتب الهدف
+                    // («٣٣ من ٣٣»)، وقبل أول حبّةٍ يُكتب الهدف باهتًا وحده.
+                    // وبالأرقام الغربية كذلك عند التمام: «0 من 33» في حلقةٍ تامّة يناقض نفسه.
+                    let indicZero = count == 0 && Digits.isArabic
+                    Text(((completed || indicZero) ? store.tasbihTarget : count).counterText)
                         .font(Theme.display(72, weight: .bold, cap: 1.2))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(indicZero && !completed ? Theme.inkFaint : Theme.ink)
                         .monospacedDigit()
                         .contentTransition(reduceMotion ? .identity : .numericText())
                         .lineLimit(1)
@@ -132,6 +137,7 @@ struct TasbihView: View {
                     Text(loc("من %1$@", store.tasbihTarget.counterText))
                         .font(Theme.display(13, weight: .regular))
                         .foregroundStyle(Theme.inkFaint)
+                        .opacity(indicZero && !completed ? 0 : 1)
                 }
                 // الدائرة مسقوفة بـ٣٠٠ نقطة، فلو كبر نصّها مع أحجام الإتاحة الكبرى لغطّى
                 // الحلقة والرقائق حولها. شريط العبارات فوقها يبقى بحجمه الكامل للقراءة.
@@ -180,6 +186,8 @@ struct TasbihView: View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.hairline).frame(height: 0.75)
             HStack(spacing: Theme.Space.md) {
+                // بلا شوطٍ تامّ لا يُعرض شيء: الصفر الهنديّ نقطةٌ تُقرأ علامةً لا عددًا.
+                if rounds > 0 {
                 HStack(spacing: 6) {
                     Text(loc("الأشواط"))
                         .font(Theme.display(13))
@@ -191,6 +199,7 @@ struct TasbihView: View {
                         .contentTransition(reduceMotion ? .identity : .numericText())
                 }
                 .accessibilityElement(children: .combine)
+                }
 
                 Spacer(minLength: 0)
 

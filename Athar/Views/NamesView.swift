@@ -198,6 +198,7 @@ struct NamesView: View {
 /// شرح اسم واحد: الاسم بخيط ذهبي، ومعناه، وشاهده، ومصدر الشرح، وتنقّل بين الأسماء.
 struct NameDetailView: View {
     let name: DivineName
+    @Environment(\.dynamicTypeSize) private var dynamicType
     @EnvironmentObject private var store: AtharStore
     @State private var index: Int
     @State private var copied = false
@@ -327,6 +328,26 @@ struct NameDetailView: View {
 
     // MARK: الشاهد
 
+    /// الشاهد القرآني بخطّ المصحف ونصّ المجمع، كلماته مأخوذةٌ من آيته بمرجعها في العزو؛
+    /// والحديث (أو ما لم تُطابَق كلماته) بالنسخ كما ورد.
+    @ViewBuilder
+    private var evidenceText: some View {
+        if store.ayahFont == .uthmani,
+           let ref = AyahTypography.ref(citation: current.evidenceSource),
+           let text = AyahTypography.uthmaniFragment(current.evidence, in: ref) {
+            let size = 17 * AyahTypography.uthmaniScale * store.fontScale
+            AyahMarker.text(text, fontName: AyahTypography.uthmaniFontName,
+                            size: AyahMarker.scaled(size, dynamicType))
+                .font(.custom(AyahTypography.uthmaniFontName, size: size, relativeTo: .body))
+                .lineSpacing(AyahTypography.uthmaniLineSpacing + 4)
+                .accessibilityLabel(current.evidence)
+        } else {
+            Text(current.evidence)
+                .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
+                .lineSpacing(9)
+        }
+    }
+
     private var evidenceCard: some View {
         AtharCard {
             VStack(alignment: .leading, spacing: 10) {
@@ -334,10 +355,8 @@ struct NameDetailView: View {
                 HStack(alignment: .top, spacing: 10) {
                     IconChip(icon: evidenceIcon, size: .sm)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(current.evidence)
-                            .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
+                        evidenceText
                             .foregroundStyle(Theme.ink)
-                            .lineSpacing(9)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if !current.evidenceSource.isEmpty {

@@ -79,6 +79,7 @@ struct DhikrComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: DhikrComplicationProvider()) { entry in
             DhikrComplicationView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("ذكر")

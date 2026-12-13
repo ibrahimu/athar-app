@@ -12,14 +12,15 @@ enum Attribution {
         var source = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty else { return "" }
         if source.hasPrefix("("), source.hasSuffix(")"),
-           !source.dropFirst().dropLast().contains("(") { return source }
+           !source.dropFirst().dropLast().contains("(") { return Digits.string(source) }
         var note = ""
         if let dash = source.range(of: " — ") {
             note = source[dash.upperBound...].trimmingCharacters(in: .whitespaces)
             source = source[..<dash.lowerBound].trimmingCharacters(in: .whitespaces)
         }
         source = source.replacingOccurrences(of: "(", with: "«").replacingOccurrences(of: ")", with: "»")
-        return note.isEmpty ? "(\(source))" : "\(note) (\(source))"
+        // العزو بياناتٌ وصفية لا متن: أرقامه بالصيغة المختارة كسائر الواجهة.
+        return Digits.string(note.isEmpty ? "(\(source))" : "\(note) (\(source))")
     }
 
     /// المتنُ يتلوه عزوُه بين قوسين. وإن غاب العزو خرج المتنُ وحده — ولا يُخترع له عزو.

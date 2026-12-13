@@ -99,7 +99,7 @@ enum Reminders {
             let cal = placeCalendar(store)
             for dayOffset in 0..<4 {
                 guard let day = cal.date(byAdding: .day, value: dayOffset, to: planningDate), let t = store.prayerTimes(for: day) else { continue }
-                for (prayer, id, title, body) in [(Prayer.fajr, morningId, loc("أذكار الصباح"), loc("﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ ﴾ (%1$@) · بعد الفجر أطيبُ وقتٍ لها.", reference(surah: 2, ayah: 152))),
+                for (prayer, id, title, body) in [(Prayer.fajr, morningId, loc("أذكار الصباح"), morningBody(loc("بعد الفجر أطيبُ وقتٍ لها."))),
                                                    (Prayer.asr, eveningId, loc("أذكار المساء"), loc("حصّن يومك قبل أن يغيب — أذكار المساء بانتظارك."))] {
                     guard let base = t[prayer] else { continue }
                     let fire = base.addingTimeInterval(20 * 60)
@@ -114,7 +114,7 @@ enum Reminders {
 
         add(id: morningId,
                   title: loc("أذكار الصباح"),
-                  body: loc("﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ ﴾ (%1$@) · دقيقتان تكفيك اليوم كله.", reference(surah: 2, ayah: 152)),
+                  body: morningBody(loc("دقيقتان تكفيك اليوم كله.")),
                   minutes: store.morningReminderMinutes)
 
         add(id: eveningId,
@@ -298,11 +298,8 @@ enum Reminders {
         add(id: wirdId,
                   title: loc("وردك من القرآن"),
                   // «10 آيات تكفيك» لا «10 آية»: تمييز العدد في Int.ayahCountText.
-                  // ولفظُه ليس في `hadith.json` (رياض الصالحين والأربعين)، لكنّ عزوه
-                  // لا يُكتب من الذاكرة: رُوجع في الموسوعة الحديثية (الدرر السنية)
-                  // وموسوعة الأحاديث النبوية — متّفقٌ عليه من حديث عائشة رضي الله
-                  // عنها (البخاري ٦٤٦٥، مسلم ٧٨٣). فيُعزى كما يُعزى في شاشة الورد.
-                  body: loc("%1$@ تكفيك اليوم · «أحبُّ الأعمال إلى الله أدومها» (متفق عليه)", store.wirdTarget.ayahCountText),
+                  // بلا نصّ حديثٍ مكتوبٍ باليد: النصوص الشرعية تأتي من بياناتها بمعرّفها.
+                  body: loc("%1$@ تكفيك اليوم", store.wirdTarget.ayahCountText),
                   minutes: store.wirdReminderMinutes)
     }
 
@@ -871,7 +868,7 @@ enum Reminders {
     /// المسافر مرّتين. والتقويم ميلاديّ صراحةً وإلا حلّه إقليم «ar_SA» هجريًّا.
     static func momentText(_ date: Date, timeZone: TimeZone) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = timeZone
         f.dateFormat = "EEEE d MMMM · h:mm a"
@@ -881,7 +878,7 @@ enum Reminders {
     /// وقت الأذان بأرقام لاتينية في منطقة المكان المختار.
     private static func clockText(_ date: Date, store: AtharStore) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = store.placeTimeZone
         f.dateFormat = "h:mm a"
         return f.string(from: date)
@@ -914,11 +911,18 @@ enum Reminders {
         return cited(item.virtue, item.reference)
     }
 
+    /// تنبيه أذكار الصباح: آية البقرة ١٥٢ من المصحف المضمَّن بمرجعها لا
+    /// مكتوبةً هنا، ثم سطر الحثّ. إن غابت الآية عن الحزمة خرج السطر وحده.
+    private static func morningBody(_ nudge: String) -> String {
+        let ref = AyahRef(surah: 2, ayah: 152)
+        guard let ayah = Quran.text(ref) else { return nudge }
+        return loc("﴿ %1$@ ﴾ (%2$@) · %3$@", ayah, reference(surah: ref.surah, ayah: ref.ayah), nudge)
+    }
+
     /// موضع الآية: «البقرة: 152» — اسم السورة من المصحف المضمَّن، ورقمها بأرقام
     /// غربية كسائر أرقام الواجهة.
     private static func reference(surah: Int, ayah: Int) -> String {
-        guard let name = Quran.surah(surah)?.name else { return "" }
-        return "\(name): \(ayah.counterText)"
+        AyahRef(surah: surah, ayah: ayah).citation
     }
 
     /// متنٌ منقول تتلوه نسبتُه بين قوسين (Attribution)، كما يجري عليه متن الأذان. والنسبة

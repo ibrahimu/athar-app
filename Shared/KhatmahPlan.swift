@@ -186,10 +186,10 @@ extension AtharStore {
     static func khatmahDateText(_ raw: Date) -> String {
         let date = Hijri.shifted(raw)
         var cal = Calendar(identifier: .islamicUmmAlQura)
-        cal.locale = Locale(identifier: "ar_SA@numbers=latn")
+        cal.locale = Digits.locale
         let f = DateFormatter()
         f.calendar = cal
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "d MMMM yyyy"
         return f.string(from: date) + " هـ"
     }

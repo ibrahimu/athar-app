@@ -23,6 +23,21 @@ enum Theme {
     }
 
     static var canvas: Color    { .adaptive(light: Color(hex: current.canvas.light),  dark: Color(hex: current.canvas.dark)) }
+    /// طرف الخلفية السفلي — الورق أعمق وأدفأ قليلًا (انظر AppTheme.canvasDeep). لما يُلصق
+    /// بأسفل الشاشة مصمتًا (أشرطة سفلية) فيوافق نهاية التدرّج.
+    static var canvasDeep: Color { canvasDeep(for: current) }
+    static func canvasDeep(for t: AppTheme) -> Color {
+        .adaptive(light: Color(hex: t.canvasDeep.light), dark: Color(hex: t.canvasDeep.dark))
+    }
+    /// تدرّج خلفيات الشاشات الوحيد: ورق الطابع أعلى الشاشة يعمق ويدفأ نحو أسفلها.
+    /// للخلفيات وحدها — البطاقات والأسطح مصمتة.
+    static var canvasGradient: LinearGradient { canvasGradient(for: current) }
+    static func canvasGradient(for t: AppTheme) -> LinearGradient {
+        let top = Color.adaptive(light: Color(hex: t.canvas.light), dark: Color(hex: t.canvas.dark))
+        return LinearGradient(stops: [.init(color: top, location: 0.08),
+                                      .init(color: canvasDeep(for: t), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+    }
     static var surface: Color   { .adaptive(light: Color(hex: current.surface.light), dark: Color(hex: current.surface.dark)) }
     static var surfaceAlt: Color { .adaptive(light: Color(hex: current.surfaceAlt.light), dark: Color(hex: current.surfaceAlt.dark)) }
 
@@ -391,10 +406,10 @@ extension Color {
 // MARK: - Numerals
 
 extension Int {
-    /// Grouped Western digits. Arabic-Indic ٠ renders as a solid dot at display
-    /// sizes, which reads as a bullet rather than a number.
+    /// Grouped digits in the chosen style (Digits): Western by default, Arabic-Indic
+    /// for whoever picks «٠١٢٣٤٥٦٧٨٩» in settings.
     var counterText: String {
-        Int.counterFormatter.string(from: NSNumber(value: self)) ?? "\(self)"
+        Digits.string(Int.counterFormatter.string(from: NSNumber(value: self)) ?? "\(self)")
     }
 
     /// يُبنى مرّةً — كان يُبنى في كل نداء، والنداءات في كل صفّ وكل ضغطة مسبحة.

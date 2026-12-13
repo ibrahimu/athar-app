@@ -37,6 +37,7 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
     ActivityConfiguration(for: NextPrayerAttributes.self) { context in
         let look = NextPrayerLook(context: context)
         NextPrayerContentView(look: look)
+            .atharDigits()   // صيغة الأرقام المختارة في التطبيق
             .activityBackgroundTint(look.ground)
             .activitySystemActionForegroundColor(look.moment.ink)
     } dynamicIsland: { context in
@@ -62,7 +63,7 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
                             .monospacedDigit()
                     } else {
                         Text(timerInterval: look.range, countsDown: true)
-                            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                            .environment(\.locale, Digits.locale)
                             .monospacedDigit()
                     }
                 }
@@ -134,7 +135,7 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
                         .lineLimit(1)
                 } else {
                     Text(timerInterval: look.range, countsDown: true)
-                        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                        .environment(\.locale, Digits.locale)
                         .monospacedDigit()
                 }
             }
@@ -229,7 +230,7 @@ private struct NextPrayerLockScreenView: View {
                             .foregroundStyle(look.moment.inkSoft)
                     } else {
                         Text(timerInterval: look.range, countsDown: true)
-                            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                            .environment(\.locale, Digits.locale)
                             .monospacedDigit()
                             .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundStyle(look.tint)
@@ -297,7 +298,7 @@ private struct NextPrayerSmallView: View {
                     .foregroundStyle(look.moment.inkSoft)
                 if !look.isDue {
                     Text(timerInterval: look.range, countsDown: true)
-                        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                        .environment(\.locale, Digits.locale)
                         .monospacedDigit()
                         .foregroundStyle(look.tint)
                 }
@@ -461,7 +462,7 @@ private struct NextPrayerLook {
 
     private func format(_ pattern: String) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = pattern
         f.timeZone = AtharStore.shared.placeTimeZone
         return f.string(from: state.time)

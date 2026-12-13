@@ -57,8 +57,7 @@ struct HijriOccasion: Identifiable, Hashable {
     var evidenceSource: String {
         switch proof {
         case .ayah(let s, let a):
-            guard let name = Quran.surah(s)?.name else { return "" }
-            return "سورة \(name): \(a.counterText)"
+            return AyahRef(surah: s, ayah: a).citation
         case .hadith(let id):         return HadithLibrary.hadith(id: id)?.citation ?? ""
         case .unsourced(_, let s):    return s
         }

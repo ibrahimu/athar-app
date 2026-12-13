@@ -150,7 +150,7 @@ struct PhrasePagerView: View {
         .padding(.top, 10)
         .padding(.bottom, 8)
         // ورقٌ مصمت تحت شعرة، لا ضباب.
-        .background(Theme.canvas.ignoresSafeArea(edges: .bottom))
+        .background(Theme.canvasDeep.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
             // موضع العبارة من القائمة خطُّ حبرٍ رفيع بلون الطابع على الشعرة نفسها.
             InkStroke(progress: phrases.isEmpty ? 0 : Double(safeIndex + 1) / Double(phrases.count),

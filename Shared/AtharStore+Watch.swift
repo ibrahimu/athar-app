@@ -13,6 +13,7 @@ extension AtharStore {
             // للساعة حاويتها لا يبلغها دفتر الهاتف، فيُحمل إليها اللون والطابع مع المواقيت
             // وإلا بقيت تلبس وقت اليوم مهما اختار «لون الويدجت» في المظهر.
             "palette": widgetPalette.rawValue, "theme": effectiveTheme.rawValue,
+            "digits": digitStyle.rawValue,
             "sent": Date().timeIntervalSince1970,
         ]
         for (p, m) in prayerOffsets { d["offset." + p.rawValue] = m }
@@ -31,6 +32,7 @@ extension AtharStore {
         // هاتفٌ قديم لا يرسلهما؛ فيبقى ما على الساعة على حاله ولا يُكتب فوقه افتراضٌ كاذب.
         if let palette = d["palette"] as? String { defaults.set(palette, forKey: "athar.widgetPalette") }
         if let theme = d["theme"] as? String { defaults.set(theme, forKey: "athar.theme") }
+        if let digits = d["digits"] as? String { defaults.set(digits, forKey: Digits.key) }
         for p in Prayer.allCases where p.isPrayer {
             if let m = d["offset." + p.rawValue] as? Int { setPrayerOffset(m, for: p) } else { setPrayerOffset(0, for: p) }
         }

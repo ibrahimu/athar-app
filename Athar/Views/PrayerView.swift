@@ -14,6 +14,8 @@ struct PrayerView: View {
     /// و«7:57» لا تقول له ذلك، و«مضى على الأذان 13 دقيقة» تقوله.
     @State private var elapsedFor: Prayer?
     @State private var showCityPicker = false
+    /// اليوم المختار في شريط الأسبوع — `nil` هو اليوم، فيتبع منتصفَ الليل إذا انقلب.
+    @State private var selectedDay: Date?
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,6 +31,25 @@ struct PrayerView: View {
     }
 
     private var times: PrayerTimes? { store.prayerTimes(for: now) }
+
+    /// تقويمٌ ميلاديّ بمنطقة المكان: به يختار حسابُ المواقيت يومَه، فبه تُعدّ أيامُ الشريط.
+    private var placeCalendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = store.placeTimeZone
+        c.firstWeekday = 1   // الأحد، كشبكة التقويم الهجري
+        return c
+    }
+
+    private var viewingToday: Bool {
+        guard let d = selectedDay else { return true }
+        return placeCalendar.isDate(d, inSameDayAs: now)
+    }
+
+    /// مواقيت القائمة: اليوم، أو ما اختير من الشريط.
+    private var listTimes: PrayerTimes? {
+        guard !viewingToday, let d = selectedDay else { return times }
+        return store.prayerTimes(for: d)
+    }
 
     /// Next prayer today, rolling over to tomorrow's Fajr after Isha.
     /// الشروق ليس صلاة فلا يُعرض هنا.
@@ -56,6 +77,9 @@ struct PrayerView: View {
                 AtharBackground()
                 ScrollView {
                     VStack(spacing: 20) {
+                        PrayerWeekStrip(selected: $selectedDay, now: now, calendar: placeCalendar,
+                                        hapticsEnabled: store.hapticsEnabled)
+                            .appearStagger(0)
                         if store.timeZoneChangePending { travelBanner }
                         PlaceMoveBanner()
                         // الصدرُ يبقى عريضًا على كل شاشة: العدّادُ والقوسُ هما ما
@@ -228,7 +252,7 @@ struct PrayerView: View {
                 // في AtharWidget. وأخذ min احتياطًا: «الآن» تتأخّر عن وقت الصلاة بين
                 // نبضتَي الدقيقة، ومدًى مقلوب الطرفين يُسقط التطبيق.
                 Text(timerInterval: min(now, shown.date)...shown.date, countsDown: true)
-                    .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                    .environment(\.locale, Digits.locale)
                     .monospacedDigit()
             }
             .font(Theme.display(14))
@@ -258,7 +282,13 @@ struct PrayerView: View {
         }
         .background(alignment: .top) {
             ZStack {
-                InkStroke(progress: f, weight: 1.5, ink: Theme.mark, paper: Theme.hairline)
+                // لا حبر قبل أن يتجاوز الخطُّ علامةَ «الآن» المحصورة عند مبدئه: كان يبرز منها
+                // طرفٌ أخضر قصير قبل الفجر يُقرأ أثرًا في الرسم لا معنى.
+                GeometryReader { g in
+                    InkStroke(progress: g.size.width * f < 12 ? 0 : f, weight: 1.5,
+                              ink: Theme.mark, paper: Theme.hairline)
+                        .frame(width: g.size.width, height: g.size.height)
+                }
                 GeometryReader { g in
                     InkSunMark(size: s, ink: Theme.mark, paper: Theme.surface)
                         .padding(.leading, max(0, min(g.size.width - s, g.size.width * f - s / 2)))
@@ -287,12 +317,13 @@ struct PrayerView: View {
         // بطاقة الإعدادات الموحّدة (سطح + حدّ + ارتفاع e1) بدل سطح يدويّ بلا ارتفاع
         // كان القائمة المسطّحة الوحيدة بين بطل e2 وبطاقات e1.
         SettingsCard {
-            if let times {
+            if let times = listTimes {
+                let live = viewingToday
                 let ordered = times.ordered
-                let nextIdx = ordered.firstIndex { upcoming?.prayer == $0.prayer && $0.date > now }
+                let nextIdx = live ? ordered.firstIndex { upcoming?.prayer == $0.prayer && $0.date > now } : nil
                 ForEach(Array(ordered.enumerated()), id: \.element.prayer) { index, entry in
                     let isNext = nextIdx == index
-                    prayerRow(entry, isNext: isNext)
+                    prayerRow(entry, isNext: isNext, live: live)
 
                     // نُخفي الفاصلين الملاصقين لرقاقة الصلاة القادمة لتبدو طليقة.
                     if index < ordered.count - 1, index != nextIdx, index + 1 != nextIdx {
@@ -305,8 +336,9 @@ struct PrayerView: View {
 
     /// صفُّ صلاةٍ واحد. مفصولٌ عن القائمة لأنّ المُترجِم يعجز عن تقدير نوع
     /// القائمة كلِّها في جسمٍ واحد بعد أن صار للصفّ حالتان.
-    private func prayerRow(_ entry: (prayer: Prayer, date: Date), isNext: Bool) -> some View {
-        let entered = entry.prayer.isPrayer && entry.date <= now
+    private func prayerRow(_ entry: (prayer: Prayer, date: Date), isNext: Bool, live: Bool) -> some View {
+        // يومٌ غير اليوم يُقرأ جدولًا وحسب: لا «مضى» فيه ولا قادمة.
+        let entered = live && entry.prayer.isPrayer && entry.date <= now
         let open = entered && elapsedFor == entry.prayer
         return HStack(spacing: 12) {
             // رقاقةٌ ملوّنة كسائر صفوف التطبيق: لون الطابع في الوضع الموحّد، ولون وقت
@@ -339,7 +371,7 @@ struct PrayerView: View {
                 // على رأس كل دقيقةٍ بالضبط. الصفُّ لا يتحرّك.
                 TimelineView(.everyMinute) { ctx in
                     Text(Self.elapsedText(since: entry.date, now: ctx.date))
-                        .font(.system(size: Theme.scaled(15), weight: .medium, design: .rounded))
+                        .font(.system(size: Theme.scaled(15), weight: .medium, design: Digits.design))
                         .foregroundStyle(Theme.ink)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -348,7 +380,7 @@ struct PrayerView: View {
                 .transition(.opacity)
             } else {
                 Text(Self.time(entry.date, in: store.placeTimeZone))
-                    .font(.system(size: Theme.scaled(17), weight: isNext ? .bold : .regular, design: .rounded))
+                    .font(.system(size: Theme.scaled(17), weight: isNext ? .bold : .regular, design: Digits.design))
                     .foregroundStyle(isNext ? Theme.mark : Theme.inkSoft)
                     .monospacedDigit()
             }
@@ -383,8 +415,8 @@ struct PrayerView: View {
             switch n {
             case 1: return one
             case 2: return two
-            case 3...10: return "\(n) " + few
-            default: return "\(n) " + many
+            case 3...10: return "\(n.digits) " + few
+            default: return "\(n.digits) " + many
             }
         }
         let hours = count(h, one: loc("ساعة"), two: loc("ساعتان"), few: loc("ساعات"), many: loc("ساعة"))
@@ -468,7 +500,7 @@ struct PrayerView: View {
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.chipFill(Theme.mark)))
 
                 // الآية بمرجعها — نصّها من المصحف وعزوها من اسم سورته ورقمها.
-                if Quran.text(Travel.proof) != nil, let surah = Quran.surah(Travel.proof.surah) {
+                if Quran.text(Travel.proof) != nil, Quran.surah(Travel.proof.surah) != nil {
                     VStack(alignment: .leading, spacing: 4) {
                         // بلا قوسين مزخرفين: خطّ Noto Naskh المضمَّن لا يحوي ﴿ ﴾ فتظهر
                         // نقاطًا مشوّهة (وهي القاعدة نفسها في ورقة التفسير). اللونُ
@@ -476,7 +508,7 @@ struct PrayerView: View {
                         AyahText(ref: Travel.proof, size: 15, scale: store.fontScale,
                                  color: Theme.ink, alignment: .leading, naskhSpacing: 6)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(loc("سورة %1$@: %2$@", surah.name, Travel.proof.ayah.counterText))
+                        Text(Travel.proof.citation)
                             .font(Theme.display(11))
                             .foregroundStyle(Theme.inkFaint)
                     }
@@ -627,7 +659,7 @@ struct PrayerView: View {
                 AtharCard(padding: 14, elevation: .e0) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 12) {
-                            IconChip(icon: "globe.asia.australia", tint: Theme.accent(for: "sea"), size: .md)
+                            IconChip(icon: "globe.asia.australia.fill", tint: Theme.accent(for: "sea"), size: .md)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(city.name).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                 Text(verbatim: "\(secondClock(now, tz: city.tz)) · \(zoneGap(zone))")
@@ -660,7 +692,7 @@ struct PrayerView: View {
                                         .foregroundStyle(isNext ? Theme.mark : (p.isPrayer ? Theme.ink : Theme.inkSoft))
                                     Spacer()
                                     Text(t[p].map { secondClock($0, tz: city.tz) } ?? "—")
-                                        .font(.system(size: Theme.scaled(14), weight: isNext ? .bold : .medium, design: .rounded))
+                                        .font(.system(size: Theme.scaled(14), weight: isNext ? .bold : .medium, design: Digits.design))
                                         .foregroundStyle(isNext ? Theme.mark : Theme.ink).monospacedDigit()
                                 }
                                 .padding(.vertical, 8)
@@ -672,7 +704,7 @@ struct PrayerView: View {
             } else {
                 InkGroup {
                     Button { showSecondPicker = true } label: {
-                        linkRow(icon: "globe.asia.australia", tint: Theme.accent(for: "sea"),
+                        linkRow(icon: "globe.asia.australia.fill", tint: Theme.accent(for: "sea"),
                                 title: loc("مدينة أخرى"))
                     }
                     .buttonStyle(.plain)
@@ -697,12 +729,12 @@ struct PrayerView: View {
     /// «2:05» ساعات ودقائق حتى الموعد، أو «12 د» تحت الساعة.
     private func untilText(_ date: Date) -> String {
         let mins = max(0, Int(date.timeIntervalSince(now) / 60))
-        return mins < 60 ? loc("%1$@ د", String(mins)) : "\(mins / 60):\(String(format: "%02d", mins % 60))"
+        return mins < 60 ? loc("%1$@ د", String(mins)) : Digits.string("\(mins / 60):\(String(format: "%02d", mins % 60))")
     }
 
     private func secondClock(_ d: Date, tz: String) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = TimeZone(identifier: tz) ?? .current
         // بعلامة الفترة كبقيّة الشاشة: بطاقةٌ وُضعت لمعرفة وقت بلدٍ آخر لا تُخفي
         // نصفَ الخبر — «9:30» لا يُدرى أصباحٌ هو أم مساء.
@@ -716,6 +748,11 @@ struct PrayerView: View {
     /// وأذكار ما بعد الصلاة — صفوفٌ بحبرٍ رفيع وفواصل شعرية، لا بطاقاتٌ ملوّنة متفرّقة.
     private var qiblaLink: some View {
         linkGroup {
+            NavigationLink { PrayerMonthView() } label: {
+                linkRow(icon: "calendar", tint: Theme.accent(for: "noon"), title: loc("الجدول الشهري"))
+            }
+            .buttonStyle(.plain)
+            linkDivider
             NavigationLink { QiblaView() } label: {
                 linkRow(icon: "location.north.line", tint: Theme.accent(for: "green"),
                         title: loc("اتجاه القبلة"), subtitle: qiblaSubtitle)
@@ -734,7 +771,7 @@ struct PrayerView: View {
     /// لا «من الرياض» التي تقرأ الجهة موضعًا لا اتجاهًا.
     private var qiblaSubtitle: String {
         guard let b = Qibla.bearing(from: store.coordinate) else { return loc("أنت عند الكعبة") }
-        return String(format: "%@ · %.0f° نحو %@", store.placeName, b, Qibla.compassName(for: b))
+        return Digits.string(String(format: "%@ · %.0f° نحو %@", store.placeName, b, Qibla.compassName(for: b)))
     }
 
     @ViewBuilder
@@ -760,17 +797,11 @@ struct PrayerView: View {
     /// فاصلٌ شعري يبدأ حيث يبدأ نصّ الصفّ.
     private var linkDivider: some View { InkDivider() }
 
-    /// الصفّ المشترك (InkRow): رقاقةٌ ملوّنة وعنوانٌ ووصفه، ونقطة حبرٍ مُصمتة لما أُتمّ اليوم، وسهم.
+    /// الصفّ المشترك (InkRow): رقاقةٌ ملوّنة وعنوانٌ ووصفه، وعلامة صحٍّ لما أُتمّ اليوم، وسهم.
     private func linkRow(icon: String, tint: Color = Theme.mark, title: String, subtitle: String? = nil,
                          done: Bool = false) -> some View {
         InkRow(icon: icon, tint: tint, title: title, subtitle: subtitle) {
-            HStack(spacing: 8) {
-                if done { InkDot(state: .inked, size: 9, ink: Theme.iconTint(tint)) }
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: Theme.scaled(12), weight: .semibold))
-                    .foregroundStyle(Theme.inkFaint)
-                    .accessibilityHidden(true)
-            }
+            InkRowAccessoryView(accessory: .chevron, tint: tint, done: done)
         }
         .frame(minHeight: 56)
         .accessibilityValue(done ? loc("أتممتها اليوم") : "")
@@ -784,7 +815,7 @@ struct PrayerView: View {
             AtharCard(padding: 16, elevation: .e0) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
-                        IconChip(icon: "moon.stars", tint: Theme.accent(for: "night"), size: .md)
+                        IconChip(icon: "moon.fill", tint: Theme.accent(for: "night"), size: .md)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(loc("قيام الليل"))
                                 .font(Theme.display(16, weight: .semibold))
@@ -810,15 +841,6 @@ struct PrayerView: View {
                         qiyamSlot(loc("ينتهي بالفجر"), q.end)
                     }
 
-                    // نصٌّ شرعي: يُعرض بخطّ النسخ لا بخطّ الواجهة المختار، كما في سائر
-                    // التطبيق — وكان يتبع اختيار المستخدم فيُقرأ بـ«ثمانية» أو خطّ النظام،
-                    // بحجمٍ صغير وحبرٍ خافت. ولم يُمسّ منه حرف: ليس في hadith.json ليُحلّ
-                    // بمعرّفه، ولا يُكتب نصٌّ شرعي من غير بياناته.
-                    Text("«ينزل ربنا إلى السماء الدنيا حين يبقى ثلث الليل الآخر» (متفق عليه)")
-                        .font(Theme.naskhFont(size: 13, scale: store.fontScale))
-                        .foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -828,7 +850,7 @@ struct PrayerView: View {
         VStack(spacing: 3) {
             Text(label).font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
             Text(Self.time(date, in: store.placeTimeZone))
-                .font(.system(size: Theme.scaled(14, cap: 1.35), weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.scaled(14, cap: 1.35), weight: .semibold, design: Digits.design))
                 .foregroundStyle(Theme.ink)
                 .monospacedDigit()
         }
@@ -890,7 +912,7 @@ struct PrayerView: View {
     /// another country reads the way a local there would read it.
     static func time(_ date: Date, in zone: TimeZone) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "h:mm a"
         f.timeZone = zone
         return f.string(from: date)

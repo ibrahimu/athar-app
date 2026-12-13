@@ -16,7 +16,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "2.0"
-    CURRENT_PROJECT_VERSION: "19"
+    CURRENT_PROJECT_VERSION: "20"
     DEVELOPMENT_TEAM: GV9S3Z8V4G
     CODE_SIGN_STYLE: Automatic
     SWIFT_STRICT_CONCURRENCY: minimal
@@ -170,6 +170,7 @@ targets:
           - "Quran.swift"
           - "ArabicSearch.swift"     # فهرسُ Quran الكسول يلزمه وإن لم يكن في الواجهة بحث
           - "Theme.swift"
+          - "Digits.swift"           # Theme.counterText يمرّ به
           - "AppTheme.swift"
           - "AppFont.swift"
           - "Motion.swift"
@@ -237,6 +238,14 @@ targets:
         buildPhase: resources
         excludes:
           - "Obf/**"
+      # «آية اليوم» بخطّ المجمع ونصّه كسائر الآيات: الخطّ وجدول المصحف كما هما في
+      # التطبيق (بلا تعديل)، والعلامة بصيغة الأرقام المختارة من الملفين المشتركين.
+      - path: "Athar/Resources/Mushaf/KFGQPC Hafs V30.ttf"
+        buildPhase: resources
+      - path: Athar/Resources/Mushaf/mushaf_madinah.bin
+        buildPhase: resources
+      - path: Athar/Models/MadinahLayout.swift
+      - path: Athar/Models/AyahMarker.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ibrahim.athar.widget

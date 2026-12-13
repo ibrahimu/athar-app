@@ -97,7 +97,13 @@ private struct LiveVideoCard: View {
                 }
                 ZStack {
                     if let url = embed {
-                        RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Color.black)
+                        // ما تحت المشغّل حتى يرسم إطاره: ورقٌ برمز المسجد لا لوحٌ أسود
+                        // (صفحة التضمين شفّافة، وYouTube يغطّيه بصورته حين يجهز).
+                        ZStack {
+                            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(Theme.surfaceAlt)
+                            mosqueChip(size: 52, glyph: 0.5)
+                        }
+                        .accessibilityHidden(true)
                         LiveWebView(url: url, gate: gate) {
                             // خطأ من المشغّل (لا يُضمَّن، أو انتهى البثّ): يُهدم ويحلّ البديل محلّه.
                             embed = nil

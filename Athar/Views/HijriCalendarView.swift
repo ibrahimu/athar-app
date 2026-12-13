@@ -73,7 +73,7 @@ struct HijriCalendarView: View {
             navButton("chevron.backward") { shift(-1) }
             Spacer(minLength: 0)
             VStack(spacing: 3) {
-                Text(verbatim: "\(Occasions.monthName(month)) \(String(year))")
+                Text(verbatim: "\(Occasions.monthName(month)) \(year.digits)")
                     .font(Theme.display(19, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
@@ -180,7 +180,7 @@ struct HijriCalendarView: View {
         } label: {
             VStack(spacing: 3) {
                 Text(day.counterText)
-                    .font(.system(size: 15, weight: isToday || isSelected ? .bold : .medium, design: .rounded))
+                    .font(.system(size: 15, weight: isToday || isSelected ? .bold : .medium, design: Digits.design))
                     .foregroundStyle(isToday ? Theme.onAccent : Theme.ink)
                     .frame(width: 34, height: 34)
                     // اليوم قرصٌ مُصمت بلون العلامة (لون الطابع)، والمختار حلقةٌ بلونها على صبغةٍ خفيفة.
@@ -219,7 +219,7 @@ struct HijriCalendarView: View {
 
     private func gregorianFormatter(_ format: String) -> DateFormatter {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = .current
         f.dateFormat = format
@@ -263,7 +263,7 @@ struct HijriCalendarView: View {
                         step("minus", enabled: offset > Hijri.bounds.lowerBound) { change(-1) }
                             .accessibilityLabel(loc("أنقص يومًا"))
                         Text(offsetText(offset))
-                            .font(.system(size: Theme.scaled(15), weight: .semibold, design: .rounded))
+                            .font(.system(size: Theme.scaled(15), weight: .semibold, design: Digits.design))
                             .foregroundStyle(offset == 0 ? Theme.inkFaint : Theme.ink)
                             .monospacedDigit()
                             .frame(minWidth: 40)
@@ -310,7 +310,8 @@ struct HijriCalendarView: View {
     }
 
     private func offsetText(_ n: Int) -> String {
-        n == 0 ? "0" : (n > 0 ? "+\(n.counterText)" : "−\(abs(n).counterText)")
+        // بلا تعديل: الصفر الهنديّ نقطةٌ تُقرأ رصاصة، فيُعرض «±» علامةَ الضبط بدلها.
+        n == 0 ? (Digits.isArabic ? "±" : 0.counterText) : (n > 0 ? "+\(n.counterText)" : "−\(abs(n).counterText)")
     }
 
     /// ما ينطق به VoiceOver بدل «زائد ١»: تقديمٌ أو تأخيرٌ بلفظ العدد العربي.
@@ -335,7 +336,7 @@ struct HijriCalendarView: View {
                 HStack(spacing: 12) {
                     IconChip(icon: isToday ? "sun.max.fill" : "calendar", tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: "\(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ")
+                        Text(verbatim: "\(c.day.counterText) \(Occasions.monthName(c.month)) \(c.year.digits) هـ")
                             .font(Theme.display(17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         Text(gregorianFormatter("EEEE، d MMMM yyyy").string(from: selected) + " م")

@@ -87,7 +87,7 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 IconChip(icon: icon, tint: Theme.accent(for: accent), size: .md)
                 Text(value.counterText)
-                    .font(.system(size: Theme.scaled(28, cap: 1.35), weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+                    .font(.system(size: Theme.scaled(28, cap: 1.35), weight: .bold, design: Digits.design)).foregroundStyle(Theme.ink)
                     .monospacedDigit().contentTransition(.numericText())
                 Text(label).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

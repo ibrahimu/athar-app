@@ -267,7 +267,7 @@ enum LiveActivityManager {
 
     private static func clock(_ date: Date, store: AtharStore) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "h:mm"
         f.timeZone = store.placeTimeZone
         return f.string(from: date)

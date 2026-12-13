@@ -160,7 +160,7 @@ struct DhikrSessionView: View {
                     .foregroundStyle(Theme.inkFaint)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                Text(loc("%1$@٪ من التكرار", Int(overallProgress * 100).counterText))
+                Text(loc("%1$@ من التكرار", Int(overallProgress * 100).percentText))
                     .font(Theme.display(12, weight: .medium))
                     .foregroundStyle(Theme.inkFaint)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -232,7 +232,7 @@ struct DhikrSessionView: View {
                                     Rectangle().fill(Theme.mark)
                                         .frame(width: 24, height: 1.5)
                                         .accessibilityHidden(true)
-                                    Text(Attribution.wrapped(dhikr.reference).westernDigits)
+                                    Text(Attribution.wrapped(dhikr.reference).localizedDigits)
                                         .font(Theme.display(12, weight: .medium))
                                         .foregroundStyle(Theme.inkFaint)
                                         .multilineTextAlignment(.center)
@@ -275,7 +275,7 @@ struct DhikrSessionView: View {
                 // رأسها ويبقى أثره.
                 ZStack {
                     InkCircle(progress: 1 - Double(left) / Double(max(1, current.count)), dotSize: 5)
-                        .padding(4)
+                        .aspectRatio(1, contentMode: .fit)
                         .overlay {
                             if left == 0 {
                                 InkSoak(tint: Theme.mark, origin: UnitPoint(x: 0.5, y: 0),
@@ -284,6 +284,7 @@ struct DhikrSessionView: View {
                                     .id("\(current.id)-\(soakToken)")
                             }
                         }
+                        .padding(4)
                     VStack(spacing: 0) {
                         Text(left.counterText)
                             .font(Theme.display(34, weight: .bold))
@@ -324,7 +325,7 @@ struct DhikrSessionView: View {
     private var completionOverlay: some View {
         ZStack {
             // ورقٌ مصمت شبه معتم بدل الضباب: لا تمويه في لغة الحبر.
-            Theme.canvas.opacity(0.94).ignoresSafeArea()
+            Theme.canvasGradient.opacity(0.94).ignoresSafeArea()
             VStack(spacing: 18) {
                 // الإتمام حبرٌ يتشرّب في الورق ويبقى أثره: حلقة جفافٍ رفيعة وعلامةٌ بلون الطابع.
                 ZStack {

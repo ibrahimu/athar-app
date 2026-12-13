@@ -96,7 +96,7 @@ struct FridayView: View {
                     Spacer(minLength: Theme.Space.sm)
                     // العدد مرّةً واحدة بلون العلامة — كان يتكرّر سطرًا تحته «3 من 7 من سنن اليوم».
                     // ويُنطق جملةً تامّة لا «3 شرطة 7».
-                    Text(verbatim: "\(progress.done.counterText)/\(progress.total.counterText)")
+                    Text(loc("%1$@ من %2$@", progress.done.counterText, progress.total.counterText))
                         .font(Theme.display(20, weight: .bold))
                         .foregroundStyle(Theme.mark)
                         .monospacedDigit()
@@ -126,9 +126,9 @@ struct FridayView: View {
         let c = Occasions.hijriComponents(now)
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "EEEE"
-        return "\(f.string(from: now))، \(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ"
+        return "\(f.string(from: now))، \(c.day.counterText) \(Occasions.monthName(c.month)) \(c.year.digits) هـ"
     }
 
     // MARK: السنن
@@ -347,7 +347,7 @@ struct FridayView: View {
                             .frame(maxWidth: .infinity)
 
                         Text(count.counterText)
-                            .font(.system(size: Theme.scaled(46, cap: 1.3), weight: .bold, design: .rounded))
+                            .font(.system(size: Theme.scaled(46, cap: 1.3), weight: .bold, design: Digits.design))
                             .foregroundStyle(count > 0 ? Theme.mark : Theme.inkFaint)
                             .monospacedDigit()
                             .contentTransition(.numericText())

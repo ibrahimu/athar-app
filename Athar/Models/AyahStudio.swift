@@ -351,13 +351,9 @@ struct StudioText: Equatable {
             if font == .mushaf, let t = MadinahMushaf.book?.text(surah: ref.surah, ayah: ref.ayah, withMarker: true) {
                 raw = t
             } else {
-                // خطّ النسخ: علامة رأس الآية برقمها الهندي كما في المصاحف، ملتصقةً
-                // بآخر كلمة بمسافةٍ لا تنكسر.
-                let digits = String(ref.ayah).map { ch -> Character in
-                    guard let v = ch.wholeNumberValue, let s = Unicode.Scalar(0x0660 + v) else { return ch }
-                    return Character(s)
-                }
-                raw = (Quran.text(ref) ?? "") + "\u{00A0}\u{06DD}" + String(digits)
+                // خطّ النسخ: علامة رأس الآية برقمها بصيغة الأرقام المختارة (خطّ النسخ يجمع
+                // U+06DD مع الصيغتين)، ملتصقةً بآخر كلمة بمسافةٍ لا تنكسر.
+                raw = (Quran.text(ref) ?? "") + "\u{00A0}\u{06DD}" + ref.ayah.digits
             }
             pieces.append(raw.split(separator: " ").map(String.init))
         }

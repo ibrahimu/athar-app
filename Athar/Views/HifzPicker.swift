@@ -57,13 +57,14 @@ struct HifzPicker: View {
                                                 // أوضح يجعل الصفوف تُقرأ مجموعةً واحدة يُختار منها.
                                                 .foregroundStyle(surahId == s.id ? ink : Theme.inkFaint.opacity(0.55))
                                             // الرقم في عمود ثابت بأرقام متساوية العرض، فلا يقفز اسم السورة سبع
-                                            // نقاط حين يكسب الرقم خانة (٩ ← ١٠). trailing في العربية جهة النقطة.
+                                            // نقاط حين يكسب الرقم خانة (٩ ← ١٠).
                                             HStack(spacing: 4) {
-                                                Text(verbatim: "\(s.id.counterText).")
+                                                // بلا نقطة: في السطر العربي كانت تقع قبل الرقم «.1».
+                                                Text(verbatim: s.id.counterText)
                                                     .monospacedDigit()
                                                     .foregroundStyle(surahId == s.id ? ink : Theme.inkSoft)
                                                     .frame(width: 32, alignment: .trailing)
-                                                Text(verbatim: "سورة \(s.name)")
+                                                Text(loc("سورة %1$@", s.name))
                                             }
                                             .font(Theme.display(15, weight: surahId == s.id ? .semibold : .regular))
                                             .foregroundStyle(Theme.ink)

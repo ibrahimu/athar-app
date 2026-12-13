@@ -39,7 +39,7 @@ struct AyahPlayerBar: View {
                 HStack(spacing: 3) {
                     Image(systemName: "repeat").font(.system(size: Theme.scaled(11), weight: .semibold))
                     Text(audio.repeatCount == 1 ? loc("مرة") : "×\(audio.repeatCount.counterText)")
-                        .font(.system(size: Theme.scaled(11), weight: .bold, design: .rounded))
+                        .font(.system(size: Theme.scaled(11), weight: .bold, design: Digits.design))
                 }
                 // التكرار المفعّل حدُّه ونصّه بلون تمييز الصفحة (لون الطابع أو بُنّي السيبيا)،
                 // وغيره بحدٍّ شعري — بلا تعبئة مصمتة.

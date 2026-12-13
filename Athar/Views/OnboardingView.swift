@@ -1,10 +1,12 @@
 import SwiftUI
 import CoreLocation
 import UserNotifications
+import WidgetKit
 
-/// تظهر مرة واحدة عند أول تشغيل، في خمس خطوات: ترحيب، موقع، تنبيهات، أذان، مظهر.
-/// كل خطوة تُتخطّى بلا أثر، ولا شيء يُفعّل دون علم المستخدم — وكل ما يُختار هنا
-/// يبقى قابلًا للتغيير لاحقًا من الإعدادات.
+/// تظهر مرة واحدة عند أول تشغيل، في ست خطوات: ترحيب، مظهر، مصحف، موقع، تنبيهات، أذان.
+/// التخصيص أولًا: يرى المستخدم التطبيق بشكله الذي يحبّه من أول دقيقة، وكل اختيار
+/// يُطبَّق لحظة الضغط وتعاينه بطاقةٌ حيّة من مكوّنات التطبيق نفسها. كل خطوة تُتخطّى
+/// بلا أثر (الافتراضي يبقى كما هو)، ولا شيء يُفعّل دون علم المستخدم.
 struct OnboardingView: View {
     @EnvironmentObject private var store: AtharStore
     @Environment(\.dismiss) private var dismiss
@@ -14,8 +16,10 @@ struct OnboardingView: View {
     @StateObject private var preview = AthanPreview.shared
 
     /// ترتيب الخطوات هو ترتيب الحالات؛ «التالي» يزيد الرقم واحدًا.
-    private enum Step: Int, CaseIterable { case welcome, location, reminders, athan, appearance }
+    private enum Step: Int, CaseIterable { case welcome, appearance, mushaf, location, reminders, athan }
     @State private var step: Step = .welcome
+    /// الرجوع خطوةً يعكس اتجاه الانتقال: الصفحة السابقة تعود من حيث خرجت.
+    @State private var goingBack = false
 
     @State private var wantAdhkar = true
     @State private var wantAthan = true
@@ -57,6 +61,8 @@ struct OnboardingView: View {
                     case .appearance:
                         page { appearance }
                             .onAppear { sawAppearance = true }
+                    case .mushaf:
+                        page { mushaf }
                     }
                 }
             }
@@ -120,10 +126,28 @@ struct OnboardingView: View {
                                     (step.rawValue + 1).counterText, Step.allCases.count.counterText))
 
             HStack {
+                // الرجوع خطوةً: من اختار طابعًا أو وضع مصحفٍ ثم بدا له، لا يُلجأ إلى «تخطّي».
+                if step != .welcome {
+                    Button(action: back) {
+                        Image(systemName: "chevron.backward")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 36, height: 36)
+                            .background(Circle().fill(Theme.surface))
+                            .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(loc("رجوع"))
+                }
                 Spacer()
                 // الترحيب بلا «تخطّي»: خطوته الأولى قراءة لا قرار.
-                if step != .welcome {
-                    Button(loc("تخطّي")) { finish() }
+                // في خطوتَي التخصيص «تخطّي» يقفز إلى الموقع لا إلى نهاية التدفّق:
+                // من لم يُرد تخصيص الشكل لا يُحرم بذلك خطوات الموقع والتنبيهات.
+                // ولا في الأخيرة: ليس بعدها ما يُتخطّى إليه.
+                if step != .welcome, step != Step.allCases.last {
+                    Button(loc("تخطّي")) { skip() }
                         .font(Theme.display(14, weight: .medium))
                         .foregroundStyle(Theme.inkSoft)
                         .frame(minWidth: 60, minHeight: 44)   // هدف لمس كامل لا سطر نص وحده
@@ -147,16 +171,25 @@ struct OnboardingView: View {
                 .readableWidth(520)
         }
         .scrollIndicators(.hidden)
+        // ما يُمرَّر يتلاشى تحت النقاط و«تخطّي» بدل أن يُقصّ عند حدٍّ حادّ.
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 14)
+                Color.black
+            }
+        }
         .transition(pageTransition)
     }
 
     /// الجديد يدخل من الحافة الختامية (يسار العربية) والقديم يخرج من البادئة —
     /// اتجاه القراءة نفسه. و«تقليل الحركة» يكتفي بالتلاشي.
     private var pageTransition: AnyTransition {
-        reduceMotion
+        let ahead = Edge.trailing, behind = Edge.leading
+        return reduceMotion
             ? .opacity
-            : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                          removal: .move(edge: .leading).combined(with: .opacity))
+            : .asymmetric(insertion: .move(edge: goingBack ? behind : ahead).combined(with: .opacity),
+                          removal: .move(edge: goingBack ? ahead : behind).combined(with: .opacity))
     }
 
     // MARK: ١ — الترحيب
@@ -199,11 +232,11 @@ struct OnboardingView: View {
         SettingsRow(icon: icon, tint: tint, title: title)
     }
 
-    // MARK: ٣ — التنبيهات
+    // MARK: ٥ — التنبيهات
 
     private var reminders: some View {
         VStack(spacing: 22) {
-            Text(loc("التنبيهات"))
+            Text(loc("التذكيرات"))
                 .font(Theme.display(22, weight: .bold))
                 .foregroundStyle(Theme.ink)
 
@@ -255,7 +288,7 @@ struct OnboardingView: View {
         .settingsInkChoice(false)
     }
 
-    // MARK: ٤ — الأذان
+    // MARK: ٦ — الأذان
 
     /// لون الخطوة — لون «صوت الأذان» نفسه في الإعدادات.
     private var athanTint: Color { Theme.accent(for: "dusk") }
@@ -346,6 +379,9 @@ struct OnboardingView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(isPlaying ? loc("إيقاف الاستماع إلى %1$@", sound.title)
                                                   : loc("استمع إلى %1$@", sound.title))
+                } else {
+                    // يُحفظ موضع الزرّ فيبقى الصفّ بارتفاع إخوته.
+                    Color.clear.frame(width: 40, height: 36)
                 }
             }
         }
@@ -354,22 +390,19 @@ struct OnboardingView: View {
         .animation(reduceMotion ? nil : Motion.snappy, value: isPlaying)
     }
 
-    // MARK: ٥ — المظهر
+    // MARK: ٢ — المظهر
 
+    /// البطاقة الحيّة فوق الاختيارات: «خطّ اليوم» نفسه من الرئيسية بمواقيت اليوم،
+    /// فيُرى الطابع والإضاءة وصيغة الأرقام عليه لحظة الضغط. للعرض فقط: نقاطه لا تُحبَّر هنا.
     private var appearance: some View {
         VStack(spacing: 22) {
             Text(loc("المظهر"))
                 .font(Theme.display(22, weight: .bold))
                 .foregroundStyle(Theme.ink)
 
-            VStack(spacing: 8) {
-                SettingsGroupTitle(text: loc("خط الواجهة"), tint: Theme.accent(for: "dusk"))
-                HStack(spacing: 10) {
-                    ForEach(AppFont.allCases) { fontTile($0) }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(loc("خط الواجهة"))
-            }
+            HomeDayLineCard(now: Date())
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 SettingsGroupTitle(text: loc("colorTheme"), tint: Theme.accent(for: "gold"))
@@ -384,10 +417,6 @@ struct OnboardingView: View {
                 .accessibilityLabel(loc("colorTheme"))
             }
 
-            backgroundSection
-
-            iconSection
-
             VStack(spacing: 8) {
                 SettingsGroupTitle(text: loc("lighting"))
                 HStack(spacing: 10) {
@@ -396,6 +425,138 @@ struct OnboardingView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(loc("lighting"))
             }
+
+            VStack(spacing: 8) {
+                SettingsGroupTitle(text: loc("صيغة الأرقام"), tint: Theme.accent(for: "noon"))
+                HStack(spacing: 10) {
+                    ForEach(DigitStyle.allCases) { digitTile($0) }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(loc("صيغة الأرقام"))
+            }
+
+            VStack(spacing: 8) {
+                SettingsGroupTitle(text: loc("خط الواجهة"), tint: Theme.accent(for: "dusk"))
+                HStack(spacing: 10) {
+                    ForEach(AppFont.allCases) { fontTile($0) }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(loc("خط الواجهة"))
+            }
+
+            backgroundSection
+
+            iconSection
+        }
+    }
+
+    /// رقاقة صيغة الأرقام: العيّنة هي الاسم، مكتوبةً من اليسار كما تُقرأ الأرقام.
+    private func digitTile(_ style: DigitStyle) -> some View {
+        let on = store.digitStyle == style
+        return Button {
+            guard !on else { return }
+            withAnimation(Motion.gentle) { store.digitStyle = style }
+            // الودجات والساعة تقرأ الصيغة نفسها: تُنعَش الآن لا في دورتها التالية.
+            WidgetCenter.shared.reloadAllTimelines()
+            WatchSync.shared.push(store: store)
+            Haptics.tap(enabled: store.hapticsEnabled)
+        } label: {
+            Text(verbatim: style.sample)
+                .font(Theme.display(15, weight: on ? .semibold : .regular))
+                .foregroundStyle(Theme.choiceInk(on))
+                .environment(\.layoutDirection, .leftToRight)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: Theme.scaled(44))
+                .padding(.horizontal, 8)
+                .settingsInkChoice(on)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(style.sample)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    // MARK: ٣ — المصحف
+
+    /// الفاتحة من ثانيتها إلى رابعتها — من بيانات المصحف المضمّنة بمراجعها، لا نصٌّ مكتوب هنا.
+    private static let previewRefs = (2...4).map { AyahRef(surah: 1, ayah: $0) }
+
+    private var mushaf: some View {
+        VStack(spacing: 22) {
+            Text(loc("mushaf"))
+                .font(Theme.display(22, weight: .bold))
+                .foregroundStyle(Theme.ink)
+
+            mushafPreview
+
+            VStack(spacing: 8) {
+                SettingsGroupTitle(text: loc("displayMode"), tint: Theme.accent(for: "green"))
+                ReadingModePicker()
+            }
+
+            VStack(spacing: 8) {
+                SettingsGroupTitle(text: loc("pageTheme"), tint: Theme.accent(for: "dawn"))
+                HStack(spacing: 10) {
+                    ForEach(ReadingTheme.allCases) { paperTile($0) }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(loc("pageTheme"))
+            }
+        }
+        .animation(reduceMotion ? nil : Motion.smooth, value: store.readingMode)
+        .animation(reduceMotion ? nil : Motion.smooth, value: store.readingTheme)
+    }
+
+    /// ورقة المصحف مصغّرة: لون الورق المختار وخطّ طريقة العرض نفسها (`AyahText` بقاعدة
+    /// القارئ)، ورقم الصفحة في ذيلها بصيغة الأرقام المختارة.
+    private var mushafPreview: some View {
+        let palette = ReadingPalette.of(store.readingTheme)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+        return VStack(spacing: 14) {
+            Text(Quran.surah(1)?.name ?? "")
+                .font(Theme.display(13, weight: .semibold))
+                .foregroundStyle(palette.secondary)
+
+            Group {
+                if store.readingMode == .ayah {
+                    VStack(spacing: 12) {
+                        ForEach(Self.previewRefs, id: \.id) { ref in
+                            AyahText(ref: ref, size: 20, color: palette.ink, rule: .reader)
+                        }
+                    }
+                } else {
+                    AyahText(refs: Self.previewRefs,
+                             size: store.readingMode == .comfort ? 26 : 20,
+                             color: palette.ink, rule: .reader)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+
+            Text(verbatim: 1.counterText)
+                .font(Theme.display(12, weight: .medium))
+                .foregroundStyle(palette.secondary)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background(shape.fill(palette.paper))
+        // «مؤطَّر» يُرى إطارًا رفيعًا داخل الورقة كما في القارئ؛ وغيره حافّةٌ شعرية فقط.
+        .overlay {
+            if store.readingMode == .framed {
+                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                    .strokeBorder(palette.accent.opacity(0.6), lineWidth: 1)
+                    .padding(7)
+            }
+        }
+        .overlay(shape.strokeBorder(palette.hairline, lineWidth: 0.75))
+        .accessibilityHidden(true)
+    }
+
+    /// بلاطة لون الصفحة: الورق بلونه وثلاثة أسطر من حبره — ما سيراه في القارئ.
+    private func paperTile(_ theme: ReadingTheme) -> some View {
+        ReadingThemeChip(theme: theme, on: store.readingTheme == theme) {
+            withAnimation(Motion.gentle) { store.readingTheme = theme }
+            Haptics.tap(enabled: store.hapticsEnabled)
         }
     }
 
@@ -405,14 +566,23 @@ struct OnboardingView: View {
     private var backgroundSection: some View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("خلفية التطبيق"), tint: Theme.accent(for: "sea"))
-            ScrollView(.horizontal) {
-                HStack(spacing: 10) {
-                    ForEach(BackgroundPattern.allCases) { patternTile($0) }
+            // النقش المختار يُساق إلى العين عند الظهور — كان آخرَ الصفّ خارج الشاشة.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(BackgroundPattern.allCases) { patternTile($0).id($0) }
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 6)
                 }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 6)
+                .scrollIndicators(.hidden)
+                // البلاطات تمتدّ إلى حافة الشاشة لا تُقصّ عند هامش الصفحة.
+                .scrollClipDisabled()
+                .task {
+                    await Task.yield()
+                    proxy.scrollTo(store.backgroundPattern, anchor: .center)
+                }
             }
-            .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("خلفية التطبيق"))
         }
@@ -455,11 +625,28 @@ struct OnboardingView: View {
         if AppIconManager.supported {
             VStack(spacing: 8) {
                 SettingsGroupTitle(text: loc("أيقونة التطبيق"), tint: Theme.accent(for: "dusk"))
-                Picker("", selection: $iconMode) {
-                    ForEach(AppIconMode.allCases) { Text($0.title).tag($0) }
+                // رقاقتان بحافّة الاختيار نفسها التي في سائر الخطوة، لا مقسَّم النظام.
+                HStack(spacing: 10) {
+                    ForEach(AppIconMode.allCases) { mode in
+                        let on = iconMode == mode
+                        Button {
+                            withAnimation(Motion.gentle) { iconMode = mode }
+                            Haptics.tap(enabled: store.hapticsEnabled)
+                        } label: {
+                            Text(mode.title)
+                                .font(Theme.display(13, weight: on ? .semibold : .regular))
+                                .foregroundStyle(Theme.choiceInk(on))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .settingsInkChoice(on)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel(loc("أيقونة التطبيق"))
 
                 if iconMode != .theme {
@@ -610,7 +797,8 @@ struct OnboardingView: View {
     private var actions: some View {
         VStack(spacing: 10) {
             switch step {
-            case .welcome:
+            case .welcome, .appearance, .mushaf:
+                // الاختيار طُبّق لحظة الضغط، فلا «حفظ» هنا.
                 primary(loc("التالي")) { advance() }
             case .location:
                 // الأساسيّ في هذه الخطوة زرّ السماح بالموقع فوق؛ «التالي» هنا ثانويّ، ولا
@@ -621,10 +809,7 @@ struct OnboardingView: View {
                 primary(anySelected ? loc("فعّل التذكيرات") : loc("التالي"), busy: working) { enable() }
                 later { advance() }
             case .athan:
-                // الاختيار كُتب فورًا في الصفوف، فلا «تفعيل» هنا — «التالي» و«لاحقًا» كلاهما يُكمل.
-                primary(loc("التالي")) { advance() }
-                later { advance() }
-            case .appearance:
+                // آخر الخطوات، والاختيار كُتب فورًا في الصفوف — فلا «تفعيل» ولا «لاحقًا».
                 primary(loc("ابدأ باستخدام التطبيق")) { finish() }
             }
         }
@@ -634,7 +819,7 @@ struct OnboardingView: View {
         .readableWidth(520)
         // ورقٌ مصمت بخطٍّ شعريّ فوقه، لا تلاشٍ متدرّج.
         .background(
-            Theme.canvas
+            Theme.canvasDeep
                 .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 0.5) }
                 .ignoresSafeArea()
         )
@@ -687,6 +872,7 @@ struct OnboardingView: View {
     private func advance() {
         if step == .athan { commitAthan() }
         guard let next = Step(rawValue: step.rawValue + 1) else { finish(); return }
+        goingBack = false
         withAnimation(reduceMotion ? nil : Motion.smooth) { step = next }
         Haptics.tap(enabled: store.hapticsEnabled)
     }
@@ -726,6 +912,23 @@ struct OnboardingView: View {
         }
     }
 
+    /// خطوةٌ إلى الوراء. مغادرة الأذان تحفظ ما قلبه فيها كسائر المغادرات.
+    private func back() {
+        guard let prev = Step(rawValue: step.rawValue - 1) else { return }
+        if step == .athan { commitAthan() }
+        goingBack = true
+        withAnimation(reduceMotion ? nil : Motion.smooth) { step = prev }
+        Haptics.tap(enabled: store.hapticsEnabled)
+    }
+
+    /// «تخطّي»: من خطوتَي التخصيص إلى الموقع، ومن غيرهما إلى النهاية.
+    private func skip() {
+        guard step == .appearance || step == .mushaf else { finish(); return }
+        goingBack = false
+        withAnimation(reduceMotion ? nil : Motion.smooth) { step = .location }
+        Haptics.tap(enabled: store.hapticsEnabled)
+    }
+
     private func finish() {
         preview.stop()
         // «تخطّي» من خطوة الأذان يحترم ما قلبه المستخدم في المفتاح كما تفعل «لاحقًا».
@@ -755,7 +958,7 @@ struct OnboardingView: View {
     }
 }
 
-// MARK: - ٢ — خطوة الموقع
+// MARK: - ٤ — خطوة الموقع
 
 /// تملك مزوّد الموقع طوال عمر الخطوة (لا داخل زرّ) حتى لا ينقطع التتبّع في منتصفه
 /// مع إعادة رسم الشاشة عند تبدّل الخط أو الطابع.

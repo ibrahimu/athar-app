@@ -62,21 +62,21 @@ struct KhatmahWidgetView: View {
             Gauge(value: fraction) {
                 Image(systemName: "book.closed.fill")
             } currentValueLabel: {
-                Text(verbatim: "\(pct.counterText)٪")
+                Text(verbatim: "\(pct.percentText)")
             }
             .gaugeStyle(.accessoryCircular)
             .widgetAccentable()
 
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
-                Text("ختمة القرآن").font(.system(size: 11, weight: .semibold)).widgetAccentable()
+                Text(loc("ختمة القرآن")).font(.system(size: 11, weight: .semibold)).widgetAccentable()
                 if entry.active {
-                    Text(verbatim: "\(pct.counterText)٪ · اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
+                    Text(loc("%1$@ · اليوم %2$@ من %3$@", pct.percentText, entry.dayIndex.counterText, entry.totalDays.counterText))
                         .font(.system(size: 13))
-                    Text(verbatim: "ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
+                    Text(loc("ورد اليوم: ص %1$@–%2$@", entry.todayFrom.counterText, entry.todayTo.counterText))
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 } else {
-                    Text("ابدأ ختمتك").font(.system(size: 13))
+                    Text(loc("ابدأ ختمتك")).font(.system(size: 13))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,7 +88,7 @@ struct KhatmahWidgetView: View {
         case .systemSmall:
             BareAware(moment: entry.moment) { smallCard } bare: { ink in
                 GlanceCard(ink: ink, icon: "book.closed.fill", label: loc("ختمة القرآن")) {
-                    glanceHeadline("\(pct.counterText)٪", size: 40)
+                    glanceHeadline("\(pct.percentText)", size: 40)
                 } detail: {
                     glanceDetail(entry.active
                                  ? loc("ورد اليوم: ص %1$@–%2$@", entry.todayFrom.counterText, entry.todayTo.counterText)
@@ -141,7 +141,7 @@ struct KhatmahWidgetView: View {
                         Text(verbatim: "اليوم \(entry.dayIndex.counterText) من \(entry.totalDays.counterText)")
                             .font(.system(size: 12)).foregroundStyle(entry.moment.inkSoft)
                             .lineLimit(1).minimumScaleFactor(0.8)
-                        Text(verbatim: "ورد اليوم: ص \(entry.todayFrom.counterText)–\(entry.todayTo.counterText)")
+                        Text(loc("ورد اليوم: ص %1$@–%2$@", entry.todayFrom.counterText, entry.todayTo.counterText))
                             .font(.system(size: 12)).foregroundStyle(entry.moment.tint)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     } else {
@@ -164,7 +164,7 @@ struct KhatmahWidgetView: View {
                 .trim(from: 0, to: max(0.02, fraction))
                 .stroke(entry.moment.tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text(verbatim: "\(pct.counterText)٪")
+            Text(verbatim: "\(pct.percentText)")
                 .font(.system(size: number, weight: .bold))
                 .foregroundStyle(entry.moment.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -181,6 +181,7 @@ struct KhatmahWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: KhatmahProvider()) { entry in
             KhatmahWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) {
                     AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.8)
                 }

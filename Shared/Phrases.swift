@@ -102,8 +102,7 @@ struct Phrase: Identifiable, Hashable {
     private static func resolveAttribution(_ source: PhraseSource) -> String {
         switch source {
         case .ayah(let s, let a):
-            guard let name = Quran.surah(s)?.name else { return "" }
-            return "سورة \(name): \(a.counterText)"
+            return AyahRef(surah: s, ayah: a).citation
         case .hadith(let id):
             return HadithLibrary.hadith(id: id)?.citation ?? ""
         case .dhikr(let id):

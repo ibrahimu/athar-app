@@ -234,7 +234,7 @@ enum DataExport {
             ("audio", loc("التلاوة والتفسير"), "waveform", "dusk",
              ["athar.recitation.", "athar.ayahAudio.", "athar.ayahSoundMode", "athar.tafsir."]),
             ("look", loc("المظهر والترتيب"), "paintbrush.fill", "green",
-             ["athar.theme", "athar.appearance", "athar.bgPattern", "athar.unifyIcons",
+             ["athar.theme", "athar.appearance", "athar.bgPattern", "athar.unifyIcons", "athar.digits",
               "athar.fridayDress", "athar.fridayTheme",
               "athar.uiFont", "athar.ayahFont", "athar.fontScale", "athar.tabs.", "athar.home.", "athar.widgetPalette",
               "athar.countTapArea", "athar.hapticsEnabled", "athar.language"]),

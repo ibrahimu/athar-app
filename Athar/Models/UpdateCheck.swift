@@ -112,7 +112,7 @@ final class UpdateCheck: ObservableObject {
     nonisolated static func notificationContent(version: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = "يوجد تحديث جديد لأثر"
-        content.body = "الإصدار \(version) متاح الآن — حدّثه لتستفيد من تصحيح الأخطاء والتحسينات الجديدة."
+        content.body = "الإصدار \(version.localizedDigits) متاح الآن — حدّثه لتستفيد من تصحيح الأخطاء والتحسينات الجديدة."
         content.categoryIdentifier = NotificationDelegate.updateCategory
         content.threadIdentifier = "athar.updates"
         content.interruptionLevel = .passive

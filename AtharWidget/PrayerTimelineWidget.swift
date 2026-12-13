@@ -326,6 +326,7 @@ struct PrayerTimelineWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "AtharPrayerTimelineWidget", provider: PrayerLineProvider()) { entry in
             PrayerLineWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.7) }
         }
         .configurationDisplayName("خطّ الصلوات")

@@ -101,7 +101,7 @@ struct ReadingPathsView: View {
                                     IconChip(icon: "book.fill", tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .sm)
                                     Text("موضع البداية").font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                                 }
-                                Stepper("صفحة \(page)", value: $page, in: 1...Quran.pageCount)
+                                Stepper(value: $page, in: 1...Quran.pageCount) { Text(verbatim: "صفحة \(page.digits)") }
                                     .font(Theme.display(16))
                                 HStack {
                                     Text("رقم الصفحة").font(Theme.display(14))
@@ -111,7 +111,7 @@ struct ReadingPathsView: View {
                                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
 
                                 }
-                                Text(verbatim: "من 1 إلى \(Quran.pageCount)").font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                                Text(verbatim: "من \(1.digits) إلى \(Quran.pageCount.digits)").font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             }
                         }
                     }.padding(Theme.gutter).readableWidth(620)
@@ -148,11 +148,31 @@ struct ReadingPathsView: View {
     }
 }
 
+extension AtharStore {
+    static let qiyamFontRange: ClosedRange<Double> = 16...36
+    private static let qiyamFontKey = "athar.mushaf.qiyam.size"
+
+    /// حجم خطّ «مصحف القيام» — له وحده، فلا يمسّ مكبِّرَ المصحف ولا القراءة المريحة.
+    var qiyamFontSize: Double {
+        get {
+            let v = defaults.double(forKey: Self.qiyamFontKey)
+            return v == 0 ? 23 : min(Self.qiyamFontRange.upperBound, max(Self.qiyamFontRange.lowerBound, v))
+        }
+        set {
+            defaults.set(min(Self.qiyamFontRange.upperBound, max(Self.qiyamFontRange.lowerBound, newValue)),
+                         forKey: Self.qiyamFontKey)
+            objectWillChange.send()
+        }
+    }
+}
+
+/// «مصحف القيام»: لوحاتٌ أطول من الصفحة تُقرأ في الصلاة بلا تقليبٍ كثير. على ورق
+/// المصحف نفسه (لونه وليليُّه)، داخل إطاره، وبلسان الوجه كصفحة المدينة.
 struct QiyamReaderView: View {
     @EnvironmentObject private var store: AtharStore
     @State private var page = 1
-    @State private var size: Double = 23
     @State private var showJump = false
+    @State private var showControls = false
     @State private var jump = 1
     private var originals: ClosedRange<Int> { QiyamLayout.originalPages(for: page) }
     private var refs: [AyahRef] { originals.flatMap { Quran.ayahs(inPage: $0) } }
@@ -160,74 +180,207 @@ struct QiyamReaderView: View {
         let all = refs
         return Array(Set(all.map(\.surah))).sorted().map { s in (s, all.filter { $0.surah == s }) }
     }
+    private var theme: ReadingTheme { store.readingThemeAuto && store.isNightNow() ? .night : store.readingTheme }
+    private var palette: ReadingPalette { .of(theme) }
+    private var size: CGFloat { CGFloat(store.qiyamFontSize) }
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 22) {
-                    VStack(spacing: 8) {
-                        Text(verbatim: "اللوحة \(page) من \(QiyamLayout.count)").font(Theme.display(18, weight: .bold))
-                        Text(verbatim: "صفحات المصحف الأصلية: \(originals.lowerBound)–\(originals.upperBound)")
-                            .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                        HStack {
-                            Image(systemName: "textformat.size")
-                            Slider(value: $size, in: 16...36, step: 1).accessibilityLabel("حجم خط مصحف القيام")
-                        }
-                    }.id("top")
+                VStack(spacing: 22) {
                     ForEach(groups, id: \.surah) { group in
-                        VStack(spacing: 14) {
-                            Text(verbatim: "سورة \(Quran.surah(group.surah)?.name ?? "")").font(Theme.display(19, weight: .semibold))
-                            if group.refs.first?.ayah == 1 && group.surah != 1 && group.surah != 9 {
-                                Text(Quran.basmalah).font(Theme.dhikrFont(size: CGFloat(size)))
-                            }
-                            QiyamJustifiedText(
-                                text: group.refs.map { "\(Quran.text($0) ?? "") ﴿\($0.ayah)﴾" }.joined(separator: " "),
-                                fontSize: CGFloat(size)
-                            )
-                            .frame(maxWidth: .infinity)
-                        }
+                        surahBlock(group)
                     }
-                    NavigationLink("افتح الموضع في المصحف الأصلي") {
-                        let ref = Quran.firstAyah(ofPage: originals.lowerBound)
-                        SurahReaderView(surahId: ref.surah, scrollTo: ref)
-                    }.font(Theme.display(14))
-                }.padding(Theme.gutter).readableWidth(820)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity)
+                .background(frame)
+                .padding(.horizontal, Theme.gutter)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
+                .id("top")
+                .readableWidth(820)
+
+                NavigationLink(loc("افتح الموضع في المصحف الأصلي")) {
+                    let ref = Quran.firstAyah(ofPage: originals.lowerBound)
+                    SurahReaderView(surahId: ref.surah, scrollTo: ref)
+                }
+                .font(Theme.display(14))
+                .tint(palette.accent)
+                .padding(.bottom, 20)
             }
+            .scrollIndicators(.hidden)
             .onChange(of: page) { _, value in
                 store.defaults.set(value, forKey: "athar.mushaf.qiyam.page")
                 proxy.scrollTo("top", anchor: .top)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Button("السابق") { page -= 1 }.disabled(page <= 1)
-                Spacer()
-                Button("\(page) / 200") { jump = page; showJump = true }.accessibilityLabel("الانتقال إلى لوحة")
-                Spacer()
-                Button("التالي") { page += 1 }.disabled(page >= QiyamLayout.count)
-            }.font(Theme.display(16, weight: .semibold)).padding().background(Theme.canvas)
-        }
-        .background(Theme.canvas)
-        .navigationTitle("مصحف القيام").navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) { bottomBar }
+        .background(palette.paper.ignoresSafeArea())
+        .environment(\.colorScheme, theme == .night ? .dark : .light)
+        .navigationTitle(loc("مصحف القيام")).navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(palette.paper, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(theme == .night ? .dark : .light, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { showControls = true } label: { Image(systemName: "textformat.size") }
+                    .accessibilityLabel(loc("إعدادات القراءة"))
+            }
+        }
+        .tint(palette.accent)
         .environment(\.layoutDirection, .rightToLeft)
         .onAppear {
-            page = max(1, min(200, store.defaults.integer(forKey: "athar.mushaf.qiyam.page")))
+            page = max(1, min(QiyamLayout.count, store.defaults.integer(forKey: "athar.mushaf.qiyam.page")))
         }
-        .sheet(isPresented: $showJump) {
-            NavigationStack {
-                Form {
-                    Stepper("اللوحة \(jump)", value: $jump, in: 1...200)
-                    TextField("رقم اللوحة", value: $jump, format: .number).keyboardType(.numberPad)
-                    Button("انتقل") { page = jump; showJump = false }.disabled(!(1...200).contains(jump))
+        .sheet(isPresented: $showControls) {
+            ReaderControls(wide: false, qiyam: true)
+                .sheetCloseButton()
+                .presentationDetents([.medium, .large])
+                .presentationContentInteraction(.scrolls)
+                .presentationDragIndicator(.visible)
+                .atharSheetChrome()
+        }
+        .sheet(isPresented: $showJump) { jumpSheet }
+    }
+
+    // MARK: الصفحة
+
+    /// إطار الصفحة: خطّان رفيعان بلون الطابع كإطار صفحة المدينة — بلا ظلٍّ ولا تدرّج.
+    private var frame: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(palette.accent.opacity(theme == .night ? 0.06 : 0.03))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(palette.accent.opacity(0.7), lineWidth: 1.4)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(palette.accent.opacity(0.35), lineWidth: 0.7)
+                .padding(5)
+        }
+    }
+
+    @ViewBuilder
+    private func surahBlock(_ group: (surah: Int, refs: [AyahRef])) -> some View {
+        // نصّ المجمع بخطّه وعلامات رؤوس الآي كما في المصحف وفي «القراءة المريحة»؛
+        // فإن غاب الخطّ أو الجدول فنصّ التطبيق بالنسخ — لا يُخلط خطّان.
+        let uthmani = AyahTypography.uthmani(group.refs)
+        VStack(spacing: 14) {
+            if group.refs.first?.ayah == 1 { banner(group.surah, uthmani: uthmani != nil) }
+            if group.refs.first?.ayah == 1 && group.surah != 1 && group.surah != 9 {
+                if uthmani != nil, let basmala = AyahTypography.uthmaniBasmala {
+                    Text(basmala)
+                        .font(.custom(AyahTypography.uthmaniFontName,
+                                      size: size * AyahTypography.uthmaniScale, relativeTo: .body))
+                        .foregroundStyle(palette.ink)
+                        .accessibilityLabel(Quran.basmalah)
+                } else {
+                    Text(Quran.basmalah).font(Theme.dhikrFont(size: size)).foregroundStyle(palette.ink)
                 }
-                .scrollContentBackground(.hidden)
-                .background { AtharBackground(tint: Theme.accent) }
-                .font(Theme.display(15)).foregroundStyle(Theme.ink).tint(Theme.mark)
-                .navigationTitle("انتقال")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { showJump = false } } }
             }
-            .atharSheetChrome()
+            if let uthmani {
+                QiyamJustifiedText(
+                    text: uthmani,
+                    fontName: AyahTypography.uthmaniFontName,
+                    fontSize: size * AyahTypography.uthmaniScale,
+                    // تباعد «القراءة المريحة» نفسه بنسبة الحجم.
+                    lineSpacing: 5 * size * AyahTypography.uthmaniScale / ComfortAyahText.baseSize,
+                    color: palette.ink
+                )
+                .frame(maxWidth: .infinity)
+                .accessibilityElement()
+                .accessibilityLabel(AyahTypography.plain(group.refs))
+            } else {
+                QiyamJustifiedText(
+                    text: AyahTypography.plainMarked(group.refs),
+                    fontName: "NotoNaskhArabic-Regular",
+                    fontSize: size,
+                    lineSpacing: 8,
+                    color: palette.ink
+                )
+                .frame(maxWidth: .infinity)
+                .accessibilityElement()
+                .accessibilityLabel(AyahTypography.plain(group.refs))
+            }
         }
+    }
+
+    /// لافتة السورة في أولها كما في الصفحة: اسمها بضبط المجمع إن حضر خطّه.
+    private func banner(_ surah: Int, uthmani: Bool) -> some View {
+        Group {
+            if uthmani, let title = MadinahMushaf.book?.title(surah), !title.isEmpty {
+                Text(title).font(.custom(MadinahTypesetter.fontName, size: 20, relativeTo: .headline))
+            } else {
+                Text(loc("سورة %1$@", Quran.surah(surah)?.name ?? "")).font(Theme.display(17, weight: .semibold))
+            }
+        }
+        .foregroundStyle(palette.accent)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 5, style: .continuous).fill(palette.accent.opacity(theme == .night ? 0.16 : 0.09))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(palette.accent.opacity(0.6), lineWidth: 1))
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: الشريط
+
+    private var bottomBar: some View {
+        HStack {
+            Button { page -= 1 } label: { Image(systemName: "chevron.right") }
+                .disabled(page <= 1)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(loc("اللوحة السابقة"))
+            Spacer()
+            Button { jump = page; showJump = true } label: {
+                Text(loc("اللوحة %1$@ من %2$@", page.counterText, QiyamLayout.count.counterText))
+                    .foregroundStyle(palette.secondary)
+            }
+            .accessibilityHint(loc("الانتقال إلى لوحة"))
+            Spacer()
+            Button { page += 1 } label: { Image(systemName: "chevron.left") }
+                .disabled(page >= QiyamLayout.count)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(loc("اللوحة التالية"))
+        }
+        .font(Theme.display(15, weight: .semibold))
+        .padding(.horizontal, Theme.gutter)
+        .padding(.vertical, 6)
+        .background {
+            palette.paper
+                .overlay(alignment: .top) { Rectangle().fill(palette.hairline).frame(height: 1) }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private var jumpSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Stepper(value: $jump, in: 1...QiyamLayout.count) {
+                    Text(loc("اللوحة %1$@", jump.counterText)).font(Theme.display(16))
+                }
+                TextField(loc("رقم اللوحة"), value: $jump, format: .number)
+                    .keyboardType(.numberPad)
+                    .font(Theme.display(17)).padding(12)
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+                Button { page = jump; showJump = false } label: {
+                    Text(loc("انتقل")).font(Theme.display(15, weight: .semibold)).gradientButton()
+                }
+                .buttonStyle(.plain)
+                .disabled(!(1...QiyamLayout.count).contains(jump))
+                Spacer(minLength: 0)
+            }
+            .padding(Theme.gutter)
+            .background { AtharBackground(tint: Theme.accent) }
+            .foregroundStyle(Theme.ink).tint(Theme.mark)
+            .navigationTitle(loc("انتقال")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(loc("إغلاق")) { showJump = false } } }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .presentationDetents([.height(300)])
+        .atharSheetChrome()
     }
 }
 
@@ -235,7 +388,10 @@ struct QiyamReaderView: View {
 /// Native paragraph layout keeps Arabic shaping and selection while aligning both margins.
 private struct QiyamJustifiedText: UIViewRepresentable {
     let text: String
+    let fontName: String
     let fontSize: CGFloat
+    let lineSpacing: CGFloat
+    var color: Color = Theme.ink
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
 
@@ -255,15 +411,13 @@ private struct QiyamJustifiedText: UIViewRepresentable {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .justified
         paragraph.baseWritingDirection = .rightToLeft
-        paragraph.lineSpacing = 8
+        paragraph.lineSpacing = lineSpacing
         paragraph.lineBreakMode = .byWordWrapping
-        let base = UIFont(name: "NotoNaskhArabic-Regular", size: fontSize) ?? .systemFont(ofSize: fontSize)
+        let base = UIFont(name: fontName, size: fontSize) ?? .systemFont(ofSize: fontSize)
         let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base, compatibleWith: view.traitCollection)
-        let content = NSAttributedString(string: text, attributes: [
-            .font: font,
-            .foregroundColor: UIColor(Theme.ink),
-            .paragraphStyle: paragraph
-        ])
+        let ink = UIColor(color).resolvedColor(with: view.traitCollection)
+        let content = AyahMarker.attributed(text, fontName: fontName, size: font.pointSize, color: ink,
+                                            attributes: [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph])
         if !view.attributedText.isEqual(to: content) {
             view.attributedText = content
         }

@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - إحصاء التسبيح
 //
-// صفحةٌ هادئة بلغة الحبر: «السُّبحة» — تسبيح اليوم حبّاتٌ على خيطٍ أفقيّ وشعرةُ
-// ساعاته — ثم اختيار الهدف، ثم سبعة خيوطٍ قصيرة للأيام الأخيرة. الأرقام كلها من خانات
+// صفحةٌ هادئة بلغة الحبر: «السُّبحة» — خطُّ تسبيح اليوم يصعد نحو الهدف من أوّل حبّةٍ إلى
+// الآن — ثم اختيار الهدف، ثم سبعة خيوطٍ قصيرة للأيام الأخيرة. الأرقام كلها من خانات
 // الساعات التي تكتبها المسبحة والودجة والساعة، فما قبل هذه الميزة لا يظهر هنا.
 
 struct TasbihStatsView: View {
@@ -14,7 +14,7 @@ struct TasbihStatsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                TasbihDayChart(compact: false)
+                TasbihDayChart(compact: false, palette: TasbihInk())
                     .padding(Theme.Space.lg)
                     .background(TasbihFlatSurface())
                     // اللوحة ترسم بـCanvas ألوانًا ساكنة؛ المفتاح يعيد رسمها مع الطابع.
@@ -26,7 +26,7 @@ struct TasbihStatsView: View {
             .padding(.vertical, Theme.Space.lg)
             .readableWidth(640)
         }
-        .background(Theme.canvas.ignoresSafeArea())
+        .atharBackground()
         .navigationTitle(loc("إحصاء التسبيح"))
         .navigationBarTitleDisplayMode(.inline)
     }

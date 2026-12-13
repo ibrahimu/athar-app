@@ -11,11 +11,6 @@ struct PrayerOffsetsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(loc("الأوقات محسوبة فلكيًا وقد تختلف دقائق عن مسجدك"))
-                    .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 6)
-
                 SettingsCard {
                     ForEach(Array(prayers.enumerated()), id: \.element) { i, p in
                         row(p)
@@ -66,7 +61,7 @@ struct PrayerOffsetsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.title).font(Theme.display(16)).foregroundStyle(Theme.ink)
                 Text(store.prayerTimes()?[p].map(clock) ?? "—")
-                    .font(.system(size: Theme.scaled(12), weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(12), weight: .medium, design: Digits.design))
                     .foregroundStyle(Theme.inkFaint).monospacedDigit()
             }
             Spacer(minLength: 8)
@@ -76,7 +71,7 @@ struct PrayerOffsetsView: View {
                 step("minus", enabled: offset > -30) { change(p, -1) }
                     .accessibilityLabel(loc("تقديم %1$@ دقيقة", p.title))
                 Text(offsetText(offset))
-                    .font(.system(size: Theme.scaled(15, cap: 1.35), weight: .semibold, design: .rounded))
+                    .font(.system(size: Theme.scaled(15, cap: 1.35), weight: .semibold, design: Digits.design))
                     .foregroundStyle(offset == 0 ? Theme.inkFaint : Theme.ink)
                     .monospacedDigit()
                     .frame(minWidth: 48)
@@ -117,12 +112,12 @@ struct PrayerOffsetsView: View {
     }
 
     private func offsetText(_ m: Int) -> String {
-        m == 0 ? "0" : (m > 0 ? "+\(m.counterText)" : "−\(abs(m).counterText)")
+        m == 0 ? 0.counterText : (m > 0 ? "+\(m.counterText)" : "−\(abs(m).counterText)")
     }
 
     private func clock(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = store.placeTimeZone
         f.dateFormat = "h:mm a"
         return f.string(from: d)

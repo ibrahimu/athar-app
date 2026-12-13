@@ -95,14 +95,27 @@ struct HajjView: View {
         .pressable()
     }
 
+    private static let footerRef = AyahRef(surah: 2, ayah: 196)
+
+    /// أول مقطعٍ من البقرة 196 مقروءًا من البيانات لا مكتوبًا باليد — بخطّ المجمع
+    /// كخاتمة الإعدادات، والنسخُ إن غاب الخطّ.
+    @ViewBuilder
     private var footer: some View {
-        // بلا قوسين مزخرفين: خطّ Noto Naskh المضمَّن لا يحوي ﴿ ﴾ فتظهر نقاطًا
-        // مشوّهة في ذيل الصفحة — كما في ورقة التفسير سواءً بسواء.
-        Text("وَأَتِمُّوا۟ ٱلْحَجَّ وَٱلْعُمْرَةَ لِلَّهِ")
-            .font(Theme.dhikrFont(size: 16))
+        if let plain = AyahTypography.plainClause(Self.footerRef, 0) {
+            Group {
+                if let uthmani = AyahTypography.uthmaniClause(Self.footerRef, 0) {
+                    Text(uthmani)
+                        .font(.custom(AyahTypography.uthmaniFontName,
+                                      size: 16 * AyahTypography.uthmaniScale, relativeTo: .body))
+                } else {
+                    Text(plain).font(Theme.dhikrFont(size: 16))
+                }
+            }
             .foregroundStyle(Theme.inkFaint)
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
+            .accessibilityLabel(plain)
+        }
     }
 }
 
@@ -158,7 +171,7 @@ struct HajjGuideView: View {
                         EightPointStar().stroke(Theme.iconTint(tint), lineWidth: 1)
                         // الرقم بالحبر: النجمة بلون النسك، والنصّ يحتاج تباينًا لا يضمنه الذهب الفاتح.
                         Text(index.counterText)
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.system(size: 15, weight: .semibold, design: Digits.design))
                             .foregroundStyle(Theme.ink)
                     }
                     .frame(width: 40, height: 40)

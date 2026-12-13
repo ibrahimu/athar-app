@@ -225,8 +225,9 @@ struct InkDot: View {
 
 // MARK: - علامة الشمس
 
-/// علامة «الآن» على خطّ اليوم: قرصٌ صغير في حلقةٍ رفيعة بينهما فُرجةٌ من الورق —
-/// كرمز الشمس القديم ☉. يُوضَع فوق الخطّ عند `DayLine.fraction(of: now)`.
+/// علامة «الآن» على خطّ اليوم: قرصٌ مصمت بلون العلامة في هالةٍ باهتة منه، بينهما فُرجةٌ
+/// من الورق. كانت حلقةً بقلبٍ صغير فتُشبه نقطةَ الصلاة الحاضرة بجوارها، فينتهي الخطّ
+/// بحلقتين لا يُعرف أيّهما «الآن». يُوضَع فوق الخطّ عند `DayLine.fraction(of: now)`.
 struct InkSunMark: View {
     var size: CGFloat = 12
     var ink: Color = Theme.mark
@@ -236,8 +237,9 @@ struct InkSunMark: View {
         let ink = Theme.marked(self.ink)
         return ZStack {
             Circle().fill(paper)
-            Circle().strokeBorder(ink, lineWidth: max(1, size * 0.11))
-            Circle().fill(ink).frame(width: size * 0.36, height: size * 0.36)
+            Circle().fill(ink.opacity(0.22))
+            Circle().fill(paper).frame(width: size * 0.66, height: size * 0.66)
+            Circle().fill(ink).frame(width: size * 0.5, height: size * 0.5)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

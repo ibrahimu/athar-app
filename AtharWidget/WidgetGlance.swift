@@ -116,13 +116,13 @@ func glanceDetail(_ text: String) -> some View {
 /// أوقات الودجات بأرقام لاتينية وبمنطقة المكان — تنسيقٌ واحد يُخبَّأ لكل منطقة،
 /// فلا يُنشأ منسّقٌ جديد مع كل رسم.
 enum WidgetClock {
-    static let locale = Locale(identifier: "ar_SA@numbers=latn")
+    static var locale: Locale { Digits.locale }
 
     private static var cache: [String: DateFormatter] = [:]
     private static let lock = NSLock()
 
     static func formatter(_ format: String, zone: TimeZone, calendar: Calendar.Identifier = .gregorian) -> DateFormatter {
-        let key = "\(format)|\(zone.identifier)|\(calendar)"
+        let key = "\(format)|\(zone.identifier)|\(calendar)|\(Digits.style.rawValue)"
         lock.lock(); defer { lock.unlock() }
         if let f = cache[key] { return f }
         let f = DateFormatter()

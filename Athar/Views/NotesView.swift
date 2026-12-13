@@ -235,8 +235,7 @@ struct AyahNoteEditor: View {
                 Text(loc("%1$@ · الآية %2$@", Quran.surah(ref.surah)?.name ?? "", ref.ayah.counterText))
                     .font(Theme.display(13, weight: .medium))
                     .foregroundStyle(Theme.inkFaint)
-                // يُفتح من خيارات الآية في القارئ كورقة التفسير، فيتبع خطَّ صفحتها.
-                AyahText(ref: ref, size: 19, rule: .reader)
+                AyahText(ref: ref, size: 19)
             }
             .frame(maxWidth: .infinity)
         }
@@ -256,7 +255,7 @@ private struct NoteRecoveryView: View {
     private static let stamp: DateFormatter = {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "d MMMM yyyy · HH:mm"
         return f
     }()
@@ -315,7 +314,7 @@ private struct NoteRecoveryView: View {
                 HStack(spacing: 10) {
                     // النسخة المهاجرة من الصيغة القديمة لا تاريخ لها؛ لا يُختلق لها ختم.
                     if revision.date > .distantPast {
-                        Text(Self.stamp.string(from: revision.date))
+                        Text(Digits.string(Self.stamp.string(from: revision.date)))
                             .font(Theme.display(11))
                             .foregroundStyle(Theme.inkFaint)
                     }

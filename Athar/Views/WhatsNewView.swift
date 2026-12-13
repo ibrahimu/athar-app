@@ -27,7 +27,7 @@ struct WhatsNewView: View {
         .init(id: "comfort", icon: "textformat.size.larger", accent: "calm", title: "القراءة المريحة", detail: "", tab: .mushaf),
         .init(id: "studio", icon: "photo.on.rectangle.angled", accent: "gold", title: "استوديو الآيات", detail: "", tab: .phrases),
         .init(id: "giving", icon: "heart.fill", accent: "maghrib", title: "العطاء", detail: "", tab: .giving),
-        .init(id: "ink", icon: "paintpalette.fill", accent: "dusk", title: "هوية جديدة باثني عشر لونًا وثمانية نقوش", detail: "", tab: nil),
+        .init(id: "ink", icon: "paintpalette.fill", accent: "dusk", title: "هوية جديدة باثني عشر لونًا وثمانية نقوش", detail: "", tab: .settings),
         .init(id: "travel", icon: "airplane", accent: "sea", title: "وضع السفر بضغطة", detail: "", tab: .prayer),
         .init(id: "athan", icon: "bell.badge.fill", accent: "noon", title: "أذان أوثق", detail: "", tab: .prayer),
     ]

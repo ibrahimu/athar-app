@@ -4,8 +4,37 @@ import SwiftUI
 /// وشرحه يبدآن من حافّةٍ واحدة — فتصطفّ الأيقونات عمودًا والنصوص عمودًا، مهما
 /// اختلف عرض الرمز أو طول الاسم. كانت الأيقونة والاسم يتوسّطان البلاطة معًا،
 /// فيقع كل رمزٍ في موضعٍ غير موضع جاره وتبدو الخانة مائلة.
+///
+/// النقرة تُبرز البلاطة فورًا، ويُطبَّق الوضع على المصحف بعدها بلحظة: إعادة رسم الصفحة
+/// ثقيلة، فلو جرت في النقرة نفسها لتأخّر الإبراز وعلقت الورقة حتى تنتهي.
 struct ReadingModePicker: View {
+    /// ما اختاره القارئ ولم يُطبَّق بعد — يمرّره الأب ليبدّل خاناته معه فورًا.
+    var pending: Binding<ReadingMode?>? = nil
+
     @EnvironmentObject private var store: AtharStore
+    @State private var picked: ReadingMode?
+    @State private var apply: DispatchWorkItem?
+
+    /// المُبرَز: آخر ما نُقر، ثم ما في المخزن.
+    private var current: ReadingMode { pending?.wrappedValue ?? picked ?? store.readingMode }
+
+    /// المهلة قبل التطبيق: بقدر حركة الخانات تحت الشبكة، فلا تتقطّع.
+    static let applyDelay = Motion.standard
+
+    private func choose(_ mode: ReadingMode) {
+        guard mode != current else { return }
+        Haptics.tap(enabled: store.hapticsEnabled)
+        picked = mode
+        pending?.wrappedValue = mode
+        apply?.cancel()
+        let work = DispatchWorkItem {
+            store.readingMode = mode
+            picked = nil
+            pending?.wrappedValue = nil
+        }
+        apply = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.applyDelay, execute: work)
+    }
 
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
@@ -21,10 +50,9 @@ struct ReadingModePicker: View {
     }
 
     private func tile(_ mode: ReadingMode) -> some View {
-        let on = store.readingMode == mode
+        let on = current == mode
         return Button {
-            store.readingMode = mode
-            Haptics.tap(enabled: store.hapticsEnabled)
+            choose(mode)
         } label: {
             HStack(spacing: 10) {
                 // رقاقة الأيقونة المشتركة في عمودٍ ثابت: صبغةٌ خفيفة ورمزٌ بلون العلامة،

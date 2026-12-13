@@ -52,7 +52,8 @@ struct RadioView: View {
                     Text(source.title)
                         .font(Theme.display(22, weight: .bold))
                         .foregroundStyle(Theme.ink)
-                    RadioLivePill(color: Theme.danger)
+                    // «مباشر» أحمر أثناء البثّ وحده، ورماديٌّ حين يتوقّف.
+                    RadioLivePill(color: playing ? Theme.danger : Theme.inkFaint)
                         .padding(.top, 2)
                 }
                 playButton

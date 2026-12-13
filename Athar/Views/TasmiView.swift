@@ -12,6 +12,20 @@ struct TasmiView: View {
     private var tint: Color { Theme.accent(for: AppTab.hifz.accentKey) }
     private var current: AyahRef { refs[min(index, refs.count - 1)] }
     private var words: [String] { (Quran.text(current) ?? "").ayahWords }
+    /// كلمات الآية بنصّ المجمع لترسم بخطّه كما في المصحف — كلمةً مقابل كلمة من نصّ
+    /// التطبيق الذي يُطابَق عليه التسميع. فإن اختلف العدد أو حروف كلمةٍ عن مقابلها
+    /// رُسمت الآية كلّها بنصّ التطبيق ونسخه، فلا تُلوَّن كلمةٌ بحال غيرها.
+    private var uthmaniWords: [String]? {
+        guard store.ayahFont == .uthmani,
+              let whole = AyahTypography.uthmani([current], marker: false) else { return nil }
+        let theirs = whole.split(separator: " ").map(String.init)
+        let ours = words
+        guard theirs.count == ours.count else { return nil }
+        for (a, b) in zip(theirs, ours) where AyahTypography.consonants(a) != AyahTypography.consonants(b) {
+            return nil
+        }
+        return theirs
+    }
     private var states: [ArabicMatch.WordState] {
         ArabicMatch.align(target: words, spoken: engine.transcript.split(separator: " ").map(String.init))
     }
@@ -66,20 +80,25 @@ struct TasmiView: View {
     /// (أخضر إن صحّت وأحمر إن فاتت) — بلا تعبئةٍ ملوّنة خلفها.
     private var ayahCard: some View {
         AtharCard(padding: 18) {
+            let shown = uthmaniWords
+            let font: Font = shown != nil
+                ? .custom(AyahTypography.uthmaniFontName,
+                          size: 24 * AyahTypography.uthmaniScale * CGFloat(store.mushafFontScale), relativeTo: .body)
+                : Theme.dhikrFont(size: 24, scale: store.mushafFontScale)
             FlowLayout(lineSpacing: 12, wordSpacing: 6) {
-                ForEach(Array(words.enumerated()), id: \.offset) { i, w in
+                ForEach(Array((shown ?? words).enumerated()), id: \.offset) { i, w in
                     let st = i < states.count ? states[i] : .pending
                     if st == .mark {
                         // رمزٌ بلا حرف («۩») ليس كلمةً تُسمَّع: يُرسم كما في المصحف، ولا لوحَ له حين يُخفى النص.
                         if !hideText {
                             Text(w)
-                                .font(Theme.dhikrFont(size: 24, scale: store.mushafFontScale))
+                                .font(font)
                                 .foregroundStyle(Theme.ink)
                                 .padding(.vertical, 2)
                         }
                     } else {
                         Text(w)
-                            .font(Theme.dhikrFont(size: 24, scale: store.mushafFontScale))
+                            .font(font)
                             .foregroundStyle(color(for: st))
                             .opacity(hideText && st == .pending ? 0 : 1)
                             .padding(.horizontal, 3).padding(.vertical, 2)
@@ -146,7 +165,7 @@ struct TasmiView: View {
         let pct = Int((score * 100).rounded())
         return AtharCard(padding: 16) {
             VStack(spacing: 8) {
-                Text(verbatim: "\(pct.counterText)٪").font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: .rounded)).foregroundStyle(Theme.iconTint(tint))
+                Text(verbatim: "\(pct.percentText)").font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: Digits.design)).foregroundStyle(Theme.iconTint(tint))
                 InkStroke(progress: score, weight: 2, ink: Theme.iconTint(tint))
                     .frame(maxWidth: 180)
                     .accessibilityHidden(true)

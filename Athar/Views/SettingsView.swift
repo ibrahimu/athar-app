@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// جذر الإعدادات: «التفضيلات» أولًا — بطاقةٌ واحدة بأبواب صفحاتها الأربع (الصلاة،
 /// التذكيرات، المصحف، البيانات)، فالموقع والأذان أكثر ما يُفتح له هذا الباب — ثم
@@ -108,6 +109,9 @@ struct SettingsView: View {
 
                 SettingsDivider()
                 ayahFontChips
+
+                SettingsDivider()
+                digitChips
 
                 SettingsDivider()
                 lighting
@@ -230,6 +234,65 @@ struct SettingsView: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
+    /// صيغة الأرقام في التطبيق كله: رقاقتان، كلٌّ منها مكتوبة بأرقامها.
+    private var digitChips: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                IconChip(icon: "number", tint: Theme.accent(for: "gold"), size: .md)
+                Text(loc("صيغة الأرقام"))
+                    .font(Theme.display(16, weight: .regular))
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                ForEach(DigitStyle.allCases) { style in digitChip(style) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(loc("صيغة الأرقام"))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
+    private func digitChip(_ style: DigitStyle) -> some View {
+        let on = store.digitStyle == style
+        return Button {
+            // كالخط: الشاشات تُعاد بالصيغة الجديدة عند مغادرة «الإعدادات» لا في وسطها.
+            store.inSettings = true
+            withAnimation(Motion.gentle) { store.digitStyle = style }
+            // الودجات والساعة تقرأ الصيغة نفسها: تُنعَش الآن لا في دورتها التالية.
+            WidgetCenter.shared.reloadAllTimelines()
+            WatchSync.shared.push(store: store)
+            if store.liveActivityEnabled { LiveActivityManager.sync(store: store) }
+            Task { await Reminders.rescheduleAll(store: store) }   // نصوص التنبيهات تُكتب عند الجدولة
+            Haptics.tap(enabled: store.hapticsEnabled)
+        } label: {
+            // كرقائق الخطّين فوقها: العيّنة بخطٍّ واحد وحجمٍ واحد في الحالين، وتحتها اسمها.
+            VStack(spacing: 3) {
+                Text(verbatim: style.sample)
+                    .font(.system(size: Theme.scaled(16), weight: .medium))
+                    .foregroundStyle(Theme.ink)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(height: Theme.scaled(34))
+                    .accessibilityHidden(true)
+                Text(style == .latn ? loc("عربية") : loc("هندية"))
+                    .font(Theme.display(11, weight: on ? .semibold : .regular))
+                    .foregroundStyle(Theme.choiceInk(on))
+                    .lineLimit(1)
+                    .frame(height: Theme.scaled(16))
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: Theme.scaled(64))
+            .padding(.vertical, 8)
+            .settingsInkChoice(on)
+        }
+        .pressable()
+        .accessibilityLabel(style.sample)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private var fontScale: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
@@ -238,7 +301,7 @@ struct SettingsView: View {
                     .font(Theme.display(16, weight: .regular))
                     .foregroundStyle(Theme.ink)
                 Spacer()
-                SettingsValue(text: String(format: "%.0f٪", store.fontScale * 100))
+                SettingsValue(text: Int((store.fontScale * 100).rounded()).percentText)
             }
 
             HStack(spacing: 10) {
@@ -249,7 +312,7 @@ struct SettingsView: View {
                 )
                 .tint(Theme.mark)
                 .accessibilityLabel(loc("rowFont"))
-                .accessibilityValue(String(format: "%.0f٪", store.fontScale * 100))
+                .accessibilityValue(Int((store.fontScale * 100).rounded()).percentText)
                 Text("أ").font(.system(size: Theme.scaled(21))).foregroundStyle(Theme.inkFaint)
             }
 
@@ -394,7 +457,7 @@ struct SettingsView: View {
                         get: { store.countTapArea },
                         set: { store.countTapArea = $0 }))
                 SettingsDivider()
-                SettingsRow(icon: "hand.tap.fill", tint: Theme.accent(for: "gold"), title: loc("rowHaptics")) {
+                SettingsRow(icon: "iphone.radiowaves.left.and.right", tint: Theme.accent(for: "gold"), title: loc("rowHaptics")) {
                     Toggle("", isOn: Binding(
                         get: { store.hapticsEnabled },
                         set: { store.hapticsEnabled = $0 }
@@ -519,38 +582,8 @@ struct SettingsView: View {
 
     private static let blessingRef = AyahRef(surah: 2, ayah: 110)
 
-    /// ما بين الوقفين من البقرة 110 بنصّ المجمع: يُعدّ موضعُ المقطع كلماتٍ في نصّ التطبيق
-    /// ثم تُقتطع الكلمات نفسها من نصّ المجمع، ولا يُعاد إلا إن طابقت حروفُه الصحيحة
-    /// حروفَ المقطع في نصّ التطبيق (الرسمان يختلفان في حروف المدّ لا في سواها).
     private static func uthmaniClause(_ ref: AyahRef, _ index: Int) -> String? {
-        guard let plain = Quran.text(ref),
-              let clause = AyahTypography.plainClause(ref, index),
-              let whole = AyahTypography.uthmani([ref], marker: false) else { return nil }
-        func words(_ text: String) -> [String] {
-            text.unicodeScalars.split(separator: " ")
-                .map { String(String.UnicodeScalarView($0)) }
-                .filter { !AyahTypography.skeleton($0).isEmpty }
-        }
-        // كلمات المقاطع السابقة في نصّ التطبيق.
-        var offset = 0
-        for i in 0..<index {
-            guard let c = AyahTypography.plainClause(ref, i) else { return nil }
-            offset += words(c).count
-        }
-        let count = words(clause).count
-        let ours = words(whole)
-        guard count > 0, ours.count >= offset + count, words(plain).count == ours.count else { return nil }
-        var slice = Array(ours[offset..<(offset + count)])
-        // علامة وقفٍ ملتحمةٌ بآخر كلمة (لا مسافة قبلها) لا تُعرض في المقطع.
-        if var last = slice.last?.unicodeScalars {
-            while let tail = last.last, (0x06D6...0x06DC).contains(tail.value) || tail.value == 0x20 {
-                last.removeLast()
-            }
-            slice[slice.count - 1] = String(last)
-        }
-        let text = slice.joined(separator: " ")
-        guard AyahTypography.consonants(text) == AyahTypography.consonants(clause) else { return nil }
-        return text
+        AyahTypography.uthmaniClause(ref, index)
     }
 
     private var blessing: some View {
@@ -590,7 +623,7 @@ struct SettingsView: View {
     private var appVersion: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-        return "\(v) (\(b))"
+        return Digits.string("\(v) (\(b))")
     }
 }
 

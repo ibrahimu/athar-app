@@ -81,7 +81,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .tasbih:     return "circle.hexagongrid.fill"
         case .hajj:       return "cube.fill"              // احتياط فقط — الظاهر دائمًا كعبة مرسومة
         case .qibla:      return "location.north.line.fill"
-        case .hifz:       return "brain.head.profile"
+        case .hifz:       return "brain.head.profile.fill"
         case .recitation: return "waveform"
         case .khatmah:    return "books.vertical.fill"
         case .wird:       return "bookmark.fill"
@@ -405,6 +405,12 @@ extension AtharStore {
             AppFont.current = newValue
             objectWillChange.send()
         }
+    }
+
+    /// صيغة الأرقام في الواجهة كلها — المفتاح نفسه الذي تقرؤه Digits في كل هدف.
+    var digitStyle: DigitStyle {
+        get { DigitStyle(rawValue: defaults.string(forKey: Digits.key) ?? "") ?? .latn }
+        set { defaults.set(newValue.rawValue, forKey: Digits.key); objectWillChange.send() }
     }
 
     var appearance: AppearanceMode {

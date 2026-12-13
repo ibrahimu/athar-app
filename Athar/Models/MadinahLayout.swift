@@ -402,9 +402,10 @@ struct MadinahPageMetrics: Equatable {
     static let band: CGFloat = 12
     /// ما بين الإطار والنصّ أفقيًّا.
     static let pad: CGFloat = 7
-    /// رأس الصفحة (اسم السورة والجزء) وذيلها (رقمها) داخل الإطار.
+    /// رأس الصفحة (السورة ورقم الصفحة والجزء) داخل الإطار، وتحت النصّ فسحةٌ يسيرة —
+    /// رقم الصفحة صار في الرأس فلا ذيل له.
     static let header: CGFloat = 26
-    static let footer: CGFloat = 26
+    static let footer: CGFloat = 12
     /// ما بين حافّة الشاشة والإطار.
     static let outer: CGFloat = 8
     /// أعرض نصٍّ يُقرأ: فوقه يكبر الخطّ عن حاجة العين (اللوح).
@@ -415,19 +416,25 @@ struct MadinahPageMetrics: Equatable {
 
     let textSize: CGSize
     let scrolls: Bool
+    /// ما فوق النصّ داخل الإطار: الرأس، أو فسحة الذيل نفسها في «القراءة الصافية»
+    /// حيث لا رأس — فتتوسّط الأسطر الإطار.
+    var top: CGFloat = MadinahPageMetrics.header
 
     /// حجم الإطار كاملًا.
     var pageSize: CGSize {
         CGSize(width: textSize.width + 2 * (Self.band + Self.pad),
-               height: textSize.height + 2 * Self.band + Self.header + Self.footer)
+               height: textSize.height + 2 * Self.band + top + Self.footer)
     }
 
     /// موضع النصّ داخل الإطار.
-    var textOrigin: CGPoint { CGPoint(x: Self.band + Self.pad, y: Self.band + Self.header) }
+    var textOrigin: CGPoint { CGPoint(x: Self.band + Self.pad, y: Self.band + top) }
 
     var fontSize: CGFloat { MadinahTypesetter.fontSize(forWidth: textSize.width) }
 
-    static func fit(available: CGSize) -> MadinahPageMetrics {
+    /// في «القراءة الصافية» يبقى مقاس النصّ نفسه (فلا يُعاد رصّ الأسطر)، ويقصر
+    /// الإطار بقدر الرأس الغائب.
+    static func fit(available: CGSize, pure: Bool = false) -> MadinahPageMetrics {
+        let top = pure ? footer : header
         let chromeH = 2 * (outer + band + pad)
         let chromeV = 2 * band + header + footer
         let width = max(120, min(available.width - chromeH, maxTextWidth))
@@ -437,15 +444,15 @@ struct MadinahPageMetrics: Equatable {
         if byHeight >= byWidth {
             // يسع: الخطّ بعرضه، والأسطر تتنفّس بما زاد إلى حدّ.
             let lineHeight = min(room / 15, byWidth * maxLeading)
-            return MadinahPageMetrics(textSize: CGSize(width: width, height: lineHeight * 15), scrolls: false)
+            return MadinahPageMetrics(textSize: CGSize(width: width, height: lineHeight * 15), scrolls: false, top: top)
         }
         if byHeight >= byWidth * shrinkFloor {
             // يضيق قليلًا: تصغر الصفحة كلّها بنسبتها لتدخل بلا تمرير.
             let w = byHeight * MadinahTypesetter.emsPerLine
-            return MadinahPageMetrics(textSize: CGSize(width: w, height: room), scrolls: false)
+            return MadinahPageMetrics(textSize: CGSize(width: w, height: room), scrolls: false, top: top)
         }
         // أقصر من أن يحملها (الهاتف المائل): تبقى بعرضها وتُمرَّر.
         let lineHeight = byWidth * MadinahTypesetter.idealLeading
-        return MadinahPageMetrics(textSize: CGSize(width: width, height: lineHeight * 15), scrolls: true)
+        return MadinahPageMetrics(textSize: CGSize(width: width, height: lineHeight * 15), scrolls: true, top: top)
     }
 }

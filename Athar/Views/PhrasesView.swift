@@ -39,8 +39,6 @@ struct PhrasesView: View {
                         .font(Theme.display(16, weight: .bold)).foregroundStyle(Theme.ink)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Text(verbatim: "النصوص: \(phrases.count.counterText)")
-                        .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                     if !phrases.isEmpty {
                         // واحدةً واحدة بالسحب — من أوّل القائمة، أو من أيّ بطاقةٍ بلمس نصّها.
                         Button {

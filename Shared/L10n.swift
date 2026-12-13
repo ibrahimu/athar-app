@@ -56,6 +56,12 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 /// الترجمة: مفتاح ← لغة المستخدم، وإلا الإنجليزية، وإلا العربية.
 /// القراءة من مجموعة التطبيقات المشتركة لتعمل في الويدجتات أيضًا.
 func loc(_ key: String) -> String {
+    // أرقام كل نصٍّ في الواجهة بالصيغة المختارة — القوالب (%1$@) تبقى سليمة.
+    Digits.string(locRaw(key))
+}
+
+/// الترجمة كما هي في الجدول، بلا تبديل أرقام.
+func locRaw(_ key: String) -> String {
     let stored = UserDefaults(suiteName: AtharStore.appGroup)?
         .string(forKey: "athar.language") ?? "system"
     let lang: AppLanguage = AppConfig.arabicOnly
@@ -71,11 +77,11 @@ func loc(_ key: String) -> String {
 /// نسخة بقوالب: القالب يحوي %1$@ و%2$@ … وتُستبدل بالوسائط بترتيبها.
 /// يسمح للترجمة بإعادة ترتيب الأرقام (مثل الأردية) دون كسر المعنى.
 func loc(_ key: String, _ args: String...) -> String {
-    var s = loc(key)
+    var s = locRaw(key)
     for (i, a) in args.enumerated() {
         s = s.replacingOccurrences(of: "%\(i + 1)$@", with: a)
     }
-    return s
+    return Digits.string(s)
 }
 
 enum L10nTable {

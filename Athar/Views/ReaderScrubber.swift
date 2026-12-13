@@ -55,6 +55,8 @@ struct ReaderPositionLine: View {
     let onTap: () -> Void
     /// إفلاتٌ على صفحةٍ أخرى، أو خطوةٌ من VoiceOver.
     let onJump: (Int) -> Void
+    /// رقم الصفحة في السطر — يغيب حيث تحمل الصفحةُ رقمها مطبوعًا فيها، فلا يتكرّر.
+    var showsPage = true
 
     /// ارتفاع السطر والخطّ تحته. مجموعهما ارتفاع الشريط، وكلّه منطقة سحب.
     static let textHeight: CGFloat = 30
@@ -136,8 +138,10 @@ struct ReaderPositionLine: View {
         HStack(spacing: 8) {
             Text(loc("الجزء %1$@", MushafPosition.juz(ofPage: page).counterText))
                 .foregroundStyle(palette.accent)
-            separator
-            Text(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
+            if showsPage {
+                separator
+                Text(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
+            }
         }
     }
 

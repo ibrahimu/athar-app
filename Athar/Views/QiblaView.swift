@@ -216,8 +216,13 @@ struct QiblaView: View {
 
             // سهم القبلة — أكبر عنصر في الشاشة: مصمتٌ بلون العلامة، بلا ظلٍّ ولا توهّج.
             // قبل الانطباق أخفّ قليلًا، وعنده يكتمل لونُه.
-            QiblaArrow()
-                .fill(Theme.mark.opacity(isAligned ? 1 : 0.85))
+            // يُركَّب فوق سهمٍ بلون الورق ويُجمَع طبقةً واحدة: الخفّة لونٌ مصمت لا شفافية،
+            // فلا تظهر النجمة ولا الحلقة الشعرية من خلال رأس السهم.
+            ZStack {
+                QiblaArrow().fill(Theme.surface)
+                QiblaArrow().fill(Theme.mark.opacity(isAligned ? 1 : 0.85))
+            }
+                .compositingGroup()
                 .frame(width: 46, height: 128)
                 .offset(y: -46)
                 .rotationEffect(.degrees(arrowRotation))
@@ -304,8 +309,8 @@ struct QiblaView: View {
 
     /// «أدِر الجهاز 37° يمينًا» — نصّ واحد للقراءة المرئية ولقيمة القرص الصوتية.
     private func turnInstruction(_ off: Double) -> String {
-        String(format: loc("أدِر الجهاز %.0f° %@"), off,
-               turnDirection == .right ? loc("يمينًا") : loc("يسارًا"))
+        Digits.string(String(format: loc("أدِر الجهاز %.0f° %@"), off,
+               turnDirection == .right ? loc("يمينًا") : loc("يسارًا")))
     }
 
     // MARK: القراءة
@@ -313,8 +318,8 @@ struct QiblaView: View {
     private var readout: some View {
         VStack(spacing: 10) {
             if let q = qiblaBearing {
-                Text(String(format: "%.0f°", q))
-                    .font(.system(size: Theme.scaled(44, cap: 1.35), weight: .bold, design: .rounded))
+                Text(verbatim: Digits.string(String(format: "%.0f°", q)))
+                    .font(.system(size: Theme.scaled(44, cap: 1.35), weight: .bold, design: Digits.design))
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
                     .accessibilityHidden(true)
@@ -392,12 +397,12 @@ struct QiblaView: View {
 
     private var distanceText: String {
         let km = distanceKm
-        if km < 1 { return String(format: "%.0f م إلى الكعبة", km * 1000) }
+        if km < 1 { return Digits.string(String(format: "%.0f م إلى الكعبة", km * 1000)) }
         let f = NumberFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.numberStyle = .decimal
         f.maximumFractionDigits = 0
-        return "\(f.string(from: NSNumber(value: km)) ?? "\(Int(km))") كم إلى الكعبة"
+        return Digits.string("\(f.string(from: NSNumber(value: km)) ?? "\(Int(km))") كم إلى الكعبة")
     }
 
     // MARK: حالات خاصة

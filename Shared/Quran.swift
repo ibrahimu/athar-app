@@ -4,12 +4,21 @@ import Foundation
 
 struct Surah: Codable, Identifiable, Hashable {
     let id: Int
-    let name: String            // الاسم العربي: "الفاتحة"
+    /// اسمها في الملفّ المضمَّن كما رُسم في المصحف («النبإ»، «سبإ») — لا يُعرض.
+    let dataName: String
     let nameSimple: String      // "Al-Fatihah"
     let ayahCount: Int
     let revelation: String      // "مكية" أو "مدنية"
     let hasBasmalah: Bool
     let verses: [String]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, dataName = "name", nameSimple, ayahCount, revelation, hasBasmalah, verses
+    }
+
+    /// الاسم العربي في الواجهة كلّها (القوائم والعناوين والبحث والعزو والتنبيهات)
+    /// بإملائه الحديث: «النبأ» لا «النبإ». خطّ اسم السورة في رأس صفحة المدينة من حزمتها.
+    var name: String { SurahNames.display(id) ?? dataName }
 
     /// آية بترقيمها المألوف (١ فأعلى).
     func verse(_ number: Int) -> String? {
@@ -20,6 +29,37 @@ struct Surah: Codable, Identifiable, Hashable {
     var isMakki: Bool { revelation == "مكية" }
 }
 
+/// أسماء السور بإملائها الحديث المتداول في فهارس المصاحف وكتب التفسير — بترتيب المصحف.
+/// للعرض وحده: ملفّ المصحف المضمَّن يبقى كما هو، والآيات تُقرأ منه.
+enum SurahNames {
+    static func display(_ id: Int) -> String? {
+        guard id >= 1, id <= all.count else { return nil }
+        return all[id - 1]
+    }
+
+    static let all: [String] = [
+        "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام",
+        "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف",
+        "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف",
+        "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور",
+        "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم",
+        "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس",
+        "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى",
+        "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح",
+        "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر",
+        "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة",
+        "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم",
+        "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن",
+        "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ",
+        "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق",
+        "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد",
+        "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق",
+        "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر",
+        "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر",
+        "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس",
+    ]
+}
+
 /// مرجع آية: سورة ورقم.
 struct AyahRef: Codable, Hashable, Identifiable, Comparable {
     let surah: Int
@@ -27,6 +67,12 @@ struct AyahRef: Codable, Hashable, Identifiable, Comparable {
 
     var id: String { "\(surah):\(ayah)" }
     var display: String { "\(surah.counterText):\(ayah.counterText)" }
+
+    /// صيغة العزو الواحدة للآية في كل الشاشات: «سورة البقرة: ٢٥٥» — بلا قوسين.
+    var citation: String {
+        guard let name = Quran.surah(surah)?.name else { return "" }
+        return loc("سورة %1$@: %2$@", name, ayah.counterText)
+    }
 
     static func < (a: AyahRef, b: AyahRef) -> Bool {
         a.surah != b.surah ? a.surah < b.surah : a.ayah < b.ayah

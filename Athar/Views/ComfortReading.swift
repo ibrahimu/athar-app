@@ -269,9 +269,9 @@ private struct ComfortJustifiedText: UIViewRepresentable {
         paragraph.lineSpacing = lineSpacing
         paragraph.lineBreakMode = .byWordWrapping
         let font = UIFont(name: MadinahTypesetter.fontName, size: size) ?? .systemFont(ofSize: size)
-        let content = NSAttributedString(string: text, attributes: [
-            .font: font, .foregroundColor: UIColor(color), .paragraphStyle: paragraph,
-        ])
+        let ink = UIColor(color).resolvedColor(with: label.traitCollection)
+        let content = AyahMarker.attributed(text, fontName: MadinahTypesetter.fontName, size: size, color: ink,
+                                            attributes: [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph])
         if label.attributedText?.isEqual(to: content) != true { label.attributedText = content }
     }
 

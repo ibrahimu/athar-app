@@ -43,7 +43,6 @@ struct WirdView: View {
                     ring.appearStagger(0)
                     actions.appearStagger(1)
                     settings.appearStagger(2)
-                    note.appearStagger(3)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
@@ -74,32 +73,52 @@ struct WirdView: View {
         // من مقدار اليوم كوجه الساعة — يمتلئ منها بلون الورد ما قُرئ وتبقى البقيّة باهتة.
         ZStack {
             // تمام الورد: يتشرّب حبرُه في الورق ويبقى خطُّ جفافه حول الحلقة.
-            if done {
-                InkSoak(tint: ink, mark: 0, ring: 244)
-                    .frame(width: 250, height: 250)
-            }
             ProgressRing(progress: progress, color: ink, lineWidth: 3)
             WirdTicks(count: store.wirdTarget, done: store.wirdDoneToday,
                       ink: ink, faint: Theme.inkFaint)
                 .padding(9)
             VStack(spacing: 4) {
-                Text(store.wirdDoneToday.counterText)
-                    .font(.system(size: Theme.scaled(46, cap: 1.35), weight: .bold, design: .rounded))
-                    .foregroundStyle(ink)
-                    .contentTransition(.numericText())
+                // الصفر الهنديّ نقطةٌ وسط الحلقة لا تُقرأ عددًا: قبل أول آية «لم تبدأ».
+                // السطر بارتفاع الرقم في الحالين، فلا يقفز ما تحته بين «لم تبدأ» والعدد.
+                ZStack {
+                    Text(verbatim: "0")
+                        .font(.system(size: Theme.scaled(46, cap: 1.35), weight: .bold, design: Digits.design))
+                        .hidden()
+                    if store.wirdDoneToday == 0 {
+                        Text(loc("لم تبدأ"))
+                            .font(Theme.display(24, weight: .bold))
+                            .foregroundStyle(ink)
+                    } else {
+                        Text(store.wirdDoneToday.counterText)
+                            .font(.system(size: Theme.scaled(46, cap: 1.35), weight: .bold, design: Digits.design))
+                            .foregroundStyle(ink)
+                            .contentTransition(.numericText())
+                    }
+                }
                 // «من ٥ آيات» لا «من ٥ آية»: تمييز العدد في Int.ayahCountText.
                 Text(verbatim: "من \(store.wirdTarget.ayahCountText)")
                     .font(Theme.display(13)).foregroundStyle(Theme.inkFaint)
-                if done {
-                    Text(loc("تمّ وردك اليوم"))
-                        .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(inkText)
-                        .padding(.top, 2)
-                }
+                // حاضرٌ في التخطيط دائمًا (خفيًّا قبل التمام) فلا تنزاح الكتلة عند ظهوره.
+                Text(loc("تمّ وردك اليوم"))
+                    .font(Theme.display(12, weight: .semibold))
+                    .foregroundStyle(inkText)
+                    .padding(.top, 2)
+                    .opacity(done ? 1 : 0)
+                    .accessibilityHidden(!done)
             }
         }
         .frame(width: 210, height: 210)
+        // تمام الورد: يتشرّب حبرُه في الورق ويبقى خطُّ جفافه حول الحلقة —
+        // خلفيةٌ خارج التخطيط، فلا تكبر الحلقة عند التمام.
+        .background {
+            if done {
+                InkSoak(tint: ink, mark: 0, ring: 244)
+                    .frame(width: 250, height: 250)
+            }
+        }
         .padding(.top, 8)
+        // أثر التشرّب يمتدّ خارج الحلقة: مسافةٌ تفصلها عن زرّ «قرأت آية» فلا تلتصق به.
+        .padding(.bottom, 22)
         .animation(Motion.smooth, value: done)
     }
 
@@ -131,13 +150,14 @@ struct WirdView: View {
             .pressable()
             .disabled(store.wirdDoneToday == 0)
             .accessibilityLabel(loc("تصفير ورد اليوم"))
-        }
-        .confirmationDialog(loc("تصفير ورد اليوم؟"), isPresented: $confirmReset, titleVisibility: .visible) {
-            Button(loc("تصفير"), role: .destructive) {
-                store.wirdDoneToday = 0
-                Haptics.tap(enabled: store.hapticsEnabled)
+            // على الزرّ نفسه لا على الصفّ: فيشير سهم النافذة إليه لا إلى «قرأت آية».
+            .confirmationDialog(loc("تصفير ورد اليوم؟"), isPresented: $confirmReset, titleVisibility: .visible) {
+                Button(loc("تصفير"), role: .destructive) {
+                    store.wirdDoneToday = 0
+                    Haptics.tap(enabled: store.hapticsEnabled)
+                }
+                Button(loc("cancel"), role: .cancel) {}
             }
-            Button(loc("cancel"), role: .cancel) {}
         }
     }
 
@@ -154,7 +174,7 @@ struct WirdView: View {
                                 Haptics.tap(enabled: store.hapticsEnabled)
                             } label: {
                                 Text(n.counterText)
-                                    .font(.system(size: Theme.scaled(14), weight: on ? .bold : .medium, design: .rounded))
+                                    .font(.system(size: Theme.scaled(14), weight: on ? .bold : .medium, design: Digits.design))
                                     .foregroundStyle(on ? inkText : Theme.inkSoft)
                                     .frame(width: 36, height: 32)
                                     // المختار حدُّه ونصّه بلون الورد على صبغةٍ خفيفة منه، وغيره بحدٍّ شعري.
@@ -209,16 +229,6 @@ struct WirdView: View {
             }
         }
         .animation(Motion.smooth, value: store.wirdEnabled)
-    }
-
-    private var note: some View {
-        // النص الشرعي بخطّ النسخ ولون الحبر (لا صبغة)، والشرح تحته بخطّ الواجهة الخافت.
-        Text("«أحبُّ الأعمال إلى الله أدومها وإن قلّ» (متفق عليه)")
-            .font(Theme.naskhFont(size: 14, scale: store.fontScale))
-            .foregroundStyle(Theme.inkSoft)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
     }
 }
 

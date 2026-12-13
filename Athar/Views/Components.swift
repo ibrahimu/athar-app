@@ -2,18 +2,30 @@ import SwiftUI
 
 // MARK: - Screen background
 
-/// خلفية الشاشة: ورقٌ مصمت بنقش هندسي محفور ناعم جدًا (يُحسّ ولا يُقرأ).
-/// مسطّحة تمامًا: لا وهج ولا غسالة لونية. `tint` و`secondary` باقيان في التوقيع
-/// حتى لا تنكسر الشاشات التي تمرّر لونها، ولا يُرسم بهما شيء.
+/// خلفية الشاشة: ورق الطابع بتدرّج رأسيّ دافئ خفيف (Theme.canvasGradient) ونقش هندسي
+/// محفور ناعم جدًا (يُحسّ ولا يُقرأ). لا وهج ولا غسالة لونية. `tint` و`secondary` باقيان
+/// في التوقيع حتى لا تنكسر الشاشات التي تمرّر لونها، ولا يُرسم بهما شيء.
+///
+/// `theme` و`pattern` يُلتقطان من الحاضر عند البناء: فكل إعادة بناءٍ من الأب بعد تبديل
+/// الطابع أو النقش تغيّر مدخلاتها فيُعاد رسمها، ولا تبقى بألوان الطابع السابق.
 struct AtharBackground: View {
     var tint: Color = Theme.accent
     var secondary: Color? = nil
     var motif: Bool = true
+    var theme: AppTheme = Theme.current
+    var pattern: BackgroundPattern = BackgroundPattern.current
 
     var body: some View {
-        Theme.canvas
-            .overlay { if motif { PaperMotif().allowsHitTesting(false) } }  // نقش الورق كامل الصفحة
+        Theme.canvasGradient(for: theme)
+            .overlay { if motif { PaperMotif(pattern: pattern).allowsHitTesting(false) } }  // نقش الورق كامل الصفحة
             .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// خلفية الشاشة الموحّدة (تدرّج الورق + النقش) خلف المحتوى — انظر AtharBackground.
+    func atharBackground(motif: Bool = true) -> some View {
+        background { AtharBackground(motif: motif) }
     }
 }
 
@@ -311,7 +323,7 @@ struct AtharSheetChrome: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .presentationBackground(Theme.canvas)
+            .presentationBackground(Theme.canvasGradient(for: store.effectiveTheme))
             .presentationCornerRadius(Theme.Radius.xl)
             .presentationDragIndicator(.visible)
             .environment(\.layoutDirection, AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection)
@@ -321,6 +333,78 @@ struct AtharSheetChrome: ViewModifier {
 extension View {
     /// كسوة الأوراق الموحّدة — انظر AtharSheetChrome.
     func atharSheetChrome() -> some View { modifier(AtharSheetChrome()) }
+}
+
+// MARK: - الرجوع والإغلاق
+
+/// زرّ الرجوع أو الإغلاق المستدير — دائرةٌ بخطٍّ رفيع كزرّ الإغلاق في ورقة التفسير،
+/// وهدف لمسٍ بأربعٍ وأربعين نقطة.
+struct RoundNavButton: View {
+    enum Kind { case back, close }
+    let kind: Kind
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: kind == .back ? "chevron.backward" : "xmark")
+                .font(.system(size: Theme.scaled(kind == .back ? 14 : 12), weight: .semibold))
+                .foregroundStyle(Theme.inkSoft)
+                .frame(width: 32, height: 32)
+                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .pressable(scale: 0.9)
+        .accessibilityLabel(kind == .back ? loc("رجوع") : loc("إغلاق"))
+    }
+}
+
+/// ورقةٌ بلا شريط تنقّل: زرّ إغلاقٍ مستدير في رأسها، فوق المحتوى لا عليه.
+private struct SheetCloseBar: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Spacer(minLength: 0)
+                RoundNavButton(kind: .close) { dismiss() }
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
+        }
+    }
+}
+
+/// شاشةٌ في غطاءٍ كامل (قسمٌ أو وجهةٌ فُتحت من «سيري» أو رابط أو بحث): زرّ رجوعٍ
+/// في موضع زرّ النظام، يطوي الغطاء كلّه.
+private struct CoverBackButton: ViewModifier {
+    let action: () -> Void
+    /// الشاشة ترسم زرّ رجوعها بنفسها (قارئ المصحف) — فلا يُضاف زرٌّ ثانٍ بلونٍ آخر.
+    @State private var ownsBack = false
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(OwnsBackButtonKey.self) { ownsBack = $0 }
+            .toolbar {
+                if !ownsBack {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: action) {
+                            Image(systemName: "chevron.backward")
+                                .font(.system(size: 17, weight: .semibold))
+                        }
+                        .accessibilityLabel(loc("رجوع"))
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    /// زرّ إغلاقٍ مستدير لورقةٍ لا شريط تنقّل فيها.
+    func sheetCloseButton() -> some View { modifier(SheetCloseBar()) }
+    /// زرّ رجوعٍ لجذر غطاءٍ كامل.
+    func coverBackButton(_ action: @escaping () -> Void) -> some View { modifier(CoverBackButton(action: action)) }
 }
 
 // MARK: - Haptics
@@ -653,7 +737,7 @@ struct SurahMedallion: View {
                 .stroke(tint.opacity(0.35), lineWidth: 0.7)
                 .padding(5)
             Text(number.counterText)
-                .font(.system(size: size * 0.28, weight: .semibold, design: .rounded))
+                .font(.system(size: size * 0.28, weight: .semibold, design: Digits.design))
                 .foregroundStyle(tint)
         }
         .frame(width: size, height: size)
@@ -669,12 +753,8 @@ struct AyahMedallion: View {
     var size: CGFloat = 26
     var tint: Color = Theme.ornament
 
-    private var arabicDigits: String {
-        let ar = Array("٠١٢٣٤٥٦٧٨٩")
-        return String(String(number).compactMap { c in
-            c.wholeNumberValue.map { ar[$0] }
-        })
-    }
+    /// رقم الآية بصيغة الأرقام المختارة — الزخرفة من الواجهة لا من النص.
+    private var arabicDigits: String { number.digits }
 
     var body: some View {
         ZStack {

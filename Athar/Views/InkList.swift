@@ -147,7 +147,7 @@ private struct InkRowProgressValue: ViewModifier {
     let progress: Double?
     func body(content: Content) -> some View {
         if let progress {
-            content.accessibilityValue(loc("%1$@٪", Int((min(1, max(0, progress)) * 100).rounded()).counterText))
+            content.accessibilityValue(Int((min(1, max(0, progress)) * 100).rounded()).percentText)
         } else {
             content
         }
@@ -171,13 +171,18 @@ extension InkRow where Trailing == InkRowAccessoryView {
 struct InkRowAccessoryView: View {
     let accessory: InkRowAccessory
     var tint: Color = Theme.mark
+    /// ما أُتمّ اليوم: علامة صحٍّ بلون الصفّ قبل السهم — واحدةٌ في الأذكار والصلاة والرئيسة.
+    var done: Bool = false
 
     var body: some View {
         switch accessory {
         case .none:
             EmptyView()
         case .chevron:
-            chevron
+            HStack(spacing: 10) {
+                if done { InkDoneCheck(tint: tint).accessibilityHidden(true) }
+                chevron
+            }
         case .value(let text):
             HStack(spacing: 6) {
                 Text(text)
@@ -202,6 +207,17 @@ struct InkRowAccessoryView: View {
             .font(.system(size: Theme.scaled(12), weight: .semibold))
             .foregroundStyle(Theme.inkFaint)
             .accessibilityHidden(true)
+    }
+}
+
+/// علامة «تمّ اليوم» الصغيرة: صحٌّ بلون العلامة، يكبر مع حجم الخطّ كالسهم بجانبه.
+struct InkDoneCheck: View {
+    var tint: Color = Theme.mark
+
+    var body: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: Theme.scaled(12), weight: .bold))
+            .foregroundStyle(Theme.iconTint(tint))
     }
 }
 

@@ -127,7 +127,7 @@ final class ReminderAttributionTests: XCTestCase {
         XCTAssertFalse(bodies.isEmpty)
 
         let hud = try XCTUnwrap(Quran.surah(11))
-        var expected = Set([Attribution.wrapped("\(hud.name): \(90.counterText)")])
+        var expected = Set([Attribution.wrapped(AyahRef(surah: 11, ayah: 90).citation)])
         for id in ["m17", "i05", "sl02"] {
             let dhikr = try XCTUnwrap(AdhkarLibrary.allItems.first { $0.id == id }, id)
             XCTAssertTrue(dhikr.hasReference, "مرجع \(id) غاب عن البيانات، فلا شيء يُلحق بفضيلته")

@@ -728,7 +728,7 @@ struct AyahStudioView: View {
                     // التقدّم خطُّ حبر كخطّ اليوم، لا شريطٌ ملوّن.
                     InkStroke(progress: exportProgress, weight: 2)
                     HStack {
-                        Text(loc("جارٍ إنشاء المقطع… %1$@٪", Int((exportProgress * 100).rounded()).counterText))
+                        Text(loc("جارٍ إنشاء المقطع… %1$@", Int((exportProgress * 100).rounded()).percentText))
                             .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
                         Spacer()
                         Button(loc("إلغاء")) { exportTask?.cancel() }

@@ -23,6 +23,23 @@ struct DhikrCategory: Codable, Identifiable, Hashable {
     var totalRepetitions: Int { items.reduce(0) { $0 + $1.count } }
 }
 
+extension DhikrCategory {
+    /// رموزٌ تُبدَّل في العرض دون مسّ ملفّ الأذكار: الاستيقاظ كان شروقًا كأذكار الصباح
+    /// على بعد صفّين منها، فيُعطى منبّهًا. الشروق للشروق وأذكار الصباح وحدهما.
+    private static let iconOverrides = ["waking": "alarm.fill"]
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let id = try c.decode(String.self, forKey: .id)
+        self.init(id: id,
+                  title: try c.decode(String.self, forKey: .title),
+                  subtitle: try c.decode(String.self, forKey: .subtitle),
+                  icon: try Self.iconOverrides[id] ?? c.decode(String.self, forKey: .icon),
+                  accent: try c.decode(String.self, forKey: .accent),
+                  items: try c.decode([Dhikr].self, forKey: .items))
+    }
+}
+
 private struct AdhkarFile: Codable {
     let categories: [DhikrCategory]
 }

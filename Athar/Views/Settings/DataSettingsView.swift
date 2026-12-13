@@ -191,7 +191,7 @@ struct DataSettingsView: View {
             IconChip(icon: icon, tint: tint, size: .md)
                 .padding(.bottom, 2)
             Text(value)
-                .font(.system(size: Theme.scaled(21, cap: 1.35), weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.scaled(21, cap: 1.35), weight: .semibold, design: Digits.design))
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
             Text(label)
@@ -236,7 +236,7 @@ private struct ImportConfirmSheet: View {
     private var exportedText: String? {
         guard let date = preview.exported else { return nil }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.calendar = Calendar(identifier: .gregorian)
         f.dateFormat = "d MMMM yyyy"
         return f.string(from: date)

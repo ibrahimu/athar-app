@@ -168,7 +168,8 @@ struct HomeView: View {
             NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
                 AtharCard(padding: 14, elevation: .e0) {
                     HStack(alignment: .center, spacing: 12) {
-                        IconChip(icon: marked ? "pin.fill" : "book.closed.fill",
+                        // الكتاب المفتوح كـ«تابع القراءة» في تبويب القرآن؛ والمغلق للختمة.
+                        IconChip(icon: marked ? "pin.fill" : "book.fill",
                                  tint: Theme.accent(for: AppTab.mushaf.accentKey), size: .lg)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(label)
@@ -309,12 +310,12 @@ struct HomeView: View {
                     HStack(spacing: 0) {
                         VStack(spacing: 3) {
                             Text(loc("الإمساك")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                            Text(imsak.map(clockText) ?? "—").font(.system(size: Theme.scaled(20), weight: .bold, design: .rounded)).foregroundStyle(Theme.ink).monospacedDigit()
+                            Text(imsak.map(clockText) ?? "—").font(.system(size: Theme.scaled(20), weight: .bold, design: Digits.design)).foregroundStyle(Theme.ink).monospacedDigit()
                         }.frame(maxWidth: .infinity)
                         Rectangle().fill(Theme.hairline).frame(width: 1, height: 36)
                         VStack(spacing: 3) {
                             Text(loc("الإفطار")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
-                            Text(maghrib.map(clockText) ?? "—").font(.system(size: Theme.scaled(20), weight: .bold, design: .rounded)).foregroundStyle(Theme.ink).monospacedDigit()
+                            Text(maghrib.map(clockText) ?? "—").font(.system(size: Theme.scaled(20), weight: .bold, design: Digits.design)).foregroundStyle(Theme.ink).monospacedDigit()
                         }.frame(maxWidth: .infinity)
                     }
                     if let target {
@@ -322,8 +323,8 @@ struct HomeView: View {
                             Image(systemName: "timer").font(.system(size: Theme.scaled(12), weight: .regular)).foregroundStyle(Theme.mark)
                             Text(loc("%1$@ بعد", target.label)).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             Text(timerInterval: now...target.date, countsDown: true)
-                                .font(.system(size: Theme.scaled(13), weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.ink)
-                                .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                                .font(.system(size: Theme.scaled(13), weight: .semibold, design: Digits.design)).monospacedDigit().foregroundStyle(Theme.ink)
+                                .environment(\.locale, Digits.locale)
                         }
                     }
                     SettingsDivider(inset: 0)
@@ -351,7 +352,7 @@ struct HomeView: View {
 
     private func clockText(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = store.placeTimeZone
         f.dateFormat = "h:mm"
         return f.string(from: d)
@@ -431,16 +432,16 @@ struct HomeView: View {
         let c = Occasions.hijriComponents(now)
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "EEEE"
-        return "\(f.string(from: now))، \(c.day.counterText) \(Occasions.monthName(c.month)) \(String(c.year)) هـ"
+        return "\(f.string(from: now))، \(c.day.counterText) \(Occasions.monthName(c.month)) \(c.year.digits) هـ"
     }
 
     /// «13 ديسمبر 2026 م» — بلا اسم اليوم، فقد سبق في الهجريّ.
     private var gregorianDate: String {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.dateFormat = "d MMMM yyyy"
         return loc("%1$@ م", f.string(from: now))
     }
@@ -957,8 +958,8 @@ struct CategoryTile: View {
                     IconChip(icon: category.icon, tint: tint, size: .lg)
                     Spacer()
                     if completed {
-                        // تمّ: نقطةٌ مُصمتة بلون العلامة كسائر حالات الإتمام.
-                        InkDot(state: .inked, size: 9)
+                        // تمّ: علامة صحٍّ صغيرة كسائر حالات الإتمام في القوائم.
+                        InkDoneCheck(tint: Theme.mark)
                             .accessibilityLabel(loc("أتممتها اليوم"))
                     }
                 }

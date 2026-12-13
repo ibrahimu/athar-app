@@ -47,7 +47,8 @@ struct HifzView: View {
             AtharBackground(tint: sea)
             // شاشة البداية لمن لا حفظ عنده فقط؛ ومن عنده بطاقات ولا مستحقّ اليوم يرى حالة راحة.
             if store.memoryCards.isEmpty {
-                emptyState
+                // أعلى الشاشة كحالة الختمة الفارغة، لا في وسطها.
+                ScrollView { emptyState.padding(.top, 32).frame(maxWidth: .infinity) }
             } else if queue.isEmpty {
                 restState
             } else if let ref = current {
@@ -72,10 +73,13 @@ struct HifzView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showPicker = true } label: {
-                    Image(systemName: "plus.circle").foregroundStyle(ink)
+                // والحفظ فارغٌ يكفي زرّ «اختر ما تحفظ»: لا يُكرَّر الفعل في الشريط.
+                if !store.memoryCards.isEmpty {
+                    Button { showPicker = true } label: {
+                        Image(systemName: "plus.circle").foregroundStyle(ink)
+                    }
+                    .accessibilityLabel(loc("أضِف آيات"))
                 }
-                .accessibilityLabel(loc("أضِف آيات"))
             }
         }
         .sheet(isPresented: $showPicker) {
@@ -157,8 +161,14 @@ struct HifzView: View {
                     ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { m in
                         Color.clear
                             .frame(width: max(1, w * m))
+                            // مركز النقطة على موضع الربع لا حافّتها: إطارٌ بلا عرضٍ عند النهاية
+                            // تتوسّطه النقطة، فيصل الخطّ إلى قلبها حين تمتلئ.
                             .overlay(alignment: .trailing) {
-                                InkDot(state: frac >= m - 0.0001 ? .inked : .upcoming, size: 8, ink: ink)
+                                Color.clear.frame(width: 0)
+                                    .overlay {
+                                        InkDot(state: frac >= m - 0.0001 ? .inked : .upcoming, size: 8, ink: ink)
+                                            .fixedSize()
+                                    }
                             }
                     }
                 }
@@ -226,17 +236,19 @@ struct HifzView: View {
         return Group {
             switch stage {
             case .reading, .revealed:
-                Text(Quran.text(ref) ?? "")
+                // الآية كما تُرسم في المصحف: نصّ المجمع بخطّه وعلامة رأسها (AyahText المشتركة).
+                AyahText(ref: ref, size: 26, scale: store.mushafFontScale, naskhSpacing: 15)
             case .hinted:
                 Text(hint(for: ref))
+                    .font(Theme.dhikrFont(size: 23, scale: store.mushafFontScale))
+                    .lineSpacing(15)
             case .testing:
                 Text("· · ·")
+                    .font(Theme.dhikrFont(size: 23, scale: store.mushafFontScale))
                     .foregroundStyle(Theme.inkFaint)
             }
         }
-        .font(Theme.dhikrFont(size: 23, scale: store.mushafFontScale))
         .foregroundStyle(Theme.ink)
-        .lineSpacing(15)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, minHeight: 150)
         .animation(Motion.snappy, value: stage)

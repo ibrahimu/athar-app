@@ -12,7 +12,7 @@ struct AtharWatchApp: App {
                 .environmentObject(store)
                 .environment(\.layoutDirection, .rightToLeft)
                 // أرقام لاتينية في كل الساعة كبقية التطبيق.
-                .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                .environment(\.locale, Digits.locale)
         }
     }
 }
@@ -35,21 +35,21 @@ struct WatchRootView: View {
 
 private extension View {
     /// أرقام لاتينية في العدّ التنازلي كبقية التطبيق.
-    func latinDigits() -> some View { environment(\.locale, Locale(identifier: "ar_SA@numbers=latn")) }
+    func latinDigits() -> some View { environment(\.locale, Digits.locale) }
 }
 
 /// تمييز العدد لـ«مرة»: مرتين، 3–10 مرات، وما فوقها «مرة».
 private func timesText(_ n: Int) -> String {
     switch n {
     case 2: return "مرتين"
-    case 3...10: return "\(n) مرات"
-    default: return "\(n) مرة"
+    case 3...10: return "\(n.digits) مرات"
+    default: return "\(n.digits) مرة"
     }
 }
 
 private func clock(_ d: Date, tz: TimeZone) -> String {
     let f = DateFormatter()
-    f.locale = Locale(identifier: "ar_SA@numbers=latn")
+    f.locale = Digits.locale
     f.timeZone = tz
     f.dateFormat = "h:mm"
     return f.string(from: d)
@@ -234,12 +234,12 @@ struct WatchTasbihPage: View {
                         .environment(\.layoutDirection, .leftToRight)
                         .animation(.snappy, value: count)
                     VStack(spacing: 0) {
-                        Text(verbatim: "\(count)")
+                        Text(verbatim: count.digits)
                             .font(.system(size: 44, weight: .bold, design: .rounded))
                             .foregroundStyle(moment.ink)
                             .contentTransition(.numericText())
                             .monospacedDigit()
-                        Text(verbatim: "من \(String(target)) · جولة \(String(count / target + 1))")
+                        Text(verbatim: "من \(target.digits) · جولة \((count / target + 1).digits)")
                             .font(.system(size: 11, design: .rounded))
                             .foregroundStyle(moment.inkSoft)
                     }
@@ -252,7 +252,7 @@ struct WatchTasbihPage: View {
                 count = 0
                 WKInterfaceDevice.current().play(.retry)
             })
-            .accessibilityLabel("عدّ — الحالي \(String(count))")
+            .accessibilityLabel("عدّ — الحالي \(count.digits)")
             .accessibilityHint("اضغط أو أدر التاج الرقمي للعدّ، واضغط مطوّلًا للتصفير")
 
             // ولا يُعرض «ذكر آخر» على قائمةٍ لا ثاني فيها — زرٌّ لا ينقل شيئًا.

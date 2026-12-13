@@ -65,12 +65,6 @@ struct HomeDayLineCard: View {
                     .font(Theme.display(13, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .layoutPriority(1)
-                // طريقة الحسبة بكلمات قليلة جنب العنوان: النقطة تُحبَّر «في وقتها».
-                Text(loc("· المس الصلاة إذا صلّيتها في وقتها"))
-                    .font(Theme.display(11))
-                    .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: Theme.Space.sm)
             Text(n == 5 ? loc("اكتمل أثر يومك")
@@ -95,7 +89,13 @@ struct HomeDayLineCard: View {
         // الخطّ والشمس خلف النقاط: النقطة تقطع الخطّ بورقها، والشمس تمرّ تحتها.
         .background(alignment: .top) {
             ZStack {
-                InkStroke(progress: f, weight: 1.5, ink: Theme.mark, paper: Theme.hairline)
+                // لا حبر قبل أن يتجاوز الخطُّ علامةَ «الآن» المحصورة عند مبدئه: كان يبرز منها
+                // طرفٌ أخضر قصير قبل الفجر يُقرأ أثرًا في الرسم لا معنى.
+                GeometryReader { g in
+                    InkStroke(progress: g.size.width * f < 12 ? 0 : f, weight: 1.5,
+                              ink: Theme.mark, paper: Theme.hairline)
+                        .frame(width: g.size.width, height: g.size.height)
+                }
                 GeometryReader { g in
                     let s: CGFloat = 12
                     InkSunMark(size: s, ink: Theme.mark, paper: Theme.surface)
@@ -220,7 +220,7 @@ struct HomeDayLineCard: View {
 
     private func clock(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = store.placeTimeZone
         f.dateFormat = "h:mm"
         return f.string(from: d)
@@ -278,7 +278,7 @@ struct HomeDayLineCard: View {
                 }
             }
             .frame(height: 6)
-            Text(verbatim: String(dayNumber))
+            Text(verbatim: dayNumber.digits)
                 .font(Theme.display(9, weight: isToday ? .bold : .regular))
                 .foregroundStyle(isToday ? Theme.inkSoft : Theme.inkFaint)
                 .monospacedDigit()

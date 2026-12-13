@@ -67,8 +67,8 @@ enum Zakat {
     static let evidence: [(text: String, source: String, ref: AyahRef?)] = {
         var out: [(text: String, source: String, ref: AyahRef?)] = []
         let ref = AyahRef(surah: 2, ayah: 43)
-        if let text = Quran.text(ref), let surah = Quran.surah(ref.surah) {
-            out.append((text, "سورة \(surah.name): \(ref.ayah.counterText)", ref))
+        if let text = Quran.text(ref) {
+            out.append((text, ref.citation, ref))
         }
         out.append(("وفي الرِّقَة ربع العشر.", "رواه البخاري", nil))
         out.append(("ليس فيما دون خمس أواقٍ صدقة.", "متفق عليه", nil))

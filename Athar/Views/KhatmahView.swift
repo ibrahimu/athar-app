@@ -90,7 +90,7 @@ struct KhatmahView: View {
                         } label: {
                             VStack(spacing: 2) {
                                 Text(d.counterText)
-                                    .font(.system(size: Theme.scaled(19, cap: 1.35), weight: .bold, design: .rounded))
+                                    .font(.system(size: Theme.scaled(19, cap: 1.35), weight: .bold, design: Digits.design))
                                 // تمييز العدد: ٧ و١٠ «أيام»، و١٥ و٣٠ و٦٠ «يومًا» — كما في planSummary تحتها.
                                 Text(loc((3...10).contains(d) ? "أيام" : "يومًا")).font(Theme.display(11))
                             }
@@ -214,17 +214,20 @@ struct KhatmahView: View {
                 KhatmahRing(progress: progress, ink: ink,
                             track: Theme.hairline, tick: Theme.inkFaint)
                 VStack(spacing: 3) {
-                    Text(verbatim: "\(Int((progress * 100).rounded()).counterText)٪")
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                    Text(verbatim: "\(Int((progress * 100).rounded()).percentText)")
+                        .font(.system(size: 40, weight: .bold, design: Digits.design))
                         .foregroundStyle(ink)
                         .contentTransition(.numericText())
                     Text(loc("%1$@ من %2$@ صفحة", store.khatmahPagesDone.counterText, Quran.pageCount.counterText))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
                     // مع الموعد يُعدّ الباقي لا الماضي: «اليوم ٣٠ من ٣٠» يتجمّد عند
                     // آخر أيام التحدي، وموعدُ الختم قد يمتدّ بعده.
-                    Text(store.khatmahPlanActive ? planDaysLine
-                         : loc("اليوم %1$@ من %2$@", store.khatmahDayIndex.counterText, store.khatmahTotalDays.counterText))
-                        .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                    // بعد التمام لا يبقى يومٌ يُعدّ: بطاقة الختم أسفلها تحمل الخبر.
+                    if !isComplete {
+                        Text(store.khatmahPlanActive ? planDaysLine
+                             : loc("اليوم %1$@ من %2$@", store.khatmahDayIndex.counterText, store.khatmahTotalDays.counterText))
+                            .font(Theme.display(11)).foregroundStyle(Theme.inkFaint)
+                    }
                 }
             }
             .frame(width: 200, height: 200)
@@ -341,14 +344,14 @@ struct KhatmahView: View {
                     .font(Theme.display(14, weight: .medium))
                     .foregroundStyle(Theme.inkSoft)
                 Text(range.lowerBound.counterText)
-                    .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: Digits.design))
                     .foregroundStyle(percentJewel)
                     .contentTransition(.numericText())
                 Text("–")
-                    .font(.system(size: Theme.scaled(26, cap: 1.35), weight: .regular, design: .rounded))
+                    .font(.system(size: Theme.scaled(26, cap: 1.35), weight: .regular, design: Digits.design))
                     .foregroundStyle(Theme.inkFaint)
                 Text(range.upperBound.counterText)
-                    .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .bold, design: Digits.design))
                     .foregroundStyle(percentJewel)
                     .contentTransition(.numericText())
             }
@@ -430,7 +433,7 @@ struct KhatmahView: View {
                             Text(name).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
                             Spacer()
                             Text(loc("ص %1$@–%2$@", from.counterText, to.counterText))
-                                .font(.system(size: Theme.scaled(13), design: .rounded))
+                                .font(.system(size: Theme.scaled(13), design: Digits.design))
                                 .foregroundStyle(Theme.inkSoft).monospacedDigit()
                         }
                         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -453,9 +456,10 @@ struct KhatmahView: View {
                     Haptics.done(enabled: store.hapticsEnabled)
                 }
             } label: {
+                // ثانويٌّ كجاره: الفعل الأول في البطاقة «ابدأ القراءة من موضعك» وحده.
                 Label(loc("قرأت صفحة"), systemImage: "plus")
                     .font(Theme.display(15, weight: .semibold))
-                    .gradientButton(radius: Theme.Radius.sm)
+                    .softButton(radius: Theme.Radius.sm)
             }
             .pressable()
 

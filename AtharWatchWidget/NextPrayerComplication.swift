@@ -48,7 +48,7 @@ struct PrayerComplicationView: View {
 
     private func clock(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = entry.tz
         f.dateFormat = "h:mm"
         return f.string(from: d)
@@ -91,7 +91,7 @@ struct PrayerComplicationView: View {
                 }
                 Text(timerInterval: entry.date...entry.time, countsDown: true)
                     .font(.system(size: 13, weight: .medium, design: .rounded)).monospacedDigit()
-                    .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+                    .environment(\.locale, Digits.locale)
                 if !entry.place.isEmpty {
                     Text(entry.place).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -106,6 +106,7 @@ struct NextPrayerComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: PrayerComplicationProvider()) { entry in
             PrayerComplicationView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("الصلاة القادمة")

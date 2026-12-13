@@ -39,6 +39,7 @@ struct SunanView: View {
         .onAppear { times = store.prayerTimes(for: Date()) }
         .sheet(item: $selected) { s in
             SunnahDetailSheet(sunnah: s)
+                .sheetCloseButton()
                 .presentationDetents([.medium, .large])
                 .atharSheetChrome()
         }
@@ -97,7 +98,7 @@ struct SunanView: View {
                 IconChip(icon: p.icon, tint: Theme.accent(for: p.accentKey), size: .sm)
                 Text(p.title).font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(times?[p].map(clock) ?? "—")
-                    .font(.system(size: Theme.scaled(11), weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(11), weight: .medium, design: Digits.design))
                     .foregroundStyle(Theme.inkFaint)
                     .monospacedDigit()
             }
@@ -125,7 +126,7 @@ struct SunanView: View {
     private func pill(_ s: SunnahPrayer) -> some View {
         let strong = s.emphasis == .muakkadah
         return Button { selected = s; Haptics.tap(enabled: store.hapticsEnabled) } label: {
-            Text(s.rakaat)
+            Text(s.rakaat.localizedDigits)
                 .font(Theme.display(15, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(strong ? Theme.onAccent : Theme.mark)
@@ -150,9 +151,14 @@ struct SunanView: View {
 
     private func legendItem(filled: Bool, text: String) -> some View {
         HStack(spacing: 6) {
-            Capsule().fill(filled ? Theme.mark : Theme.surface)
+            // الرقاقة نفسها مصغّرةً برقمها — لا كبسولةٌ فارغة تُقرأ مفتاحَ تبديل.
+            Text(2.digits)
+                .font(Theme.display(11, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(filled ? Theme.onAccent : Theme.mark)
+                .frame(width: 30, height: 20)
+                .background(Capsule().fill(filled ? Theme.mark : Theme.surface))
                 .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.mark.opacity(0.6), lineWidth: 1))
-                .frame(width: 22, height: 12)
                 .accessibilityHidden(true)
             Text(text).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
         }
@@ -178,7 +184,7 @@ struct SunanView: View {
 
     /// أساس العدد في سطرٍ واحد.
     private var footer: some View {
-        Text(loc("الرواتب: حديث أم حبيبة عند مسلم، وتفصيلها عند الترمذي"))
+        Text(loc("صحيح مسلم · سنن الترمذي"))
             .font(Theme.display(11))
             .foregroundStyle(Theme.inkSoft)
             .multilineTextAlignment(.center)

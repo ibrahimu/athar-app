@@ -37,10 +37,9 @@ enum DailyContent {
         return pool[dayIndex(date, calendar: calendar) % pool.count]
     }
 
-    /// «سورة البقرة: 152» — بأرقامٍ لاتينية كسائر التطبيق.
+    /// «سورة البقرة: 152» — صيغة العزو الواحدة (AyahRef.citation).
     static func ayahSource(_ ref: AyahRef) -> String {
-        let name = Quran.surah(ref.surah)?.name ?? ""
-        return loc("سورة %1$@: %2$@", name, String(ref.ayah))
+        ref.citation
     }
 
     // MARK: حديث اليوم

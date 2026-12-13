@@ -848,8 +848,8 @@ extension Int64 {
         let mb = Double(self) / 1_048_576
         if mb >= 1 {
             let v = (mb * 10).rounded() / 10
-            return "\(v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)) م.ب"
+            return Digits.string("\(v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)) م.ب")
         }
-        return "\(Swift.max(1, Int((Double(self) / 1024).rounded()))) ك.ب"
+        return "\(Swift.max(1, Int((Double(self) / 1024).rounded())).digits) ك.ب"
     }
 }

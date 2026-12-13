@@ -7,8 +7,9 @@ import SwiftUI
 // يُقرأ من quran.json المدقَّق بـQuran.text(ref)، فإن غاب الملف خلت البطاقة من النصّ
 // ولم تُملأ ببديل. والاختيار آياتٌ تامّةُ المعنى بنفسها، لا تبدأ في وسط جملة.
 //
-// والخطّ نسخٌ (NotoNaskhArabic) لأنه وحده في حزمة الودجة؛ خطّ المجمع العثماني في
-// التطبيق وحده، ولا يُخلط خطّ المجمع بنصٍّ غير نصّه.
+// والآية بخطّ المجمع ونصّه وعلامة رأسها كسائر الآيات في التطبيق: الخطّ وجدول المصحف
+// في حزمة الودجة (`WidgetMushafText`)، ولا يُخلط خطّ المجمع بنصٍّ غير نصّه — فإن غابا
+// عُرض نصّ التطبيق بالنسخ.
 
 /// القائمة المختارة ومقاساتها: لكلّ مقاس ما يسعه من الآيات، فلا تُبتر آيةٌ في المربّع الصغير.
 private enum AyahPicks {
@@ -47,12 +48,17 @@ private enum AyahPicks {
         let day = cal.dateComponents([.day], from: cal.startOfDay(for: epoch), to: cal.startOfDay(for: date)).day ?? 0
         return fitting[((day % fitting.count) + fitting.count) % fitting.count]
     }
+
+    /// نصّ المجمع للقائمة كلّها، يُستخرج مرّةً واحدة في عمر الإضافة.
+    static let uthmani: [AyahRef: String] = WidgetMushafText.texts(for: refs)
 }
 
 struct AyahEntry: TimelineEntry {
     let date: Date
     let ref: AyahRef?
     let text: String?
+    /// نصّ المجمع بعلامة رأس الآية — أو nil فيُعرض `text` بالنسخ.
+    let uthmani: String?
     let moment: AtharStyle.Moment
 
     /// «سورة البقرة · 152» — اسم السورة من بيانات المصحف نفسها.
@@ -70,6 +76,7 @@ struct AyahProvider: TimelineProvider {
     private func entry(at date: Date, family: WidgetFamily) -> AyahEntry {
         let pick = AyahPicks.pick(for: date, family: family)
         return AyahEntry(date: date, ref: pick?.ref, text: pick?.text,
+                         uthmani: pick.flatMap { AyahPicks.uthmani[$0.ref] },
                          moment: .resolved(at: date, times: AtharStore.shared.prayerTimes(for: date)))
     }
 
@@ -96,8 +103,7 @@ struct AyahWidgetView: View {
                     card(size: 16, lines: 5, spacing: 4)
                 } bare: { ink in
                     GlanceCard(ink: ink, icon: "book.closed.fill", label: loc("آية اليوم")) {
-                        Text(entry.text ?? "")
-                            .font(Theme.dhikrFont(fixed: 20))
+                        WidgetAyahText(uthmani: entry.uthmani, plain: entry.text ?? "", size: 20)
                             .lineSpacing(4)
                             .lineLimit(3)
                             .minimumScaleFactor(0.5)
@@ -114,7 +120,7 @@ struct AyahWidgetView: View {
         .widgetURL(entry.url)
     }
 
-    /// البطاقة: عنوانٌ صغير، والآية في وسطها بخطّ النسخ، وتحتها مرجعها بعد خطٍّ رفيع.
+    /// البطاقة: عنوانٌ صغير، والآية في وسطها بخطّ المجمع، وتحتها مرجعها بعد خطٍّ رفيع.
     private func card(size: CGFloat, lines: Int, spacing: CGFloat) -> some View {
         let m = entry.moment
         return VStack(alignment: .leading, spacing: 0) {
@@ -122,8 +128,7 @@ struct AyahWidgetView: View {
                 .font(.system(size: family == .systemLarge ? 13 : 11, weight: .semibold))
                 .foregroundStyle(m.tint)
 
-            Text(entry.text ?? "")
-                .font(Theme.dhikrFont(fixed: size))
+            WidgetAyahText(uthmani: entry.uthmani, plain: entry.text ?? "", size: size)
                 .foregroundStyle(m.ink)
                 .lineSpacing(spacing)
                 .lineLimit(lines)
@@ -150,6 +155,7 @@ struct AyahWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "AtharAyahWidget", provider: AyahProvider()) { entry in
             AyahWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.7) }
         }
         .configurationDisplayName("آية اليوم")

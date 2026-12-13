@@ -19,6 +19,9 @@ struct RootView: View {
     /// في مكدّس «اليوم» من ترسه — فكان الحارسُ القديم (selection != .settings) يمرّ دائمًا،
     /// وتُطوى الشاشة مع كل رقاقة خطّ، فلا يُجرَّب خطٌّ إلا بإعادة فتح الإعدادات.
     @State private var fontKey: AppFont = AppFont.current
+    /// صيغة الأرقام كالخط: الأرقام تُكتب نصوصًا في أجسام الشاشات لا من حالةٍ مراقَبة،
+    /// فلا تُعاد إلا بتبديل الهوية — ويُؤجَّل التبديل حتى مغادرة «الإعدادات» كالخط.
+    @State private var digitsKey: DigitStyle = Digits.style
 
     @ViewBuilder
     private func icon(for tab: AppTab) -> some View {
@@ -33,7 +36,7 @@ struct RootView: View {
         TabView(selection: $selection) {
             ForEach(store.barTabs) { tab in
                 view(for: tab)
-                    .id(fontKey)
+                    .id("\(fontKey.rawValue)-\(digitsKey.rawValue)")
                     .tabItem { Label { Text(tab.title) } icon: { icon(for: tab) } }
                     .tag(tab)
             }
@@ -43,6 +46,10 @@ struct RootView: View {
         }
         .onChange(of: store.inSettings) { _, inside in
             if !inside, fontKey != store.uiFont { fontKey = store.uiFont }
+            if !inside, digitsKey != store.digitStyle { digitsKey = store.digitStyle }
+        }
+        .onChange(of: store.digitStyle) { _, style in
+            if !store.inSettings { digitsKey = style }
         }
         // تبديل التبويب مغادرةٌ للإعدادات حيثما كانت (جذرَ تبويبها أو مدفوعةً في مكدّس):
         // يُنزَل العلم ويُطبَّق الخط المؤجَّل. ولا ضرر إن عاد إليها والعلم نازل: رقاقةُ
@@ -50,6 +57,7 @@ struct RootView: View {
         .onChange(of: selection) { _, _ in
             store.inSettings = false
             if fontKey != store.uiFont { fontKey = store.uiFont }
+            if digitsKey != store.digitStyle { digitsKey = store.digitStyle }
         }
         // والغطاءان (قسمٌ فتحه «سيري»، ووجهةٌ فتحها رابط أو بحث iOS) ليسا داخل التبويبات،
         // فلا مستضيف يشهد إغلاقهما غير الجذر: متى خلت الواجهة منهما فقد غودرت الإعدادات.
@@ -82,10 +90,11 @@ struct RootView: View {
                     })
                     .environmentObject(store)
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .strokeBorder(Theme.hairline, lineWidth: 0.75))
                     .padding(.horizontal, 10)
                     .padding(.top, 58)
                     .padding(.bottom, 24)
-                    .shadow(color: .black.opacity(0.25), radius: 30, y: 10)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 .zIndex(10)
@@ -108,12 +117,15 @@ struct RootView: View {
         .onChange(of: store.pendingRoute) { _, _ in consumePendingRoute() }
         .fullScreenCover(item: $coveredRoute) { route in
             NavigationStack {
+                // زرّ رجوعٍ في موضع زرّ النظام: الغطاء شاشةٌ كاملة، وكلمة «إغلاق» كانت تغيب
+                // بين أزرار الشاشة نفسها فيبدو بلا مخرج.
                 RouteDestination(route: route)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(loc("إغلاق")) { coveredRoute = nil } } }
+                    .coverBackButton { coveredRoute = nil }
             }
             .appAppearance()
             .environmentObject(store)
             .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, Digits.locale(for: store.digitStyle))
             .tint(Theme.accent)
         }
         .onChange(of: store.didOnboard) { _, done in
@@ -124,16 +136,13 @@ struct RootView: View {
         .fullScreenCover(item: $coveredTab) { tab in
             NavigationStack {
                 SectionDestination(tab: tab)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button(loc("إغلاق")) { coveredTab = nil }
-                        }
-                    }
+                    .coverBackButton { coveredTab = nil }
             }
             // الغطاء لا يرث الاتجاه ولا الصبغة من الجذر، فنفرضهما كما تفعل بقية الأوراق.
             .appAppearance()
             .environmentObject(store)
             .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, Digits.locale(for: store.digitStyle))
             .tint(Theme.accent)
         }
     }

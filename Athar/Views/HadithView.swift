@@ -169,7 +169,7 @@ struct HadithView: View {
             InkRow(icon: book.id == "nawawi40" ? "text.book.closed.fill" : "books.vertical.fill",
                    tint: Theme.accent(for: AppTab.hadith.accentKey),
                    title: book.title,
-                   subtitle: book.author.westernDigits) {
+                   subtitle: book.author.localizedDigits) {
                 HStack(spacing: 6) {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(hadithCountText(book.count))
@@ -245,7 +245,7 @@ struct HadithBookView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(spacing: 6) {
-                        Text(book.author.westernDigits)
+                        Text(book.author.localizedDigits)
                             .font(Theme.display(13))
                             .foregroundStyle(Theme.inkSoft)
                         countPill(loc("%1$@ بابًا · %2$@", book.chapters.count.counterText, hadithCountText(book.count)))
@@ -775,7 +775,7 @@ struct SharhCard: View {
                         .lineSpacing(7)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    Text(verbatim: "\(SharhLibrary.attribution(for: hadithId).book) — \(SharhLibrary.attribution(for: hadithId).source)")
+                    Text(verbatim: Digits.string("\(SharhLibrary.attribution(for: hadithId).book) — \(SharhLibrary.attribution(for: hadithId).source)"))
                         .font(Theme.display(10)).foregroundStyle(Theme.inkFaint)
                         .fixedSize(horizontal: false, vertical: true)
                 }

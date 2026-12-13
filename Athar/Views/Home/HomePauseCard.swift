@@ -105,13 +105,13 @@ struct HomePauseCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(loc("يفتح الحديث كاملًا"))
-            footer(source: h.citation.westernDigits, share: "\(h.text)\n\n\(h.citation)\n\nمن تطبيق أثر")
+            footer(source: h.citation.localizedDigits, share: "\(h.text)\n\n\(h.citation)\n\nمن تطبيق أثر")
         }
     }
 
     private func duaBody(_ d: Dhikr) -> some View {
         // التخريج بياناتٌ وصفية، فأرقامه لاتينية كسائر التطبيق (مراجع الآيات فيه بأرقامٍ هندية).
-        let source = Attribution.wrapped(d.reference).westernDigits
+        let source = Attribution.wrapped(d.reference).localizedDigits
         return VStack(alignment: .leading, spacing: Theme.Space.lg) {
             Text(d.text)
                 .font(Theme.dhikrFont(size: 19, scale: store.fontScale))

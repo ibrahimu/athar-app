@@ -78,11 +78,11 @@ struct RamadanView: View {
         switch section {
         case .timetable:
             NavigationLink { RamadanTimetableView(start: start, count: length) } label: {
-                tile("إمساكية رمضان", detail: "\(store.placeName) · \(length) يومًا", icon: "calendar")
+                tile("إمساكية رمضان", detail: "\(store.placeName) · \(length.digits) يومًا", icon: "calendar")
             }.buttonStyle(.plain)
         case .qada:
             NavigationLink { FastingQadaView() } label: {
-                tile("قضاء الصيام", detail: "الأيام المتبقية: \(store.fastingDaysOwed)", icon: "calendar.badge.clock")
+                tile("قضاء الصيام", detail: "الأيام المتبقية: \(store.fastingDaysOwed.digits)", icon: "calendar.badge.clock")
             }.buttonStyle(.plain)
         case .readings:
             NavigationLink { ReadingPathsView() } label: {
@@ -169,7 +169,7 @@ private struct RamadanCustomizationView: View {
             .environment(\.defaultMinListRowHeight, 50)
             .environment(\.editMode, .constant(.active))
             .environment(\.timeZone, store.placeTimeZone)
-            .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+            .environment(\.locale, Digits.locale)
             .navigationTitle("رمضان على طريقتك")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
@@ -199,7 +199,7 @@ private struct RamadanCustomizationView: View {
                     DatePicker("أول أيام رمضان", selection: date, displayedComponents: .date)
                     Picker("عدد الأيام", selection: manualLength) {
                         Text("حسب التقويم").tag(Optional<Int>.none)
-                        Text("29 يومًا").tag(Optional(29)); Text("30 يومًا").tag(Optional(30))
+                        Text(loc("%1$@ يومًا", 29.counterText)).tag(Optional(29)); Text(loc("%1$@ يومًا", 30.counterText)).tag(Optional(30))
                     }
                     Button("العودة إلى التاريخ المحسوب") { store.clearRamadanManual() }
                 } header: { Text("بداية الشهر") }
@@ -275,10 +275,10 @@ struct RamadanTimetableView: View {
     /// منسّقٌ لكل صيغةٍ ومنطقة يُبنى مرّةً: كان يُبنى لكل يومٍ ولكل وقتٍ في الإمساكية.
     @MainActor private static var formatters: [String: DateFormatter] = [:]
     @MainActor private static func formatter(_ format: String, zone: TimeZone) -> DateFormatter {
-        let key = format + "|" + zone.identifier
+        let key = format + "|" + zone.identifier + "|" + Digits.style.rawValue
         if let f = formatters[key] { return f }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = zone
         f.dateFormat = format

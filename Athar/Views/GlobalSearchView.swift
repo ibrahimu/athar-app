@@ -98,7 +98,7 @@ struct GlobalSearchView: View {
             NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
                 resultCard(caption: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)",
                            sacred: Quran.text(ref) ?? "",
-                           footnote: nil)
+                           footnote: nil, ayah: ref)
             }
             .buttonStyle(.plain)
         }
@@ -227,18 +227,23 @@ struct GlobalSearchView: View {
     // MARK: الصفوف
 
     /// صفّ نصٍّ شرعي: عزوه فوقه بحبرٍ باهت، والنصّ بخطّ النسخ لا بخطّ الواجهة، ثم تخريجه.
-    private func resultCard(caption: String, sacred: String, footnote: String?) -> some View {
+    private func resultCard(caption: String, sacred: String, footnote: String?, ayah: AyahRef? = nil) -> some View {
         rowFrame {
             VStack(alignment: .leading, spacing: 6) {
                 Text(caption)
                     .font(Theme.display(12, weight: .medium))
                     .foregroundStyle(Theme.inkFaint)
-                Text(sacred)
-                    .font(Theme.dhikrFont(size: 16))
-                    .foregroundStyle(Theme.ink)
-                    .lineSpacing(6)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
+                if let ayah {
+                    // الآية بخطّ الآيات المختار ونصّه وعلامة رأسها، كسائر الآيات خارج المصحف.
+                    AyahText(ref: ayah, size: 16, alignment: .leading, lineLimit: 3, naskhSpacing: 6)
+                } else {
+                    Text(sacred)
+                        .font(Theme.dhikrFont(size: 16))
+                        .foregroundStyle(Theme.ink)
+                        .lineSpacing(6)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                }
                 if let footnote, !footnote.isEmpty {
                     Text(footnote)
                         .font(Theme.display(11))

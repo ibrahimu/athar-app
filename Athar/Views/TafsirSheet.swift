@@ -346,7 +346,7 @@ struct TafsirSheet: View {
             Text(edition.fullTitle)
                 .font(Theme.display(12, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
-            Text(edition.author)
+            Text(edition.author.localizedDigits)
                 .font(Theme.display(11))
                 .foregroundStyle(Theme.inkFaint)
         }

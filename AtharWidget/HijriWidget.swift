@@ -173,6 +173,7 @@ struct HijriWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HijriProvider()) { entry in
             HijriWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.7) }
         }
         .configurationDisplayName("التقويم الهجري")

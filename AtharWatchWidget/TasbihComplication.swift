@@ -70,6 +70,7 @@ struct TasbihComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TasbihComplicationProvider()) { entry in
             TasbihComplicationView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("عدّاد المسبحة")

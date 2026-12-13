@@ -11,9 +11,9 @@ enum ZakatNumber {
         for ch in s {
             if ch.isNumber, let v = ch.wholeNumberValue {
                 digits.append(String(v))
-            } else if ch == "." || ch == "٫" || ch == "," {
+            } else if ch == "." || ch == "٫" || ch == "," || ch == "٬" {
                 separators.append(digits.count)
-                if ch != "," { commaOnly = false }
+                if ch != "," && ch != "٬" { commaOnly = false }
             }
         }
         guard !digits.isEmpty else { return 0 }
@@ -38,8 +38,9 @@ enum ZakatNumber {
         return max(0, Double(text) ?? 0)
     }
 
+    /// بصيغة الأرقام المختارة — `parse` يقبل الصيغتين.
     static func string(_ v: Double) -> String {
-        groupedFormatter.string(from: NSNumber(value: v)) ?? "0"
+        Digits.string(groupedFormatter.string(from: NSNumber(value: v)) ?? "0")
     }
 
     private static func formatter(grouped: Bool) -> NumberFormatter {
@@ -56,6 +57,6 @@ enum ZakatNumber {
 
     /// صيغة للحقل نفسه: بلا تجميع حتى تُقرأ بالتفسير أعلاه كما كُتبت.
     static func editable(_ v: Double) -> String {
-        plainFormatter.string(from: NSNumber(value: v)) ?? ""
+        Digits.string(plainFormatter.string(from: NSNumber(value: v)) ?? "")
     }
 }

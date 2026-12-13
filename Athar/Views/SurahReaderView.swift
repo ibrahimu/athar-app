@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// ألوان صفحة القراءة حسب السِّمة المختارة.
 struct ReadingPalette {
@@ -78,6 +79,9 @@ struct SurahReaderView: View {
 
     @EnvironmentObject private var store: AtharStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
+    /// مدفوعٌ أو معروضٌ في غطاء: له زرّ رجوع. جذر تبويبٍ لا رجوع منه.
+    @Environment(\.isPresented) private var isPresented
     /// لا يُراقَب المشغّل كلّه: تقدّمه يُنشر كلّ ٠٫٤ ث فكان يعيد بناء القارئ كلّه مرّتين
     /// ونصفًا في الثانية. يُنسخ منه ما يلزم القارئَ فقط: السورة الجارية وهل تُتلى.
     private var audio: Recitation { Recitation.shared }
@@ -88,6 +92,10 @@ struct SurahReaderView: View {
     @StateObject private var comfort = ComfortScroller()
     private var isComfort: Bool { store.readingMode == .comfort }
     @State private var showControls = false
+    /// «القراءة الصافية»: الصفحة وإطارها على ورقها وحدهما — بلا شريطٍ علويّ ولا سفليّ ولا
+    /// شريط حالة. تُحفظ فيُفتح المصحف عليها كما تُرك، وتُبدَّل بنقرةٍ في غير آية أو بزرّها.
+    @AppStorage("athar.mushaf.pure", store: UserDefaults(suiteName: AtharStore.appGroup))
+    private var pure = false
     /// هل القارئ معروضٌ فعلًا؟ (لا يكفي بقاؤه حيًّا في تبويب غير مختار)
     @State private var isShown = false
     @State private var selected: AyahRef? = nil
@@ -121,7 +129,10 @@ struct SurahReaderView: View {
     /// (مع فجوة ٦). تُحجز أسفل كل أوضاع القراءة، لأن البطاقة معتمة تغطّي آخر سطرٍ
     /// من الصفحة ورقمَها وزرَّ «سورة التالية». المشغّل وشريط الآية يتبعان حجم خطّ
     /// النظام، فثابتاهما احتياطٌ أوّلي فقط حتى يُقاس الشريط فعلًا.
-    static let positionBarHeight: CGFloat = ReaderPositionLine.height
+    /// ومعه فجوة الكومة (٦) فوقه: حاوية المشغّل المصغّر باقيةٌ فيها دائمًا (عليها ورقته)
+    /// وإن لم تُرسم شيئًا، فيعلو خطُّ الشريط الشعري ستَّ نقاطٍ فوق شريط الموضع نفسه —
+    /// كانت تلك النقاط تُقتطع من فسحة ما تحت الصفحة.
+    static let positionBarHeight: CGFloat = ReaderPositionLine.height + 6
     static let miniPlayerHeight: CGFloat = 86
     static let ayahBarHeight: CGFloat = 62
     /// ارتفاع الشريط السفلي كما قِيس أثناء التلاوة (المشغّل مع شريط الآية إن كان)؛
@@ -137,7 +148,13 @@ struct SurahReaderView: View {
     /// كان المشغّل يدخل في الحساب، فإذا شُغّلت التلاوة ضاق المتاح فأُعيدت الملاءمة، فصغُر
     /// الخطّ وأُعيد توزيع السطور تحت عين القارئ — فيضيع موضعه بلا ذنب. الصفحة الآن ثابتة
     /// كما هي، والمشغّل يعلوها؛ وما غطّاه يُبلغ بتمريرةٍ يسيرة (انظر scrollDisabled أدناه).
-    private var bottomOverlay: CGFloat { Self.positionBarHeight }
+    private var bottomOverlay: CGFloat { pure ? 0 : Self.positionBarHeight }
+
+    /// تبديل القراءة الصافية بتلاشٍ هادئ — الشريطان وشريط الحالة يغيبون معًا.
+    private func togglePure() {
+        withAnimation(.easeInOut(duration: 0.35)) { pure.toggle() }
+        Haptics.tap(enabled: store.hapticsEnabled)
+    }
 
     /// رقم السورة الظاهرة الآن — يتغيّر أثناء تقليب الصفحات عبر حدود السور.
     private var visibleSurahId: Int {
@@ -217,10 +234,12 @@ struct SurahReaderView: View {
                     framed: store.readingMode == .framed,
                     madinah: store.readingMode == .madinah,
                     spread: twoPages,
+                    pure: pure,
                     bottomInset: bottomOverlay,
                     playerOverlay: max(0, bottomReserve - Self.positionBarHeight),
                     jumpTo: $jumpPage,
                     onTapAyah: { selected = $0 },
+                    onTapEmpty: togglePure,
                     onPageVisible: { page in
                         let ref = Quran.firstAyah(ofPage: page)
                         store.lastRead = ref
@@ -248,6 +267,109 @@ struct SurahReaderView: View {
         }
     }
 
+    // MARK: الشريط العلوي
+
+    /// عرض كلٍّ من جانبَي الشريط: الأعرض منهما (الرجوع وكبسولة الضبط) — فيُحدّ الاسم
+    /// بمثله من الجهتين ويقع في الوسط تمامًا مهما اختلف ما على جانبيه.
+    private static let barSide: CGFloat = ReaderBarMetrics.circle + 8 + ReaderBarMetrics.capsuleWidth(2)
+
+    private var topBar: some View {
+        let ink = palette.ink
+        let playing = audioSurah == visibleSurahId && audioPlaying
+        return HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if isPresented {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.backward")
+                            .font(.system(size: 16, weight: .medium))
+                            .frame(width: ReaderBarMetrics.circle, height: ReaderBarMetrics.circle)
+                            .background(Circle().fill(palette.paper))
+                            .overlay(Circle().strokeBorder(palette.hairline, lineWidth: 0.75))
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel(loc("رجوع"))
+                }
+                HStack(spacing: 2) {
+                    Button { showControls = true } label: {
+                        Image(systemName: "textformat.size").barGlyph()
+                    }
+                    .accessibilityLabel(loc("إعدادات القراءة"))
+                    Button(action: togglePure) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right").barGlyph()
+                    }
+                    .accessibilityLabel(loc("قراءة صافية"))
+                }
+                .flatBarCapsule(palette)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 2) {
+                if tafsirWidth != nil {
+                    // الزرّ يكتب في المخزن كما تكتب الضوابط: طريقان إلى خيارٍ واحد.
+                    Button { withAnimation(Motion.snappy) { store.mushafSpread = sidePanel ? .two : .tafsir } } label: {
+                        Image(systemName: "sidebar.trailing")
+                            .symbolVariant(sidePanel ? .fill : .none)
+                            .barGlyph()
+                    }
+                    .accessibilityLabel(sidePanel ? loc("إخفاء لوحة التفسير") : loc("عرض التفسير بجانب الصفحة"))
+                }
+                // تلاوة آية بآية مع تظليل الموضع — للتدبّر والحفظ (everyayah.com).
+                Menu {
+                    Button {
+                        let start = currentRef ?? AyahRef(surah: surahId, ayah: 1)
+                        ayahAudio.play(from: start)
+                    } label: { Label(loc("استماع آية بآية من هنا"), systemImage: "text.line.first.and.arrowtriangle.forward") }
+                    Menu {
+                        ForEach(AyahReciters.all) { r in
+                            Button { ayahAudio.reciterId = r.id } label: {
+                                if ayahAudio.reciterId == r.id { Label(r.name, systemImage: "checkmark") } else { Text(r.name) }
+                            }
+                        }
+                    } label: { Label(loc("القارئ: %1$@", ayahAudio.reciter.name), systemImage: "person.wave.2") }
+                    Menu {
+                        ForEach([1, 3, 5, 10], id: \.self) { n in
+                            Button { ayahAudio.repeatCount = n } label: {
+                                let t = n == 1 ? loc("مرة واحدة") : loc("%1$@ مرات", n.counterText)
+                                if ayahAudio.repeatCount == n { Label(t, systemImage: "checkmark") } else { Text(t) }
+                            }
+                        }
+                    } label: { Label(loc("تكرار كل آية"), systemImage: "repeat") }
+                } label: {
+                    Image(systemName: "waveform").barGlyph()
+                }
+                .accessibilityLabel(loc("تلاوة آية بآية"))
+                // استماعٌ للسورة المفتوحة — بثًّا أو من التنزيل إن كانت محمَّلة.
+                Button { audio.toggle(surah: visibleSurahId) } label: {
+                    Image(systemName: playing ? "pause" : "play").barGlyph()
+                }
+                .accessibilityLabel(playing ? loc("إيقاف التلاوة مؤقتًا") : loc("تشغيل تلاوة السورة"))
+            }
+            .flatBarCapsule(palette)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(ink)
+        .tint(ink)
+        .overlay {
+            // الاسم وحده (و«سورة» في رأس الصفحة): بخطّ التطبيق، محدودًا بعرض أعرض الجانبين
+            // من الجهتين فيقع في وسط الشريط — والشريط يملأ عرض الشاشة بهامشين متساويين.
+            Text(visibleSurahName)
+                .font(Theme.display(17, weight: .bold, cap: 20))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, Self.barSide + 6)
+                .accessibilityLabel(loc("سورة %1$@", visibleSurahName))
+                .accessibilityAddTraits(.isHeader)
+                .allowsHitTesting(false)
+        }
+        .frame(width: barWidth)
+    }
+
+    /// عرض الشريط: الشاشة إلا هامشَي النظام المتساويين.
+    private var barWidth: CGFloat? {
+        guard readerWidth > 0 else { return nil }
+        return readerWidth - 2 * ReaderBarMetrics.margin
+    }
+
     var body: some View {
         // مقسوم إلى أجزاء صغيرة: تعبير واحد كبير كان يُعجز المُحلِّل عن تحديد نوعه.
         HStack(spacing: 0) {
@@ -268,21 +390,106 @@ struct SurahReaderView: View {
             try? await Task.sleep(for: .milliseconds(600))
             if !Task.isCancelled { settledRef = currentRef }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                // «bookmark.badge.plus» ليس من رموز النظام: كان الزرّ يُرسم فارغًا ويأخذ مكانه،
-                // فتميل أيقونات الشريط إلى جانبٍ وكأنّ فيه فراغًا بلا سبب. والشاخصة رمزُ «قراءاتي»
-                // في المصحف أيضًا، فلا تُشبه «العلامات» ذات الإشارة المرجعية.
-                Button { pathTitle = ""; savingPath = true } label: { Image(systemName: "signpost.right") }
-                    .accessibilityLabel("احفظ الموضع كقراءة مستقلة")
-            }
-        }
         .alert("احفظ موضعك", isPresented: $savingPath) {
             TextField("اسم القراءة", text: $pathTitle)
             Button("حفظ") { store.addReadingPath(title: pathTitle, at: currentRef ?? scrollTo ?? AyahRef(surah: surahId, ayah: 1)) }
             Button("إلغاء", role: .cancel) {}
         }
         .overlay(alignment: .bottom) {
+            if !pure { bottomBars.transition(.opacity) }
+        }
+        .onPreferenceChange(BottomBarHeightKey.self) { h in
+            // يُسجَّل أثناء التلاوة فقط: بلا تلاوة يُقاس شريط الموضع وهو ثابتٌ أصلًا.
+            if audioSurah != nil || ayahAudio.isActive { measuredReserve = h }
+        }
+        .toolbar(pure ? .hidden : .visible, for: .navigationBar)
+        .statusBarHidden(pure)
+        .persistentSystemOverlays(pure ? .hidden : .automatic)
+        // عالمٌ لونيّ واحد: التطبيق قد يكون داكنًا والورق فاتحًا، فألوان المشغّل
+        // المصغّر «المتكيّفة» كانت تُحَلّ على سِمة التطبيق لا على الورق (بطاقة سوداء
+        // فوق ورقٍ كريمي). المحتوى والشريط السفلي يتبعان سِمة القراءة؛ الأوراق
+        // المنبثقة خارج هذا النطاق فتبقى على سِمة التطبيق.
+        .environment(\.colorScheme, effectiveTheme == .night ? .dark : .light)
+        .navigationTitle(loc("سورة %1$@", visibleSurahName))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        // الشريط كلّه مرسومٌ هنا في خانةٍ واحدة تملأ عرضه: زرّ الرجوع وأزرار القراءة بلون
+        // حبر الورق وبكسوةٍ واحدة، والاسم في وسط الشاشة تمامًا وكاملًا. زرّ النظام الزجاجي
+        // (وزرّ «رجوع» الغطاء) يختفيان، والسحب من الحافّة يرجع كما كان.
+        .navigationBarBackButtonHidden(true)
+        .preference(key: OwnsBackButtonKey.self, value: true)
+        .background(SwipeBackEnabler())
+        .toolbar {
+            ToolbarItem(placement: .principal) { topBar }
+                .hidingSharedBackground()
+        }
+        .sheet(isPresented: $showControls) {
+            // ارتفاعٌ ثانٍ كبير: معاينة البسملة تكبر مع المكبِّر وحجم النظام،
+            // فلولاه انقطعت سِمة الصفحة أسفل الورقة ولم يبلغها القارئ.
+            // سعة الشاشة تُمرَّر من القارئ: الورقة على الآيباد تُعرض ضيّقة فيقول
+            // صنف حجمها «مضغوط»، فلو سألتْه لسقط خيار الشاشة العريضة عن الآيباد.
+            // ارتفاعٌ ثابت كان يقصّ الورقة في منتصف قسمٍ فتبدو مبتورة، والسحب داخلها
+            // كان يمطّها بدل أن يمرّر محتواها. فالمقاسان قياسيّان، والسحب تمريرٌ لا مطّ.
+            ReaderControls(wide: wideReader)
+                .sheetCloseButton()
+                .presentationDetents([.medium, .large])
+                .presentationContentInteraction(.scrolls)
+                .presentationDragIndicator(.visible)
+                .atharSheetChrome()
+        }
+        .sheet(item: $selected) { ref in
+            AyahActions(ref: ref).sheetCloseButton().presentationDetents([.medium, .large])
+                .atharSheetChrome()
+        }
+        .sheet(isPresented: $showGoToPage) {
+            GoToPageSheet(start: Quran.page(of: currentRef ?? scrollTo ?? AyahRef(surah: surahId, ayah: 1))) { page in
+                jumpPage = page
+            } onSavePosition: {
+                // التنبيه بعد أن تُطوى الورقة: لا يُعرض فوق ورقةٍ تُغلق.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    pathTitle = ""
+                    savingPath = true
+                }
+            }
+            .sheetCloseButton()
+            .presentationDetents([.height(530), .large])
+            .atharSheetChrome()
+        }
+        // خلفية الشريط بلون الورق وظاهرة: بلا خلفيةٍ ظاهرة لا يقود toolbarColorScheme
+        // شريطَ الحالة، فتُرسم الساعة والبطارية بيضاء على ورقٍ كريمي حين يكون
+        // التطبيق داكنًا. الشكل لا يتغيّر، وشريط الحالة يتبع سِمة القراءة.
+        .toolbarBackground(palette.paper, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(effectiveTheme == .night ? .dark : .light, for: .navigationBar)
+        // أزرار الشريط بلون طابع الورق نفسه: على ورق السيبيا كانت خضراء والصفحة ذهبية.
+        .tint(palette.accent)
+        // القارئ يُمسك المصحف دقائق دون لمس — لا تنطفئ الشاشة عليه.
+        .onAppear {
+            ReaderWake.enter()
+            isShown = true
+            syncScheme()
+        }
+        .onDisappear {
+            ReaderWake.exit()
+            isShown = false
+            // سورةٌ فُتحت فوق سورة (أو رجوعٌ إلى السابقة): ظهور الجديد سبق هذا الاختفاء
+            // وكتب سِمة ورقه، فلا تُمسح إلا إن لم يبقَ قارئٌ معروض.
+            if !ReaderWake.active { store.readerScheme = .none }
+            // تلاوة الآية بالآية تخصّ المصحف المفتوح: بلا هذا استمرّ الصوت بعد الخروج بلا زرّ يوقفه.
+            ayahAudio.stop()
+            TafsirSpeaker.shared.stop()
+        }
+        // السِمة المفروضة على النافذة تتبع الورق الفعليّ (بما فيه الليليّ التلقائي) لا الاختيار
+        // المحفوظ وحده: اختيار «ورق» بعد العشاء مع الليليّ التلقائي كان يترك الورق ليليًّا وشريط
+        // الحالة والمبدّل نهاريَّين. والعودة من الخلفية تعيد المطابقة — فقد يكون العشاء دخل أو
+        // الفجر طلع في الغياب.
+        .onChange(of: store.readingTheme) { _, _ in syncScheme() }
+        .onChange(of: store.readingThemeAuto) { _, _ in syncScheme() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { syncScheme() } }
+    }
+
+    /// الشريط السفلي: شريط التلاوة والمشغّل المصغّر وشريط الموضع.
+    private var bottomBars: some View {
             VStack(spacing: 6) {
                 if ayahAudio.isActive { AyahPlayerBar(audio: ayahAudio, palette: palette) }
                 MiniPlayer()
@@ -316,136 +523,6 @@ struct SurahReaderView: View {
                     .ignoresSafeArea(edges: .bottom)
                     .allowsHitTesting(false)
             }
-        }
-        .onPreferenceChange(BottomBarHeightKey.self) { h in
-            // يُسجَّل أثناء التلاوة فقط: بلا تلاوة يُقاس شريط الموضع وهو ثابتٌ أصلًا.
-            if audioSurah != nil || ayahAudio.isActive { measuredReserve = h }
-        }
-        // عالمٌ لونيّ واحد: التطبيق قد يكون داكنًا والورق فاتحًا، فألوان المشغّل
-        // المصغّر «المتكيّفة» كانت تُحَلّ على سِمة التطبيق لا على الورق (بطاقة سوداء
-        // فوق ورقٍ كريمي). المحتوى والشريط السفلي يتبعان سِمة القراءة؛ الأوراق
-        // المنبثقة خارج هذا النطاق فتبقى على سِمة التطبيق.
-        .environment(\.colorScheme, effectiveTheme == .night ? .dark : .light)
-        .navigationTitle(loc("سورة %1$@", visibleSurahName))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            // العنوان بين خمسة أزرار: اسمٌ طويل كان يُبتر «سورة الإخلا…»، فيصغر قليلًا ولا يُقصّ.
-            ToolbarItem(placement: .principal) {
-                Text(loc("سورة %1$@", visibleSurahName))
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            ToolbarItem(placement: .topBarLeading) {
-                Button { showControls = true } label: {
-                    Image(systemName: "textformat.size")
-                }
-                .accessibilityLabel(loc("إعدادات القراءة"))
-            }
-            // الزرّ يتبع ما يسعه المكان لا صنف الحجم: على عرضٍ لا يحمل اللوحة كان
-            // يبقى ظاهرًا فيضغطه القارئ ولا يتغيّر شيء.
-            if tafsirWidth != nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    // الزرّ يكتب في المخزن كما تكتب الضوابط: طريقان إلى خيارٍ واحد.
-                    Button { withAnimation(Motion.snappy) { store.mushafSpread = sidePanel ? .two : .tafsir } } label: {
-                        Image(systemName: sidePanel ? "sidebar.trailing" : "sidebar.trailing")
-                            .symbolVariant(sidePanel ? .fill : .none)
-                    }
-                    .accessibilityLabel(sidePanel ? loc("إخفاء لوحة التفسير") : loc("عرض التفسير بجانب الصفحة"))
-                }
-            }
-            // تلاوة آية بآية مع تظليل الموضع — للتدبّر والحفظ (everyayah.com).
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        let start = currentRef ?? AyahRef(surah: surahId, ayah: 1)
-                        ayahAudio.play(from: start)
-                    } label: { Label(loc("استماع آية بآية من هنا"), systemImage: "text.line.first.and.arrowtriangle.forward") }
-                    Menu {
-                        ForEach(AyahReciters.all) { r in
-                            Button { ayahAudio.reciterId = r.id } label: {
-                                if ayahAudio.reciterId == r.id { Label(r.name, systemImage: "checkmark") } else { Text(r.name) }
-                            }
-                        }
-                    } label: { Label(loc("القارئ: %1$@", ayahAudio.reciter.name), systemImage: "person.wave.2") }
-                    Menu {
-                        ForEach([1, 3, 5, 10], id: \.self) { n in
-                            Button { ayahAudio.repeatCount = n } label: {
-                                let t = n == 1 ? loc("مرة واحدة") : loc("%1$@ مرات", n.counterText)
-                                if ayahAudio.repeatCount == n { Label(t, systemImage: "checkmark") } else { Text(t) }
-                            }
-                        }
-                    } label: { Label(loc("تكرار كل آية"), systemImage: "repeat") }
-                } label: {
-                    // رموز الشريط من فصيلةٍ واحدة (خطّية بلا دائرة ولا لاقط): لا لاقط هنا، هذا استماع.
-                    Image(systemName: "waveform")
-                }
-                .accessibilityLabel(loc("تلاوة آية بآية"))
-            }
-            // استماعٌ للسورة المفتوحة — بثًّا أو من التنزيل إن كانت محمَّلة.
-            ToolbarItem(placement: .topBarTrailing) {
-                let playing = audioSurah == visibleSurahId && audioPlaying
-                Button { audio.toggle(surah: visibleSurahId) } label: {
-                    Image(systemName: playing ? "pause" : "play")
-                }
-                .accessibilityLabel(playing ? loc("إيقاف التلاوة مؤقتًا") : loc("تشغيل تلاوة السورة"))
-            }
-        }
-        .sheet(isPresented: $showControls) {
-            // ارتفاعٌ ثانٍ كبير: معاينة البسملة تكبر مع المكبِّر وحجم النظام،
-            // فلولاه انقطعت سِمة الصفحة أسفل الورقة ولم يبلغها القارئ.
-            // سعة الشاشة تُمرَّر من القارئ: الورقة على الآيباد تُعرض ضيّقة فيقول
-            // صنف حجمها «مضغوط»، فلو سألتْه لسقط خيار الشاشة العريضة عن الآيباد.
-            // ارتفاعٌ ثابت كان يقصّ الورقة في منتصف قسمٍ فتبدو مبتورة، والسحب داخلها
-            // كان يمطّها بدل أن يمرّر محتواها. فالمقاسان قياسيّان، والسحب تمريرٌ لا مطّ.
-            ReaderControls(wide: wideReader)
-                .presentationDetents([.medium, .large])
-                .presentationContentInteraction(.scrolls)
-                .presentationDragIndicator(.visible)
-                .atharSheetChrome()
-        }
-        .sheet(item: $selected) { ref in
-            AyahActions(ref: ref).presentationDetents([.medium, .large])
-                .atharSheetChrome()
-        }
-        .sheet(isPresented: $showGoToPage) {
-            GoToPageSheet(start: Quran.page(of: currentRef ?? scrollTo ?? AyahRef(surah: surahId, ayah: 1))) { page in
-                jumpPage = page
-            }
-            .presentationDetents([.height(460), .large])
-            .atharSheetChrome()
-        }
-        // خلفية الشريط بلون الورق وظاهرة: بلا خلفيةٍ ظاهرة لا يقود toolbarColorScheme
-        // شريطَ الحالة، فتُرسم الساعة والبطارية بيضاء على ورقٍ كريمي حين يكون
-        // التطبيق داكنًا. الشكل لا يتغيّر، وشريط الحالة يتبع سِمة القراءة.
-        .toolbarBackground(palette.paper, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(effectiveTheme == .night ? .dark : .light, for: .navigationBar)
-        // القارئ يُمسك المصحف دقائق دون لمس — لا تنطفئ الشاشة عليه.
-        .onAppear {
-            ReaderWake.enter()
-            isShown = true
-            syncScheme()
-        }
-        .onDisappear {
-            ReaderWake.exit()
-            isShown = false
-            // سورةٌ فُتحت فوق سورة (أو رجوعٌ إلى السابقة): ظهور الجديد سبق هذا الاختفاء
-            // وكتب سِمة ورقه، فلا تُمسح إلا إن لم يبقَ قارئٌ معروض.
-            if !ReaderWake.active { store.readerScheme = .none }
-            // تلاوة الآية بالآية تخصّ المصحف المفتوح: بلا هذا استمرّ الصوت بعد الخروج بلا زرّ يوقفه.
-            ayahAudio.stop()
-            TafsirSpeaker.shared.stop()
-        }
-        // السِمة المفروضة على النافذة تتبع الورق الفعليّ (بما فيه الليليّ التلقائي) لا الاختيار
-        // المحفوظ وحده: اختيار «ورق» بعد العشاء مع الليليّ التلقائي كان يترك الورق ليليًّا وشريط
-        // الحالة والمبدّل نهاريَّين. والعودة من الخلفية تعيد المطابقة — فقد يكون العشاء دخل أو
-        // الفجر طلع في الغياب.
-        .onChange(of: store.readingTheme) { _, _ in syncScheme() }
-        .onChange(of: store.readingThemeAuto) { _, _ in syncScheme() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { syncScheme() } }
     }
 
     /// القارئ في تبويب غير مختار يبقى حيًّا في شجرة TabView، فيصله تبدّل المشهد أيضًا —
@@ -463,8 +540,9 @@ struct SurahReaderView: View {
                 LazyVStack(spacing: 0) {
                     header
                     if let surah, surah.hasBasmalah, surah.id != 1 {
-                        Text(Quran.basmalah)
-                            .font(Theme.dhikrFont(size: 22, scale: store.mushafFontScale))
+                        let b = AyahTypography.readerBasmala(size: 22, scale: store.mushafFontScale)
+                        Text(b.text)
+                            .font(b.font)
                             .foregroundStyle(palette.accent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 20)
@@ -497,6 +575,8 @@ struct SurahReaderView: View {
                 .padding(.horizontal, Theme.gutter)
                 .padding(.bottom, 60 + bottomReserve)
                 .readableWidth(700)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: togglePure)
             }
             .scrollIndicators(.hidden)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
@@ -612,6 +692,8 @@ struct SurahReaderView: View {
                 // فسحةٌ بقدر الشريطين وزيادة: آخرُ آيةٍ تصعد فوق الأزرار ولا تقف تحتها.
                 .padding(.bottom, 230 + bottomReserve)
                 .readableWidth(860)
+                .contentShape(Rectangle())
+                .onTapGesture { if comfort.isRunning { comfort.pause() } else { togglePure() } }
                 .background(ScrollViewGrabber { comfort.scrollView = $0 })
             }
             .scrollIndicators(.hidden)
@@ -700,7 +782,9 @@ struct SurahReaderView: View {
             palette: palette,
             hapticsEnabled: store.hapticsEnabled,
             onTap: { showGoToPage = true },
-            onJump: { jumpPage = $0 }
+            onJump: { jumpPage = $0 },
+            // الصفحة المرسومة (المدينة، والمتّصلة، والمؤطَّرة) تحمل رقمها في ذيلها.
+            showsPage: store.readingMode == .ayah || store.readingMode == .comfort
         )
     }
 
@@ -738,18 +822,16 @@ struct SurahReaderView: View {
 
     private var endOfSurah: some View {
         VStack(spacing: 12) {
-            // فاصل ختام بنجمة زخرفيّة تتلاشى في الطرفين
+            // فاصل ختام بنجمة زخرفيّة بين خطّين مسطّحين
             HStack(spacing: 8) {
                 Rectangle()
-                    .fill(LinearGradient(colors: [palette.hairline.opacity(0), palette.accent.opacity(0.4)],
-                                         startPoint: .leading, endPoint: .trailing))
+                    .fill(palette.hairline)
                     .frame(height: 1)
                 EightPointStar(innerRatio: 0.6)
                     .fill(palette.accent.opacity(0.4))
                     .frame(width: 8, height: 8)
                 Rectangle()
-                    .fill(LinearGradient(colors: [palette.accent.opacity(0.4), palette.hairline.opacity(0)],
-                                         startPoint: .leading, endPoint: .trailing))
+                    .fill(palette.hairline)
                     .frame(height: 1)
             }
             .padding(.vertical, 20)
@@ -764,11 +846,9 @@ struct SurahReaderView: View {
                     .foregroundStyle(palette.accent)
                     .padding(.horizontal, Theme.Space.xl).padding(.vertical, 12)
                     .background(
-                        Capsule().fill(
-                            LinearGradient(colors: [palette.accent.opacity(0.16), palette.accent.opacity(0.07)],
-                                           startPoint: .top, endPoint: .bottom))
+                        Capsule().fill(palette.accent.opacity(0.1))
                     )
-                    .overlay(Capsule().strokeBorder(palette.accent.opacity(0.18), lineWidth: 0.5))
+                    .overlay(Capsule().strokeBorder(palette.hairline, lineWidth: 0.75))
                 }
                 .pressable()
             } else {
@@ -784,11 +864,9 @@ struct SurahReaderView: View {
                     .foregroundStyle(palette.accent)
                     .padding(.horizontal, Theme.Space.xl).padding(.vertical, 12)
                     .background(
-                        Capsule().fill(
-                            LinearGradient(colors: [palette.accent.opacity(0.16), palette.accent.opacity(0.07)],
-                                           startPoint: .top, endPoint: .bottom))
+                        Capsule().fill(palette.accent.opacity(0.1))
                     )
-                    .overlay(Capsule().strokeBorder(palette.accent.opacity(0.18), lineWidth: 0.5))
+                    .overlay(Capsule().strokeBorder(palette.hairline, lineWidth: 0.75))
                 }
                 .pressable()
             }
@@ -819,6 +897,8 @@ struct MushafPager: View {
     var madinah: Bool = false
     /// صفحتان متقابلتان تُقلَّبان معًا كالمصحف حين يُفتح — للشاشة العريضة وحدها.
     var spread: Bool = false
+    /// «القراءة الصافية»: الصفحة بلا رأسها وذيلها.
+    var pure: Bool = false
     /// ارتفاع ما يعلو حافّة الصفحة السفلية — شريط الموضع وحده، فهو الثابت.
     var bottomInset: CGFloat = 0
     /// وما زاده المشغّل عليه حين تجري التلاوة: فسحةٌ وتمرير لا إعادةَ ملاءمة.
@@ -826,6 +906,8 @@ struct MushafPager: View {
     /// صفحةٌ طُلب الانتقال إليها من «اذهب إلى صفحة» — تُفرَّغ فور بلوغها.
     @Binding var jumpTo: Int?
     let onTapAyah: (AyahRef) -> Void
+    /// نقرةٌ في غير آية — تبدّل القراءة الصافية.
+    var onTapEmpty: () -> Void = {}
     let onPageVisible: (Int) -> Void
     /// الصفحة المقابلة في العَرضة: تُحتسب قراءةً ولا تُزحزح موضع القارئ عن
     /// أولى الصفحتين — فالعين تبدأ باليمنى وإن كانت الأخرى مفتوحة معها.
@@ -853,7 +935,7 @@ struct MushafPager: View {
         } else {
             GeometryReader { geo in
                 MushafCurlPager(startPage: shownPage ?? startPage, spread: spread, jumpTo: jumpTo,
-                                page: { p in AnyView(pageView(p).background(palette.paper)
+                                page: { p in AnyView(pageView(p).environment(\.mushafPure, pure).background(palette.paper)
                                     .overlay(alignment: creaseEdge(of: p)) { if spread && !madinahPages { crease } }) },
                                 paper: palette.paper,
                                 onSettle: { report($0) },
@@ -861,7 +943,9 @@ struct MushafPager: View {
                     // إدارة الجهاز أو فتح المطويّ والورقة في منتصف انثنائها تُعلّقها في UIKit
                     // نصفَ مقلوبة وتخلط العَرضة. فكل قياسٍ جديد يبني القلّاب من أوّله على
                     // آخر ما استقرّ — بلا ورقةٍ عالقة ولا صفحةٍ في غير موضعها.
-                    .id(Int(geo.size.width) * 10_000 + Int(geo.size.height))
+                    // العرض وحده: الارتفاع يتبدّل بالقراءة الصافية (يغيب الشريطان) فتتمدّد
+                    // الورقة في مكانها، ولا يُهدم القلّاب على قارئٍ لم يقلّب شيئًا.
+                    .id(Int(geo.size.width))
             }
             // لا يتجاوز الهامش الآمن السفلي كما لا يتجاوزه القلّاب المنزلق: أوراقه لا تحسب
             // الهامش بنفسها (انظر `PageHost`)، فقياس القلّاب هو قياس كل ورقة، وما فوق
@@ -899,12 +983,14 @@ struct MushafPager: View {
                     if spread {
                         ForEach(Self.spreadStarts, id: \.self) { first in
                             spreadLeaf(first)
+                                .environment(\.mushafPure, pure)
                                 .containerRelativeFrame(.horizontal)
                                 .id(first)
                         }
                     } else {
                         ForEach(1...Quran.pageCount, id: \.self) { page in
                             pageView(page)
+                                .environment(\.mushafPure, pure)
                                 .containerRelativeFrame(.horizontal)
                                 .id(page)
                         }
@@ -1007,7 +1093,8 @@ struct MushafPager: View {
                             isDark: isDark,
                             bottomInset: bottomInset, playerOverlay: playerOverlay,
                             onTapAyah: onTapAyah,
-                            spineOnLeft: spread ? !page.isMultiple(of: 2) : nil)
+                            spineOnLeft: spread ? !page.isMultiple(of: 2) : nil,
+                            onTapEmpty: onTapEmpty)
         } else {
             MushafPageContent(page: page, palette: palette, scale: scale,
                               bookmarks: bookmarks, highlights: highlights,
@@ -1015,7 +1102,7 @@ struct MushafPager: View {
                               playing: playing, selected: selected,
                               isDark: isDark, framed: framed,
                               bottomInset: bottomInset, playerOverlay: playerOverlay,
-                              onTapAyah: onTapAyah)
+                              onTapAyah: onTapAyah, onTapEmpty: onTapEmpty)
         }
     }
 
@@ -1062,6 +1149,21 @@ private struct MushafPageContent: View {
     /// بقدره — فيبلغ القارئ ما غطّاه الشريط بتمريرةٍ يسيرة بدل أن تتبدّل صفحته كلّها.
     var playerOverlay: CGFloat = 0
     let onTapAyah: (AyahRef) -> Void
+    var onTapEmpty: () -> Void = {}
+    @Environment(\.mushafPure) private var pure
+    /// المتاح خارج القراءة الصافية: عليه تُرصّ الصفحة في الحالين، فلا يُعاد رصّها تحت
+    /// عين القارئ حين يغيب الشريطان أو يعودان — تُوسَّط في الصافية لا غير.
+    @State private var chromeAvailable: CGFloat?
+    /// بُعيد الخروج من الصافية: الشريطان يعودان بالتدريج، فلا يُعاد الرصّ على مقاسٍ عابر.
+    @State private var settling = false
+    @State private var latestLive: CGFloat = 0
+    /// الملاءمة المستقرّة لكل صفحةٍ بمقاسها: القلّاب قد يبني الورقة من جديد حين تتبدّل
+    /// الصافية فتضيع حالتها، فتُستعاد منه بدل أن يُعاد حسابها من ١ (وقد يستقرّ الحساب
+    /// على غير ما استقرّ عليه أوّلًا فينكسر السطر بخلافه).
+    @MainActor private static var settled: [String: (available: CGFloat, fit: Double)] = [:]
+    /// المتاح خارج الصافية بعرض الشاشة — واحدٌ للصفحات كلّها، فالورقة التي تُبنى في الصافية
+    /// تُرصّ عليه لا على مقاسٍ عابر.
+    @MainActor private static var chromeByWidth: [String: CGFloat] = [:]
 
     // MARK: ملاءمة الصفحة للشاشة
 
@@ -1095,12 +1197,18 @@ private struct MushafPageContent: View {
         framed ? Self.framedOuterTop + Self.framedInnerTop + Self.framedInnerBottom
                : Self.plainTop
     }
-    /// المقياس الفعلي للرسم: مكبِّر القارئ مضروبًا في معامل الملاءمة.
-    private var drawScale: Double { scale * fit }
+    /// المقياس الفعلي للرسم: مكبِّر القارئ مضروبًا في معامل الملاءمة. والورقة التي يبنيها
+    /// القلّاب من جديد تُرسم أوّل مرّة بآخر ملاءمةٍ استقرّت لصفحتها، لا بـ١ ثم تصغر أمام العين.
+    private var drawScale: Double { scale * (fitLive ? fit : (Self.lastFit[lastFitKey] ?? fit)) }
+    private var lastFitKey: String { "\(page)|\(framed)|\(scale)|\(store.fitPage)" }
+    @MainActor private static var lastFit: [String: Double] = [:]
+    @State private var fitLive = false
 
     /// جولة ملاءمة: الارتفاع ينمو مع المقياس شبه تربيعيًّا (سطورٌ أكثر وأطول)،
     /// فالجذر التربيعي للنسبة يقرّب في جولةٍ أو جولتين، مع هامش ١٫٥٪ احتياطًا.
     private func refit(measured h: CGFloat, available: CGFloat) {
+        if !fitLive, let last = Self.lastFit[lastFitKey] { fit = last }
+        fitLive = true
         guard store.fitPage, available > 0, h > 0 else { overflows = false; return }
         let over = h > available + 1
         overflows = over
@@ -1116,6 +1224,7 @@ private struct MushafPageContent: View {
     /// إعادة الضبط حين يتبدّل المكبِّر أو المتاح: الرجوع إلى ١ يغيّر الارتفاع فيعيد
     /// القياسُ الملاءمةَ من جديد؛ وإن كان ١ أصلًا لم يتغيّر شيء، فتُحسب بالقياس المحفوظ.
     private func resetFit(available: CGFloat) {
+        fitLive = true
         fitPasses = 0
         if fit != 1 { fit = 1 } else { refit(measured: measured, available: available) }
     }
@@ -1147,13 +1256,17 @@ private struct MushafPageContent: View {
         GeometryReader { geo in
             let bottomPad = bottomInset + Self.breathing
             // المتاح يُحسب على شريط الموضع وحده؛ والمشغّل يُفسح له بالحشو لا بالحساب.
-            let available = max(0, geo.size.height - verticalInsets - bottomPad)
+            let live = max(0, geo.size.height - verticalInsets - bottomPad)
+            let memoKey = "\(page)|\(Int(geo.size.width))|\(framed)|\(scale)|\(store.fitPage)"
+            let available = chromeAvailable ?? live
+            let widthKey = "\(Int(geo.size.width))|\(framed)"
             let contentPad = bottomPad + playerOverlay
             ScrollView {
+              Group {
                 if framed {
                     measuredStack
                         .frame(minHeight: available, alignment: .top)
-                        .padding(.horizontal, 17)
+                        .padding(.horizontal, MushafFrame.band + 10)
                         .padding(.top, Self.framedInnerTop)
                         .padding(.bottom, Self.framedInnerBottom)
                         .background(MushafFrame(palette: palette))
@@ -1169,7 +1282,15 @@ private struct MushafPageContent: View {
                         .padding(.bottom, contentPad)
                         .readableWidth(700)
                 }
+              }
+              // في الصافية تُوسَّط الصفحة (برصّها نفسه) في الشاشة كلّها. الكومة بارتفاعها
+              // الطبيعي أوّلًا: لولا التثبيت لاقترح الإطار الخارجي ارتفاعه عليها فتمدّدت.
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(minHeight: pure ? geo.size.height : 0, alignment: .center)
             }
+            // ما بين الآيات وحولها يُنقر للقراءة الصافية؛ والكلمات أولى بنقرتها.
+            .contentShape(Rectangle())
+            .onTapGesture { onTapEmpty() }
             .scrollIndicators(.hidden)
             // التمرير يُطلَق ما دام المشغّل يعلو الصفحة، وإلا حُجب آخر سطرٍ خلفه بلا سبيل إليه.
             .scrollDisabled(store.fitPage && !overflows && playerOverlay == 0)
@@ -1183,7 +1304,51 @@ private struct MushafPageContent: View {
             }
             .onChange(of: scale) { _, _ in resetFit(available: available) }
             .onChange(of: typeSize) { _, _ in resetFit(available: available) }   // الخروج من حجم إمكانية الوصول يعيد الملاءمة، والدخول إليه يعيد الخطّ إلى ١
-            .onChange(of: available) { _, a in resetFit(available: a) }
+            .onChange(of: live) { _, a in
+                latestLive = a
+                guard !pure, !settling else { return }
+                if let c = chromeAvailable, abs(c - a) < 1 { return }
+                // يُنتظر استقرار المقاس: الشريطان يعودان من الصافية على دفعات، ومقاسٌ عابر
+                // كان يعيد الملاءمة إلى ١ فيكبر الخطّ لحظةً ثم يصغر.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    guard !pure, !settling, abs(latestLive - a) < 1 else { return }
+                    if let c = chromeAvailable, abs(c - a) < 1 { return }
+                    chromeAvailable = a
+                    Self.chromeByWidth[widthKey] = a
+                    resetFit(available: a)
+                }
+            }
+            .onAppear {
+                latestLive = live
+                if let m = Self.settled[memoKey] {
+                    chromeAvailable = m.available
+                    fit = m.fit
+                    fitLive = true
+                } else if let c = Self.chromeByWidth[widthKey] {
+                    chromeAvailable = c
+                } else if !pure {
+                    chromeAvailable = live
+                    Self.chromeByWidth[widthKey] = live
+                }
+            }
+            .onChange(of: fit) { _, f in
+                guard !pure, !settling, let c = chromeAvailable else { return }
+                Self.settled[memoKey] = (c, f)
+                Self.lastFit[lastFitKey] = f
+            }
+            .onChange(of: pure) { _, on in
+                guard !on else { return }
+                settling = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    settling = false
+                    let now = latestLive
+                    if let c = chromeAvailable, abs(c - now) > 1 {
+                        chromeAvailable = now
+                        Self.chromeByWidth[widthKey] = now
+                        resetFit(available: now)
+                    }
+                }
+            }
         }
         .animation(Motion.snappy, value: selected)
     }
@@ -1204,7 +1369,7 @@ private struct MushafPageContent: View {
                         surahHeader(first.surah)
                     }
                     FlowLayout(lineSpacing: 14 * drawScale, wordSpacing: 5 * drawScale) {
-                        ForEach(tokens(of: run)) { tokenView($0) }
+                        ForEach(tokens(of: run)) { tokenView($0).flowGlued($0.isMarker) }
                     }
                     // شريط التظليل يُرسم هنا خلف السطور آيةً كاملة من مواضع كلماتها،
                     // لا كلمةً كلمة — داخل تثبيت LTR أدناه كي تطابق إحداثياته الرصّ.
@@ -1230,12 +1395,14 @@ private struct MushafPageContent: View {
                 Spacer(minLength: 6)
 
                 Text(page.counterText)
-                    .font(.system(size: Theme.scaled(13), weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(13), weight: .medium, design: Digits.design))
                     .foregroundStyle(palette.secondary)
                     .monospacedDigit()
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .background(Capsule().fill(palette.ink.opacity(0.04)))
                     .overlay(Capsule().strokeBorder(palette.hairline.opacity(0.6), lineWidth: 0.5))
+                    // يغيب في القراءة الصافية ويبقى مكانه، فلا يتحرّك من الصفحة سطر.
+                    .opacity(pure ? 0 : 1)
                     .accessibilityLabel(loc("صفحة %1$@", page.counterText))
             }
     }
@@ -1268,8 +1435,9 @@ private struct MushafPageContent: View {
                     ornamentLine
                 }
                 if su.hasBasmalah, su.id != 1 {
-                    Text(Quran.basmalah)
-                        .font(Theme.dhikrFont(size: 20, scale: min(scale, 1.4) * fit))
+                    let b = AyahTypography.readerBasmala(size: 20, scale: min(scale, 1.4) * fit)
+                    Text(b.text)
+                        .font(b.font)
                         .foregroundStyle(palette.ink.opacity(0.85))
                 }
             }
@@ -1279,9 +1447,8 @@ private struct MushafPageContent: View {
 
     private var ornamentLine: some View {
         Rectangle()
-            .fill(LinearGradient(colors: [palette.accent.opacity(0), palette.accent.opacity(0.6)],
-                                 startPoint: .leading, endPoint: .trailing))
-            .frame(height: 1.2)
+            .fill(palette.accent.opacity(0.35))
+            .frame(height: 1)
     }
 
     // — الوحدات: كما في العرض السابق —
@@ -1315,12 +1482,15 @@ private struct MushafPageContent: View {
     private func tokens(of run: [AyahRef]) -> [Token] {
         var out: [Token] = []
         for ref in run {
-            let words = (Quran.text(ref) ?? "").ayahWords
+            // كلمات المجمع بخطّه إن توفّر (وعلامة السجدة فيها ملتحمة بكلمتها)،
+            // وإلا كلمات التطبيق بالنسخ — لا يُخلط في الصفحة خطّان.
+            let uthmani = AyahTypography.uthmaniWords(ref)
+            let words = uthmani ?? (Quran.text(ref) ?? "").ayahWords
             for (i, w) in words.enumerated() {
                 out.append(Token(id: "\(ref.id)-w\(i)", text: w, ref: ref,
                                  isMarker: false, isSajdah: false, wordIndex: i, wordCount: words.count))
             }
-            if Quran.isSajdah(ref) {
+            if uthmani == nil, Quran.isSajdah(ref) {
                 out.append(Token(id: "\(ref.id)-sj", text: "۩", ref: ref,
                                  isMarker: false, isSajdah: true))
             }
@@ -1392,6 +1562,13 @@ private struct MushafPageContent: View {
         return path
     }
 
+    /// خط كلمات الصفحة: خط المجمع حين تُبنى الكلمات من نصّه، وإلا النسخ.
+    private var wordFont: Font {
+        MadinahMushaf.isAvailable
+            ? .custom(AyahTypography.uthmaniFontName, size: 23 * 1.1 * drawScale, relativeTo: .body)
+            : Theme.dhikrFont(size: 23, scale: drawScale)
+    }
+
     @ViewBuilder
     private func tokenView(_ t: Token) -> some View {
         let band = bandColor(t.ref)
@@ -1402,7 +1579,7 @@ private struct MushafPageContent: View {
                 // كي يمتدّ شريط الآية عليها بلا ثلمة وتكبر لمستها — ولا يطول السطر
                 // لأنها لا تعلو الكلمات. العلامة المرجعية تبقى على الميدالية ذاتها.
                 Text(verbatim: " ")
-                    .font(Theme.dhikrFont(size: 23, scale: drawScale))
+                    .font(wordFont)
                     .frame(width: 26 * drawScale)
                     .overlay {
                         AyahMedallion(number: t.number, size: 26 * drawScale, tint: palette.accent)
@@ -1428,7 +1605,7 @@ private struct MushafPageContent: View {
                     }
             } else {
                 Text(t.text)
-                    .font(Theme.dhikrFont(size: 23, scale: drawScale))
+                    .font(t.isSajdah ? Theme.dhikrFont(size: 23, scale: drawScale) : wordFont)
                     .foregroundStyle(t.isSajdah ? palette.accent : palette.ink)
                     // الكلمة المخفيّة تبقى بحجمها (فلا يتغيّر رصّ السطر) وتُغطّى بلوحٍ ناعم.
                     .opacity(hidden ? 0 : 1)
@@ -1522,9 +1699,16 @@ struct ReaderControls: View {
     /// أعريضةٌ شاشةُ القارئ؟ يُمرَّر من القارئ نفسه لا يُسأل عنه هنا — الورقة
     /// تُعرض ضيّقة على الآيباد فيقول صنف حجمها «مضغوط» وهي فوق شاشةٍ عريضة.
     let wide: Bool
+    /// من «مصحف القيام»: حجم خطّه ولون الصفحة وحدهما — لا أوضاع عرضٍ ولا حفظ فيه.
+    var qiyam = false
 
     @EnvironmentObject private var store: AtharStore
     @Environment(\.dismiss) private var dismiss
+
+    /// الوضع الذي نُقر في الشبكة ولم يُطبَّق على المصحف بعد (انظر `ReadingModePicker`) —
+    /// خانات الوضع تتبعه فورًا، والمصحف يتبعه بعد لحظة.
+    @State private var pendingMode: ReadingMode?
+    private var mode: ReadingMode { pendingMode ?? store.readingMode }
 
     var body: some View {
         ZStack {
@@ -1532,122 +1716,166 @@ struct ReaderControls: View {
             // المحتوى يطول مع مكبِّر الخطّ ومع حجم نصّ النظام، فبلا تمرير
             // تُقتطع «سِمة الصفحة» أسفل الورقة ولا سبيل للوصول إليها.
             ScrollView {
-                VStack(spacing: 22) {
-                    // مصحف المدينة بمقاس صفحته كما طُبع: لا مكبِّر له، فالسطر لا يُعاد كسره.
-                    if store.readingMode == .comfort {
-                        comfortFont
-                    } else if store.readingMode != .madinah {
-                        VStack(spacing: 12) {
-                            HStack {
-                                // اسمٌ يميّزه عن «حجم الخط» في الإعدادات (الأذكار) وعن مكبِّر القراءة المريحة.
-                                Text(loc("حجم خط المصحف")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                                Spacer()
-                                Text(String(format: "%.0f٪", store.mushafFontScale * 100))
-                                    .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
-                            }
-                            HStack(spacing: 12) {
-                                Button { bump(-0.1) } label: { stepper(large: false) }
-                                    .accessibilityLabel(loc("تصغير الخط"))
-                                Slider(value: Binding(get: { store.mushafFontScale },
-                                                      set: { store.mushafFontScale = $0 }),
-                                       in: 0.7...2.2, step: 0.05)
-                                    .tint(Theme.accent)
-                                    .accessibilityLabel(loc("حجم خط المصحف"))
-                                Button { bump(0.1) } label: { stepper(large: true) }
-                                    .accessibilityLabel(loc("تكبير الخط"))
-                            }
-                            Text(loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
-                                .font(Theme.dhikrFont(size: 21, scale: store.mushafFontScale))
-                                .foregroundStyle(Theme.ink)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
-                                .animation(Motion.snappy, value: store.mushafFontScale)
+                // هيكلٌ ثابت: الأوضاع الخمسة ثم لون الصفحة في مواضعهما دائمًا، وما يخصّ الوضع
+                // المختار في خانةٍ تحتهما تتبدّل وحدها — فلا يقفز شيءٌ فوق إصبع القارئ.
+                VStack(alignment: .leading, spacing: 24) {
+                    if qiyam {
+                        qiyamFont
+                    } else {
+                        group(loc("displayMode")) {
+                            ReadingModePicker(pending: $pendingMode)
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(loc("displayMode")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                        ReadingModePicker()
-                        // الشاشة العريضة تحمل أكثر من صفحة: صفحتين متقابلتين كالمصحف
-                        // حين يُفتح، أو صفحةً والتفسير إلى جانبها. وفي «آية آية» تمريرٌ
-                        // متصل لا صفحات، فلا موضع للخيار.
-                        if wide, store.readingMode != .ayah, store.readingMode != .comfort {
-                            Picker("", selection: spreadChoice) {
-                                ForEach(MushafSpread.allCases) { Text($0.title).tag($0) }
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .accessibilityLabel(loc("عرض الشاشة العريضة"))
-                        }
-
-                        // في وضعَي الصفحة: تصغيرٌ تلقائي حتى تظهر الصفحة كاملةً بلا تمرير
-                        // كالمصحف المطبوع. لا معنى له في «آية آية» فيُخفى هناك.
-                        if store.readingMode == .page || store.readingMode == .framed {
-                            Toggle(isOn: Binding(get: { store.fitPage }, set: { store.fitPage = $0 })) {
-                                Text(loc("الصفحة كاملة على الشاشة")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
-                            }
-                            .tint(Theme.accent)
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceAlt))
-                        }
-                    }
-
-                    // الترتيب نفسه في الإعدادات: الخط، ثم العرض، ثم لون الصفحة وليليُّها، ثم الحفظ.
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(loc("pageTheme")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                    group(loc("pageTheme")) {
                         HStack(spacing: 10) {
                             ForEach(ReadingTheme.allCases) { theme in
                                 themeChip(theme)
                             }
                         }
                         // الوضع الليلي التلقائي: بين العشاء والفجر يُقرأ على ورق الليل مهما كانت السِمة.
-                        Toggle(isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 })) {
-                            Text(loc("ليلي تلقائيًّا")).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
-                        }
-                        .tint(Theme.accent)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceAlt))
+                        toggleRow(loc("ليلي تلقائيًّا"),
+                                  isOn: Binding(get: { store.readingThemeAuto }, set: { store.readingThemeAuto = $0 }))
                     }
 
-                    // الإخفاء لا يُطبَّق إلا في وضعَي الصفحة والمؤطَّرة (AyahListPage لا تعرفه)،
-                    // فكان الخيار يُعرض في وضع الآيات ويَعِد «المخفيّ يظهر بالنقر» ولا يُخفى شيء.
-                    if store.readingMode != .ayah, store.readingMode != .comfort {
-                    // وضع الحفظ: يخفي بعض الكلمات فيُسمّع القارئ نفسه، والنقر على الآية يكشفها.
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(loc("وضع الحفظ")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                        HStack(spacing: 10) {
-                            ForEach(HifzHide.allCases) { h in
-                                let on = store.hifzHide == h
-                                Button {
-                                    store.hifzHide = h
-                                    Haptics.tap(enabled: store.hapticsEnabled)
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: h.icon).font(.system(size: Theme.scaled(13)))
-                                        Text(h.title).font(Theme.display(13, weight: on ? .semibold : .regular))
-                                    }
-                                    .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 11)
-                                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .fill(on ? Theme.accent : Theme.surfaceAlt))
-                                }
-                                .pressable()
-                                .accessibilityAddTraits(on ? .isSelected : [])
-                            }
-                        }
+                    if !qiyam {
+                        modeSettings
                     }
-                    }
-
-                    Spacer(minLength: 0)
                 }
                 // مقبض السحب من النظام (كسوة الأوراق)، فيبدأ المحتوى تحته بهامشٍ لا بمقبضٍ مرسوم.
                 .padding(.top, Theme.Space.xl)
                 .padding(.horizontal, 22)
-                // فسحةٌ أسفل آخر قسم: بلا هذا يلتصق «سِمة الصفحة» بحافّة الورقة فيُظنّ مقصوصًا.
+                // فسحةٌ أسفل آخر قسم: بلا هذا يلتصق آخر قسمٍ بحافّة الورقة فيُظنّ مقصوصًا.
                 .padding(.bottom, 40)
             }
+        }
+    }
+
+    /// قسمٌ بعنوانه — عنوان مجموعات الإعدادات نفسه.
+    private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SettingsGroupTitle(text: title)
+            content()
+        }
+    }
+
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title).font(Theme.display(14, weight: .medium)).foregroundStyle(Theme.ink)
+        }
+        .tint(Theme.accent)
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceAlt))
+    }
+
+    /// خانة الوضع: ما يخصّه وحده، تحت الهيكل الثابت. خانات الأوضاع الخمسة مرسومةٌ كلّها
+    /// بعضُها فوق بعض، والظاهر خانة المختار وحده — فارتفاع الخانة ارتفاع أطولها دائمًا،
+    /// ولا يتحرّك شيءٌ ولا يطول عند التبديل: تتلاشى خانةٌ في أخرى في مكانها.
+    private var modeSettings: some View {
+        ZStack(alignment: .top) {
+            ForEach(ReadingMode.allCases) { m in
+                let on = m == mode
+                slot(for: m)
+                    .opacity(on ? 1 : 0)
+                    .allowsHitTesting(on)
+                    .accessibilityHidden(!on)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+        .animation(.easeInOut(duration: 0.18), value: mode)
+    }
+
+    @ViewBuilder
+    private func slot(for mode: ReadingMode) -> some View {
+        // الشاشة العريضة تحمل أكثر من صفحة؛ وفي التمرير المتّصل لا صفحات.
+        // والتصغير التلقائي للصفحة في وضعَي الرصّ المتّصل وحدهما.
+        let paged = mode != .ayah && mode != .comfort
+        VStack(alignment: .leading, spacing: 24) {
+            // الإخفاء لا يُطبَّق إلا في أوضاع الصفحة (AyahListPage لا تعرفه). أوّلَ الخانة: فيبقى
+            // في موضعه نفسه بين أوضاع الصفحة الثلاثة ولا يتلاشى في مكانٍ ليظهر في آخر.
+            if paged {
+                group(loc("وضع الحفظ")) {
+                    HStack(spacing: 10) {
+                        ForEach(HifzHide.allCases) { h in
+                            let on = store.hifzHide == h
+                            Button {
+                                store.hifzHide = h
+                                Haptics.tap(enabled: store.hapticsEnabled)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: h.icon).font(.system(size: Theme.scaled(13)))
+                                    Text(h.title).font(Theme.display(13, weight: on ? .semibold : .regular))
+                                }
+                                .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(on ? Theme.accent : Theme.surfaceAlt))
+                            }
+                            .pressable()
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+
+            // مصحف المدينة بمقاس صفحته كما طُبع: لا مكبِّر له، فالسطر لا يُعاد كسره.
+            if mode == .comfort {
+                comfortFont
+            } else if mode != .madinah {
+                mushafFont
+            }
+
+            if (wide && paged) || mode == .page || mode == .framed {
+                VStack(alignment: .leading, spacing: 10) {
+                    if wide && paged {
+                        Picker("", selection: spreadChoice) {
+                            ForEach(MushafSpread.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityLabel(loc("عرض الشاشة العريضة"))
+                    }
+                    if mode == .page || mode == .framed {
+                        toggleRow(loc("الصفحة كاملة على الشاشة"),
+                                  isOn: Binding(get: { store.fitPage }, set: { store.fitPage = $0 }))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// مكبِّر أوضاع الرصّ المتّصل و«آية آية»، ومعاينته بالبسملة.
+    private var mushafFont: some View {
+        VStack(spacing: 12) {
+            HStack {
+                // اسمٌ يميّزه عن «حجم الخط» في الإعدادات (الأذكار) وعن مكبِّر القراءة المريحة.
+                Text(loc("حجم خط المصحف")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(verbatim: Int((store.mushafFontScale * 100).rounded()).percentText)
+                    .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
+            }
+            HStack(spacing: 12) {
+                Button { bump(-0.1) } label: { stepper(large: false) }
+                    .accessibilityLabel(loc("تصغير الخط"))
+                Slider(value: Binding(get: { store.mushafFontScale },
+                                      set: { store.mushafFontScale = $0 }),
+                       in: 0.7...2.2, step: 0.05)
+                    .tint(Theme.accent)
+                    .accessibilityLabel(loc("حجم خط المصحف"))
+                Button { bump(0.1) } label: { stepper(large: true) }
+                    .accessibilityLabel(loc("تكبير الخط"))
+            }
+            // البسملة من البيانات لا مكتوبةً هنا، ولا تمرّ بجدول الترجمة.
+            let b = AyahTypography.readerBasmala(size: 21, scale: store.mushafFontScale)
+            Text(b.text)
+                .font(b.font)
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
+                .animation(Motion.snappy, value: store.mushafFontScale)
         }
     }
 
@@ -1668,7 +1896,7 @@ struct ReaderControls: View {
             HStack {
                 Text(loc("حجم خط القراءة المريحة")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                 Spacer()
-                Text(String(format: "%.0f٪", store.comfortScale * 100))
+                Text(verbatim: Int((store.comfortScale * 100).rounded()).percentText)
                     .font(Theme.display(14)).foregroundStyle(Theme.inkSoft).monospacedDigit()
             }
             HStack(spacing: 12) {
@@ -1681,7 +1909,7 @@ struct ReaderControls: View {
                 Button { bumpComfort(0.1) } label: { stepper(large: true) }
                     .accessibilityLabel(loc("تكبير الخط"))
             }
-            Text(MadinahMushaf.book?.basmala ?? loc("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
+            Text(MadinahMushaf.book?.basmala ?? Quran.basmalah)
                 .font(MadinahMushaf.isAvailable
                       ? .custom(MadinahTypesetter.fontName, fixedSize: 20 * store.comfortScale)
                       : Theme.dhikrFont(fixed: 18 * store.comfortScale))
@@ -1692,6 +1920,41 @@ struct ReaderControls: View {
                 .padding(.vertical, 14)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
                 .animation(Motion.snappy, value: store.comfortScale)
+        }
+    }
+
+    /// مكبِّر «مصحف القيام»: حجمه وحده، ومعاينته ببسملة المجمع.
+    private var qiyamFont: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text(loc("حجم خط مصحف القيام")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Spacer()
+            }
+            HStack(spacing: 12) {
+                Button { store.qiyamFontSize -= 1; Haptics.tap(enabled: store.hapticsEnabled) } label: { stepper(large: false) }
+                    .accessibilityLabel(loc("تصغير الخط"))
+                Slider(value: Binding(get: { store.qiyamFontSize }, set: { store.qiyamFontSize = $0 }),
+                       in: AtharStore.qiyamFontRange, step: 1)
+                    .tint(Theme.accent)
+                    .accessibilityLabel(loc("حجم خط مصحف القيام"))
+                Button { store.qiyamFontSize += 1; Haptics.tap(enabled: store.hapticsEnabled) } label: { stepper(large: true) }
+                    .accessibilityLabel(loc("تكبير الخط"))
+            }
+            Group {
+                if let basmala = AyahTypography.uthmaniBasmala {
+                    Text(basmala).font(.custom(MadinahTypesetter.fontName,
+                                               fixedSize: store.qiyamFontSize * AyahTypography.uthmaniScale))
+                } else {
+                    Text(Quran.basmalah).font(Theme.dhikrFont(fixed: store.qiyamFontSize))
+                }
+            }
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surfaceAlt))
+            .animation(Motion.snappy, value: store.qiyamFontSize)
         }
     }
 
@@ -1713,29 +1976,45 @@ struct ReaderControls: View {
     }
 
     private func themeChip(_ theme: ReadingTheme) -> some View {
-        let p = ReadingPalette.of(theme)
-        let on = store.readingTheme == theme
-        return Button {
+        ReadingThemeChip(theme: theme, on: store.readingTheme == theme) {
             store.readingTheme = theme
             Haptics.tap(enabled: store.hapticsEnabled)
-        } label: {
+        }
+    }
+}
+
+// MARK: - رقاقة لون الصفحة
+
+/// رقاقة لون ورق المصحف الواحدة — في ورقة القارئ وفي خطوة المصحف من البداية:
+/// الورق بلونه وعليه حرفٌ بحبره، واسمه تحته.
+struct ReadingThemeChip: View {
+    let theme: ReadingTheme
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let p = ReadingPalette.of(theme)
+        Button(action: action) {
             VStack(spacing: 7) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 11, style: .continuous).fill(p.paper)
-                    Text("ٱ").font(.system(size: Theme.scaled(21, cap: 1.35))).foregroundStyle(p.ink)
+                    Text(verbatim: "ٱ").font(.system(size: Theme.scaled(21, cap: 1.35))).foregroundStyle(p.ink)
                 }
                 .frame(height: 54)
                 .overlay(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke(on ? Theme.accent : Theme.hairline, lineWidth: on ? 2 : 1)
+                        .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.5 : 0.75)
                 )
                 Text(theme.title)
                     .font(Theme.display(12, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
-        // كرقائق وضع العرض المجاورة: انضغاطة واحدة لكلّ رقاقة حرّة في الورقة.
+        // كرقائق وضع العرض المجاورة: انضغاطة واحدة لكلّ رقاقة.
         .pressable()
+        .accessibilityLabel(theme.title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -1747,6 +2026,8 @@ struct ReaderControls: View {
 struct GoToPageSheet: View {
     let start: Int
     let onGo: (Int) -> Void
+    /// «احفظ موضعك كقراءة مستقلة» — بجوار «اذهب»: الورقة ورقةُ المواضع، ذهابًا وحفظًا.
+    var onSavePosition: (() -> Void)? = nil
 
     @EnvironmentObject private var store: AtharStore
     @Environment(\.dismiss) private var dismiss
@@ -1813,7 +2094,7 @@ struct GoToPageSheet: View {
     /// المنزلق لا يقبل الفراغ: يقف على المكتوب إن صحّ، وإلا على موضع القارئ.
     private var slider: Binding<Double> {
         Binding(get: { Double(number ?? mode.number(ofPage: start)) },
-                set: { text = String(Int($0.rounded())) })
+                set: { text = Int($0.rounded()).digits })
     }
 
     var body: some View {
@@ -1835,12 +2116,11 @@ struct GoToPageSheet: View {
                     .labelsHidden()
                     .accessibilityLabel(loc("اذهب إلى موضع"))
 
-                    // الأرقام الغربية في الواجهة كلّها؛ ولوحةُ الأرقام العربية تُخرج
-                    // الهندية فتُقرأ كما هي وتُردّ غربيةً إلى الحقل.
+                    // الحقل يُكتب بصيغة الأرقام المختارة، ويُقرأ منه الغربي والهندي جميعًا.
                     TextField("", text: $text)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.center)
-                        .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .semibold, design: .rounded))
+                        .font(.system(size: Theme.scaled(34, cap: 1.35), weight: .semibold, design: Digits.design))
                         .foregroundStyle(Theme.ink)
                         .monospacedDigit()
                         .focused($typing)
@@ -1878,6 +2158,23 @@ struct GoToPageSheet: View {
                     .disabled(page == nil)
                     .opacity(page == nil ? 0.45 : 1)
 
+                    if let onSavePosition {
+                        Button {
+                            dismiss()
+                            onSavePosition()
+                        } label: {
+                            // الشاخصة رمزُ «قراءاتي» في المصحف، فلا تُشبه «العلامات».
+                            Label(loc("احفظ الموضع كقراءة مستقلة"), systemImage: "signpost.right")
+                                .font(Theme.display(15, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                                    .fill(Theme.accent.opacity(0.10)))
+                        }
+                        .pressable()
+                    }
+
                     Spacer(minLength: 0)
                 }
                 .padding(.top, Theme.Space.xl)
@@ -1891,14 +2188,14 @@ struct GoToPageSheet: View {
         .animation(Motion.snappy, value: page)
         // الحقل هو مقصود الورقة، فيُفتح على لوحة المفاتيح — بعد استقرارها كي ترتفع.
         .task {
-            text = String(start)
+            text = start.digits
             try? await Task.sleep(for: .milliseconds(350))
             typing = true
         }
         // تبديل الوضع ينقل الرقم إلى مقابله: كان رقمُ الصفحة يبقى في حقل الجزء
         // فيقع خارج ١–٣٠، فيتعطّل «اذهب» ويقول المنزلق شيئًا والحقل شيئًا آخر.
         .onChange(of: mode) { _, m in
-            text = String(m.number(ofPage: start))
+            text = m.number(ofPage: start).digits
         }
         .environment(\.layoutDirection, AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection)
     }
@@ -2204,7 +2501,7 @@ struct AyahActions: View {
                     // المشاركة كتلةٌ واحدة في آخر الورقة: نصًّا، ثم صورةً جاهزة، ثم تصميمًا في الاستوديو —
                     // كان الاستوديو يفصل التفسير عن التظليل، و«مشاركة كصورة» بعيدةً عنه ثمانية صفوف.
                     SettingsCard {
-                        ShareLink(item: "\(text)\n\n[\(surahName): \(ref.ayah)]\n\nمن تطبيق أثر") {
+                        ShareLink(item: "\(text)\n\n[\(surahName): \(ref.ayah.digits)]\n\nمن تطبيق أثر") {
                             SettingsRow(icon: "square.and.arrow.up.fill", tint: Theme.accent, title: loc("مشاركة الآية"))
                         }
                         .buttonStyle(.plain)
@@ -2285,6 +2582,7 @@ struct AyahActions: View {
         }
         .sheet(isPresented: $showNote) {
             AyahNoteEditor(ref: ref)
+                .sheetCloseButton()
                 .presentationDetents([.medium, .large])
                 .atharSheetChrome()
         }
@@ -2329,12 +2627,27 @@ struct AyahListPage: View {
 
     private var surah: Surah? { Quran.surah(surahId) }
 
+    /// الآيات التي يُرى رأس بطاقتها في الشاشة. الموضعُ (الذيل وآخر قراءة) أعلاها،
+    /// لا آخرُ ما رصّته القائمة الكسولة — فقد كانت ترصّ ما تحت الشاشة مسبقًا فيتقدّم الذيل صفحة.
+    @State private var onScreen: Set<Int> = []
+
     var body: some View {
         LazyVStack(spacing: 12) {
             ForEach(1...(surah?.ayahCount ?? 1), id: \.self) { n in
                 card(AyahRef(surah: surahId, ayah: n))
+                    .onGeometryChange(for: Bool.self) { proxy in
+                        let f = proxy.frame(in: .scrollView)
+                        let h = proxy.bounds(of: .scrollView)?.height ?? .infinity
+                        // يُعدّ ظاهرًا ما بقي منه في الشاشة ما يُقرأ (البطاقة الطويلة يُطوى رأسها).
+                        return f.maxY > min(80, h * 0.15) && f.minY < h
+                    } action: { shown in
+                        if shown { onScreen.insert(n) } else { onScreen.remove(n) }
+                        if let top = onScreen.min() { onVisible(AyahRef(surah: surahId, ayah: top)) }
+                    }
+                    .onDisappear { onScreen.remove(n) }
             }
         }
+        .onChange(of: surahId) { _, _ in onScreen = [] }
         .padding(.top, 8)
         .animation(Motion.snappy, value: selected)
     }
@@ -2347,11 +2660,21 @@ struct AyahListPage: View {
                 .padding(.top, 4)
 
             VStack(alignment: .leading, spacing: 6) {
+                // خط المجمع بنصّه، أو النسخ بنصّ التطبيق إن غاب — لا يُخلط خطّ بغير نصّه.
+                if let uthmani = AyahTypography.uthmani([ref], marker: false) {
+                    Text(uthmani)
+                        .font(AyahTypography.readerFont(size: 23, scale: scale))
+                        .foregroundStyle(palette.ink)
+                        .lineSpacing(8 * scale)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(Quran.text(ref) ?? "")
+                } else {
                 Text(Quran.text(ref) ?? "")
                     .font(Theme.dhikrFont(size: 23, scale: scale))
                     .foregroundStyle(palette.ink)
                     .lineSpacing(14 * scale)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 if Quran.isSajdah(ref) {
                     Label(loc("موضع سجدة"), systemImage: "figure.and.child.holdinghands")
@@ -2378,7 +2701,6 @@ struct AyahListPage: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(noted.contains(ref) ? loc("لديك تدبّر هنا") : "")
         .accessibilityHint(loc("يفتح خيارات الآية"))
-        .onAppear { onVisible(ref) }
     }
 
     /// علامات الحاشية: علامة القارئ، وورقة تدبّره — رسمٌ للعين وحدها، وقارئ الشاشة
@@ -2409,6 +2731,56 @@ struct AyahListPage: View {
     }
 }
 
+// MARK: - الشريط العلوي
+
+/// مقاسات شريط القارئ: دائرة الرجوع ومربّعات الأزرار وكبسولاتها، وهامشا الشريط.
+enum ReaderBarMetrics {
+    static let circle: CGFloat = 38
+    static let glyph: CGFloat = 36
+    /// هامش النظام على جانبَي خانة الشريط.
+    static let margin: CGFloat = 16
+
+    /// عرض كبسولةٍ فيها `n` من الأزرار: مربّعاتها وما بينها وحشوها.
+    static func capsuleWidth(_ n: Int) -> CGFloat {
+        CGFloat(n) * glyph + CGFloat(max(0, n - 1)) * 2 + 8
+    }
+}
+
+/// شاشةٌ ترسم زرّ رجوعها بنفسها: لا يضع الغطاء زرّه فوقها.
+struct OwnsBackButtonKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// زرّ النظام مخفيٌّ فيتعطّل معه السحب من الحافّة للرجوع: يُعاد هنا ما دامت الشاشة
+/// معروضة، ولا يبدأ السحب إلا إن كان خلفها ما يُرجع إليه. ويُردّ مندوب النظام عند الخروج.
+struct SwipeBackEnabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Host { Host() }
+    func updateUIViewController(_ vc: Host, context: Context) {}
+
+    final class Host: UIViewController, UIGestureRecognizerDelegate {
+        private weak var original: UIGestureRecognizerDelegate?
+        private weak var nav: UINavigationController?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            guard let nav = navigationController, let pop = nav.interactivePopGestureRecognizer else { return }
+            if pop.delegate !== self { original = pop.delegate }
+            self.nav = nav
+            pop.delegate = self
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            if let pop = nav?.interactivePopGestureRecognizer, pop.delegate === self { pop.delegate = original }
+        }
+
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            (nav?.viewControllers.count ?? 0) > 1 && nav?.transitionCoordinator == nil
+        }
+    }
+}
+
 // MARK: - إطار صفحة المصحف
 
 /// إطار الصفحة المزخرف كالمصحف المطبوع — خطّان ووُريدات في الأركان،
@@ -2416,13 +2788,20 @@ struct AyahListPage: View {
 struct MushafFrame: View {
     let palette: ReadingPalette
 
+    /// شريطٌ بين خطّين كإطار صفحة المدينة، والنجمة في مربّع الركن بين الخطّين — في وسطه
+    /// تمامًا وبينها وبين كلٍّ منهما فسحةٌ واحدة. واستدارة الحدّ الخارجي صغيرةٌ لا يدنو
+    /// قوسها من رأس النجمة، فتجلس الأركان الأربعة متماثلةً بأي مقاس.
+    static let band: CGFloat = 11
+    private static let outerLine: CGFloat = 1.4
+    private static let star: CGFloat = 6.5
+
     var body: some View {
-        let outer = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let inner = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let outer = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        let inner = RoundedRectangle(cornerRadius: 2, style: .continuous)
         ZStack {
             outer.fill(palette.ink.opacity(0.02))
-            outer.strokeBorder(palette.accent.opacity(0.50), lineWidth: 1.6)
-            inner.strokeBorder(palette.accent.opacity(0.28), lineWidth: 0.8).padding(5)
+            outer.strokeBorder(palette.accent.opacity(0.50), lineWidth: Self.outerLine)
+            inner.strokeBorder(palette.accent.opacity(0.32), lineWidth: 0.8).padding(Self.band)
         }
         .overlay(alignment: .topLeading)     { rosette }
         .overlay(alignment: .topTrailing)    { rosette }
@@ -2431,10 +2810,42 @@ struct MushafFrame: View {
     }
 
     private var rosette: some View {
-        EightPointStar(innerRatio: 0.55)
-            .fill(palette.accent.opacity(0.42))
-            .frame(width: 11, height: 11)
-            .padding(7)
+        // وسط الشريط بين الحدّ الداخلي للخطّ الخارجي والخطّ الداخلي.
+        let center = (Self.outerLine + Self.band) / 2
+        return EightPointStar(innerRatio: 0.5)
+            .fill(palette.accent.opacity(0.55))
+            .frame(width: Self.star, height: Self.star)
+            .padding(center - Self.star / 2)
     }
 }
 
+
+// MARK: - كبسولة الشريط المسطّحة
+
+private extension View {
+    /// رمز زرٍّ في كبسولة الشريط: مربّع لمسٍ بحجم أزرار النظام.
+    func barGlyph() -> some View {
+        font(.system(size: 17, weight: .regular))
+            .frame(width: ReaderBarMetrics.glyph, height: ReaderBarMetrics.glyph)
+            .contentShape(Rectangle())
+    }
+
+    /// كبسولةٌ مسطّحة بلون سطح الورق وحافّةٍ شعرية — بلا ظلّ.
+    func flatBarCapsule(_ palette: ReadingPalette) -> some View {
+        padding(.horizontal, 4)
+            .background(Capsule().fill(palette.paper))
+            .overlay(Capsule().strokeBorder(palette.hairline, lineWidth: 0.75))
+    }
+}
+
+private extension ToolbarContent {
+    /// يُسقط زجاج النظام المشترك (iOS 26) عن العنصر: الكبسولة مرسومةٌ بيدنا.
+    @ToolbarContentBuilder
+    func hidingSharedBackground() -> some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+    }
+}

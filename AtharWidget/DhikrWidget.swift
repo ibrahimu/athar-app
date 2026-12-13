@@ -188,6 +188,7 @@ struct DhikrWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: DhikrWidgetIntent.self, provider: DhikrProvider()) { entry in
             DhikrWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) {
                     AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.75)
                 }

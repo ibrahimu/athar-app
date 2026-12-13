@@ -148,7 +148,7 @@ struct FridayWidgetView: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
+        .environment(\.locale, Digits.locale)
     }
 
     private var card: some View {
@@ -198,6 +198,7 @@ struct FridayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "AtharFridayWidget", provider: FridayProvider()) { entry in
             FridayWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment) }
                 .widgetURL(URL(string: "athar://open/friday"))
         }

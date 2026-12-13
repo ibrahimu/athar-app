@@ -122,6 +122,7 @@ struct HadithWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HadithProvider()) { entry in
             HadithWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.75) }
         }
         .configurationDisplayName("حديث اليوم")
@@ -226,6 +227,7 @@ struct NameWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NameProvider()) { entry in
             NameWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.75) }
         }
         .configurationDisplayName("اسم اليوم")
@@ -284,10 +286,10 @@ struct SunnahWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     private var line: String {
-        let b = entry.before.map { "\($0.rakaat) قبل" }
-        let a = entry.after.map { "\($0.rakaat) بعد" }
+        let b = entry.before.map { loc("%1$@ قبل", $0.rakaat.localizedDigits) }
+        let a = entry.after.map { loc("%1$@ بعد", $0.rakaat.localizedDigits) }
         let parts = b + a
-        return parts.isEmpty ? "لا راتبة" : parts.joined(separator: " · ")
+        return parts.isEmpty ? loc("لا راتبة") : parts.joined(separator: " · ")
     }
 
     var body: some View {
@@ -308,7 +310,7 @@ struct SunnahWidgetView: View {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
                         Image(systemName: "rays").font(.system(size: 12, weight: .semibold))
-                        Text(entry.before.first?.rakaat ?? entry.after.first?.rakaat ?? "—").font(.system(size: 14, weight: .bold, design: .rounded))
+                        Text((entry.before.first?.rakaat ?? entry.after.first?.rakaat ?? "—").localizedDigits).font(.system(size: 14, weight: .bold, design: .rounded))
                     }
                 }
             case .systemSmall:
@@ -327,7 +329,7 @@ struct SunnahWidgetView: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // أرقام لاتينية في الوقت كبقية التطبيق
+        .environment(\.locale, Digits.locale)   // أرقام لاتينية في الوقت كبقية التطبيق
         .environment(\.timeZone, entry.zone)
         .widgetURL(URL(string: "athar://open/sunan"))
     }
@@ -338,7 +340,7 @@ struct SunnahWidgetView: View {
         let strong = s.emphasis == .muakkadah
         let tint = entry.moment.tint
         return VStack(spacing: 1) {
-            Text(s.rakaat).font(.system(size: 14, weight: .bold, design: .rounded))
+            Text(s.rakaat.localizedDigits).font(.system(size: 14, weight: .bold, design: .rounded))
             Text(label).font(.system(size: 9, weight: .medium))
         }
         .foregroundStyle(strong ? tint : ink)
@@ -378,6 +380,7 @@ struct SunnahWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SunnahProvider()) { entry in
             SunnahWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) { AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.75) }
         }
         .configurationDisplayName("الراتبة القادمة")

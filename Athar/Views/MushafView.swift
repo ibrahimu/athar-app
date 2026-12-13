@@ -329,7 +329,7 @@ struct MushafView: View {
     private var practiceGroup: some View {
         InkGroup {
             NavigationLink { HifzView() } label: {
-                indexRow(icon: "brain.head.profile", tint: Theme.accent(for: AppTab.hifz.accentKey),
+                indexRow(icon: "brain.head.profile.fill", tint: Theme.accent(for: AppTab.hifz.accentKey),
                          title: loc("memorize"), subtitle: hifzSubtitle,
                          badge: !store.dueForReview.isEmpty)
             }
@@ -339,7 +339,7 @@ struct MushafView: View {
                 indexRow(icon: "book.closed.fill", tint: Theme.accent(for: AppTab.khatmah.accentKey),
                          title: loc("khatmah"),
                          subtitle: store.khatmahActive
-                             ? "\(Int((khatmahProgress * 100).rounded()).counterText)٪ — اليوم \(store.khatmahDayIndex.counterText)"
+                             ? loc("%1$@ — اليوم %2$@", Int((khatmahProgress * 100).rounded()).percentText, store.khatmahDayIndex.counterText)
                              : nil,
                          badge: store.khatmahActive && store.khatmahDelta < 0,
                          progress: store.khatmahActive ? khatmahProgress : nil)
@@ -347,7 +347,8 @@ struct MushafView: View {
             .buttonStyle(.plain)
             InkDivider()
             NavigationLink { WirdView() } label: {
-                indexRow(icon: "sun.horizon.fill", tint: Theme.accent(for: AppTab.wird.accentKey),
+                // رمز قسم الورد في «الأقسام» نفسه؛ والشروق للشروق وأذكار الصباح وحدهما.
+                indexRow(icon: AppTab.wird.icon, tint: Theme.accent(for: AppTab.wird.accentKey),
                          title: loc("الورد"), subtitle: wirdSubtitle,
                          badge: store.wirdEnabled && store.wirdDoneToday < store.wirdTarget,
                          progress: store.wirdDoneToday > 0
@@ -356,7 +357,7 @@ struct MushafView: View {
             .buttonStyle(.plain)
             InkDivider()
             NavigationLink { NotesView() } label: {
-                indexRow(icon: "square.and.pencil", tint: Theme.accent(for: "dusk"),
+                indexRow(icon: "square.and.pencil.circle.fill", tint: Theme.accent(for: "dusk"),
                          title: loc("تدبّراتي"), subtitle: notesSubtitle)
             }
             .buttonStyle(.plain)
@@ -388,7 +389,8 @@ struct MushafView: View {
             InkDivider()
             // بابٌ ظاهر لا يُشترط لبلوغه ختمة: كثيرٌ ممّن يختم لا يمرّ بتحدّي الختمة أصلًا.
             NavigationLink { KhatmahDuaView() } label: {
-                indexRow(icon: "hands.sparkles.fill", tint: Theme.accent(for: "gold"),
+                // غير يدَي «أذكار بعد الصلاة»: دعاءٌ يُختم به المصحف.
+                indexRow(icon: "heart.text.square.fill", tint: Theme.accent(for: "gold"),
                          title: loc("دعاء الختمة"))
             }
             .buttonStyle(.plain)
@@ -515,7 +517,7 @@ private struct IndexRowWaiting: ViewModifier {
     let progress: Double?
     func body(content: Content) -> some View {
         if badge {
-            let pct = progress.map { loc("%1$@٪", Int((min(1, max(0, $0)) * 100).rounded()).counterText) }
+            let pct = progress.map { Int((min(1, max(0, $0)) * 100).rounded()).percentText }
             content.accessibilityValue([pct, loc("بانتظارك")].compactMap { $0 }.joined(separator: "، "))
         } else {
             content
@@ -615,11 +617,7 @@ struct SearchHitRow: View {
             Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
                 .font(Theme.display(12, weight: .semibold))
                 .foregroundStyle(accent)
-            Text(Quran.text(ref) ?? "")
-                .font(Theme.dhikrFont(size: 17))
-                .foregroundStyle(Theme.ink)
-                .lineSpacing(8)
-                .lineLimit(3)
+            AyahText(ref: ref, size: 17, alignment: .leading, lineLimit: 3, naskhSpacing: 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 14)

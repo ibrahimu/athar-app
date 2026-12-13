@@ -264,7 +264,7 @@ struct ProgressWidgetView: View {
     }
 
     /// رقمٌ بلا فاصلة تجميع: «1,000» تكلّف حرفين في مقاسٍ يُحسب فيه كلّ نقطة.
-    private func plain(_ n: Int) -> String { String(n) }
+    private func plain(_ n: Int) -> String { n.digits }
 
     /// صيغة العدّ في المربّع الصغير — واحدة من ثلاث تنزل إليها ViewThatFits.
     private func count(_ text: String) -> some View {
@@ -318,6 +318,7 @@ struct AtharProgressWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: ProgressProvider()) { entry in
             ProgressWidgetView(entry: entry)
+                .atharDigits()   // صيغة الأرقام المختارة في التطبيق
                 .containerBackground(for: .widget) {
                     AtharStyle.Backdrop(moment: entry.moment, rippleScale: 0.8)
                 }

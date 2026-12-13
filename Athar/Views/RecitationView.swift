@@ -6,11 +6,11 @@ import Combine
 extension Double {
     /// توقيت التلاوة «د:ثث» — أرقام غربية كبقية عدّادات التطبيق.
     var clockText: String {
-        guard isFinite, self >= 0 else { return "0:00" }
+        guard isFinite, self >= 0 else { return Digits.string("0:00") }
         let t = Int(self)
         let h = t / 3600, m = (t % 3600) / 60, s = t % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s)
-                     : String(format: "%d:%02d", m, s)
+        return Digits.string(h > 0 ? String(format: "%d:%02d:%02d", h, m, s)
+                                   : String(format: "%d:%02d", m, s))
     }
 }
 
@@ -110,7 +110,7 @@ struct RecitationView: View {
             Group { if selecting { selectionBar } else { MiniPlayer() } }
                 .background(alignment: .bottom) {
                     if selecting || audio.surah != nil {
-                        Theme.canvas
+                        Theme.canvasDeep
                             .frame(height: 8)
                             .ignoresSafeArea(edges: .bottom)
                             .allowsHitTesting(false)
@@ -249,7 +249,8 @@ struct RecitationView: View {
         HStack(spacing: 10) {
             toolChip(icon: "arrow.down.circle",
                      title: summary.count > 0 ? summary.count.counterText : loc("لا شيء"),
-                     sub: summary.count > 0 ? summary.bytes.fileSizeText : loc("محمَّل"),
+                     // القيمة فوق اسمها كجاريه: «لا شيء» / «التنزيلات»، والحجم مع العدد.
+                     sub: summary.count > 0 ? loc("التنزيلات · %1$@", summary.bytes.fileSizeText) : loc("التنزيلات"),
                      on: onlyDownloaded) {
                 withAnimation(Motion.snappy) { onlyDownloaded.toggle() }
             }
@@ -737,7 +738,7 @@ struct PlayerView: View {
                 }
                 cellDivider
                 optionCell(icon: "speedometer",
-                           label: audio.rate == 1 ? loc("عادي") : "×\(String(format: "%g", audio.rate))",
+                           label: audio.rate == 1 ? loc("عادي") : "×\(Digits.string(String(format: "%g", audio.rate)))",
                            on: audio.rate != 1) { showSpeed = true }
                 cellDivider
                 optionCell(icon: "moon.zzz",
@@ -765,7 +766,7 @@ struct PlayerView: View {
             // «إيقاف التنزيل» في القائمة يترك ما بدأ فعلًا يكمل؛ هاتان الخليّتان كانتا
             // خاملتين، فصارتا زرّ إلغاء لهذه السورة وحدها: الحالة في النصّ والفعل في الأيقونة.
             case .downloading(let f):
-                optionCell(icon: "xmark.circle", label: "\(Int(f * 100).counterText)٪", on: true) {
+                optionCell(icon: "xmark.circle", label: "\(Int(f * 100).percentText)", on: true) {
                     audio.cancel(surah: s)
                 }
                 .accessibilityLabel(loc("إلغاء التنزيل"))
@@ -895,7 +896,7 @@ struct PlayerView: View {
     }
 
     private func speedText(_ r: Float) -> String {
-        r == rintf(r) ? String(Int(r)) : String(format: "%.2g", r)
+        Digits.string(r == rintf(r) ? String(Int(r)) : String(format: "%.2g", r))
     }
 }
 
@@ -970,7 +971,7 @@ struct SpeedSheet: View {
                                 audio.rate = r
                                 dismiss()
                             } label: {
-                                Text(r == 1 ? loc("عادي") : "×\(String(format: "%g", r))")
+                                Text(verbatim: r == 1 ? loc("عادي") : "×\(Digits.string(String(format: "%g", r)))")
                                     .font(Theme.display(15, weight: on ? .bold : .medium))
                                     .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
                                     .frame(maxWidth: .infinity)
@@ -1137,7 +1138,7 @@ struct SurahDisc: View {
                 .stroke(tint2, lineWidth: 0.75)
                 .padding(size * 0.11)
             Text(number.counterText)
-                .font(.system(size: size * 0.26, weight: .semibold, design: .rounded))
+                .font(.system(size: size * 0.26, weight: .semibold, design: Digits.design))
                 .foregroundStyle(tint)
         }
         .frame(width: size, height: size)
@@ -1242,7 +1243,7 @@ struct ProgressStrip: View {
                     Spacer()
                     Text(duration > 0 ? "−" + max(0, duration - elapsed).clockText : "—")
                 }
-                .font(.system(size: Theme.scaled(12), weight: .medium, design: .rounded))
+                .font(.system(size: Theme.scaled(12), weight: .medium, design: Digits.design))
                 .foregroundStyle(inkFaint)
                 .monospacedDigit()
             }

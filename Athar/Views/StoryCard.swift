@@ -184,7 +184,8 @@ struct StoryCard: View {
                 if design.layout == .plaqueSticker { plaqueSticker } else { sticker }
             } else {
                 ZStack {
-                    LinearGradient(colors: [top, mid, bottom], startPoint: .top, endPoint: .bottom)
+                    // لونٌ واحد مسطّح — بلا تدرّج.
+                    mid
                     motif
                     content
                     brand
@@ -297,7 +298,6 @@ struct StoryCard: View {
             .overlay(alignment: .bottom)   { plaqueDot.offset(y: -30) }
             .overlay(alignment: .leading)  { plaqueDot.offset(x: 30) }
             .overlay(alignment: .trailing) { plaqueDot.offset(x: -30) }
-            .shadow(color: .black.opacity(0.22), radius: 36, y: 18)
     }
 
     private var plaqueDot: some View {
@@ -380,7 +380,6 @@ struct StoryCard: View {
             .background(
                 RoundedRectangle(cornerRadius: 48, style: .continuous)
                     .fill(paper)
-                    .shadow(color: .black.opacity(0.22), radius: 44, y: 22)
             )
             .padding(.horizontal, 96)
             .padding(.vertical, 200)

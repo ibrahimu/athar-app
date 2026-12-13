@@ -14,14 +14,11 @@ final class ScriptureAttributionTests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(relative), encoding: .utf8)
     }
 
-    /// المتنان اللذان لا يُحلّان من البيانات: يظهران في تنبيهٍ وفي شاشة، وكانا
-    /// في التنبيه بلا عزو وفي الشاشة بعزو — فاستوى الموضعان.
+    /// ما بقي من متنٍ لا يُحلّ من البيانات (تنبيه قيام الليل) يحمل تخريجه في سطره.
+    /// وما حُذف من الشاشات والتنبيهات الأخرى لا يعود إلا بتخريجه.
     func testTheTwoUnresolvableMatnsCarryTheirTakhrijEverywhere() throws {
         let places: [(file: String, matn: String)] = [
             ("Athar/Models/Reminders.swift", "ينزل ربنا إلى السماء الدنيا"),
-            ("Athar/Models/Reminders.swift", "أحبُّ الأعمال إلى الله أدومها"),
-            ("Athar/Views/PrayerView.swift",  "ينزل ربنا إلى السماء الدنيا"),
-            ("Athar/Views/WirdView.swift",    "أحبُّ الأعمال إلى الله أدومها"),
         ]
         for place in places {
             let text = try source(place.file)

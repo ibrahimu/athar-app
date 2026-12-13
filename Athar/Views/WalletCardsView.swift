@@ -148,6 +148,18 @@ struct WalletCardsView: View {
         }
     }
 
+    /// سطر العزو تحت العنوان، إلا أن يعيد العنوانَ نفسه («الفاتحة» / «سورة الفاتحة»،
+    /// «سيد الاستغفار» / «رواه البخاري — سيد الاستغفار»): يُحذف المكرَّر ويبقى ما يزيد.
+    static func subtitle(title: String, source: String) -> String? {
+        var src = source.trimmingCharacters(in: .whitespaces)
+        if let dash = src.range(of: " — "),
+           src[dash.upperBound...].trimmingCharacters(in: .whitespaces) == title {
+            src = String(src[..<dash.lowerBound]).trimmingCharacters(in: .whitespaces)
+        }
+        if src == title || src == "سورة " + title { return nil }
+        return src.isEmpty ? nil : src
+    }
+
     private func row(_ card: WalletCard) -> some View {
         let added = inWallet.contains(card.id)
         return Button {
@@ -167,8 +179,10 @@ struct WalletCardsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(card.title).font(Theme.display(16, weight: .semibold)).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(card.source).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
-                        .lineLimit(2)
+                    if let sub = Self.subtitle(title: card.title, source: card.source) {
+                        Text(sub.localizedDigits).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
+                            .lineLimit(2)
+                    }
                     if added {
                         Label("في المحفظة", systemImage: "checkmark")
                             .font(Theme.display(11, weight: .medium)).foregroundStyle(Theme.mark)
@@ -396,7 +410,7 @@ struct WalletCardSheet: View {
                         .textSelection(.enabled)
                 }
                 HStack(spacing: 10) {
-                    Text(card.source)
+                    Text(card.source.localizedDigits)
                     if card.count > 1 { Text("· " + card.repetitionText) }
                 }
                 .font(Theme.display(12, weight: .medium))
@@ -502,7 +516,7 @@ private struct WalletCardArtwork: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("المصدر").font(Theme.display(10)).foregroundStyle(gold)
-                    Text(card.source).font(Theme.display(12)).foregroundStyle(ink)
+                    Text(card.source.localizedDigits).font(Theme.display(12)).foregroundStyle(ink)
                 }
                 Spacer()
                 if !card.isQuran {

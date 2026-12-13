@@ -134,6 +134,25 @@ enum AppTheme: String, CaseIterable, Identifiable, Codable {
     var ink: (light: UInt32, dark: UInt32)        { palette.ink }
     var ornament: (light: UInt32, dark: UInt32)   { palette.ornament }
     var hairline: (light: UInt32, dark: UInt32)   { palette.hairline }
+
+    /// طرف تدرّج الخلفية السفلي، مشتقٌّ من لوحة الطابع نفسها فيلحق بكل طابع تلقائيًا:
+    /// الفاتح ورقُه أعمق قليلًا وأدفأ (نحو الورق الثانوي ثم مسحةٌ من الذهبيّ الزخرفيّ)،
+    /// والداكن ورقُه مرفوعٌ قليلًا مصبوغٌ بلون الطابع.
+    var canvasDeep: (light: UInt32, dark: UInt32) {
+        let p = palette
+        let light = Self.mix(Self.mix(p.canvas.light, p.surfaceAlt.light, 0.7), p.ornament.light, 0.07)
+        let dark  = Self.mix(Self.mix(p.canvas.dark, p.accent.dark, 0.07), p.ornament.dark, 0.015)
+        return (light, dark)
+    }
+
+    /// مزجٌ خطّي بين لونين سداسيين: `t` من `b` فوق `a`.
+    static func mix(_ a: UInt32, _ b: UInt32, _ t: Double) -> UInt32 {
+        func channel(_ shift: UInt32) -> UInt32 {
+            let x = Double((a >> shift) & 0xFF), y = Double((b >> shift) & 0xFF)
+            return UInt32(min(255, max(0, (x + (y - x) * t).rounded()))) << shift
+        }
+        return channel(16) | channel(8) | channel(0)
+    }
 }
 
 /// نقش خلفية التطبيق — يختاره المستخدم. النقوش كلها باهتة جدًا («تُحسّ لا تُقرأ»).

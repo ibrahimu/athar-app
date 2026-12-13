@@ -146,7 +146,7 @@ struct AdhkarIndexView: View {
 }
 
 /// صفّ باب الأذكار بلغة «الحبر الملوّن»: رقاقة أيقونةٍ بلون الباب (لون العلامة في الوضع
-/// الموحّد)، والعنوان ووصفه، ونقطة حبرٍ تمتلئ إذا تمّ الباب اليوم. هو `InkRow` نفسه، فيشبه
+/// الموحّد)، والعنوان ووصفه، وعلامة صحٍّ إذا تمّ الباب اليوم. هو `InkRow` نفسه، فيشبه
 /// صفوف «الأقسام» والإعدادات. `plain` صفٌّ داخل سطحٍ مقسوم (الفهرس)، وبدونه سطحٌ مستقلّ
 /// بحدٍّ شعري (حيث يُعرض الباب وحده). و`progress` خطُّ حبرٍ لما قيل اليوم.
 struct CategoryRow: View {
@@ -173,12 +173,6 @@ struct CategoryRow: View {
         self.dotInk = Theme.iconTint(tint)
     }
 
-    private var dotState: InkDot.State {
-        if completed { return .inked }
-        if let progress, progress > 0 { return .current }
-        return .upcoming
-    }
-
     var body: some View {
         if plain {
             content
@@ -188,15 +182,10 @@ struct CategoryRow: View {
     }
 
     private var content: some View {
-        InkRow(icon: category.icon, tint: tint, title: category.title,
-               progress: progress) {
-            HStack(spacing: 10) {
-                // الحالة نقطة حبر: حلقةٌ تنتظر، وقلبٌ صغير لما بدأ، وقرصٌ لما تمّ.
-                if completed || progress != nil {
-                    InkDot(state: dotState, size: 10, ink: dotInk)
-                }
-                InkRowAccessoryView(accessory: .chevron)
-            }
+        // صفّ الصباح والمساء كبقية الأبواب: لا نقطة ولا خطّ تقدّم يميّزانه بلا معنى ظاهر.
+        // يبقى علامة «تمّ» وحدها حين يكتمل ذكر اليوم.
+        InkRow(icon: category.icon, tint: tint, title: category.title) {
+            InkRowAccessoryView(accessory: .chevron, tint: dotInk, done: completed)
         }
         .frame(minHeight: 56)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,7 +197,7 @@ struct CategoryRow: View {
     private var accessibilityState: String {
         if completed { return loc("تمّ اليوم") }
         if let progress, progress > 0 {
-            return loc("%1$@٪ من التكرار", Int(progress * 100).counterText)
+            return loc("%1$@ من التكرار", Int(progress * 100).percentText)
         }
         return ""
     }

@@ -68,48 +68,25 @@ struct PrayerLogView: View {
 
     /// آخر سبعة أيام، اليوم أولها (يمينًا في الاتجاه العربي).
     private var dayStrip: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             ForEach(Array(lastSevenDays.enumerated()), id: \.offset) { _, day in
                 dayPill(day)
             }
         }
     }
 
+    /// خانة شريط الصلاة نفسها (`DayStripCell`)، ونقطة اليوم المسجَّل تحت رقمه.
     private func dayPill(_ day: Date) -> some View {
         let cal = store.placeCalendar
-        let on = cal.isDate(day, inSameDayAs: selectedDay)
-        let today = cal.isDate(day, inSameDayAs: Date())
-        let logged = loggedKeys.contains(store.prayerDayKey(day))
-        return Button {
+        return DayStripCell(weekday: PrayerWeekStrip.weekday(day, calendar: cal),
+                            day: gregorianDay(day),
+                            isSelected: cal.isDate(day, inSameDayAs: selectedDay),
+                            isToday: cal.isDate(day, inSameDayAs: Date()),
+                            logged: loggedKeys.contains(store.prayerDayKey(day)),
+                            label: fullDate(day)) {
             withAnimation(Motion.snappy) { selectedDay = day }
             Haptics.tap(enabled: store.hapticsEnabled)
-        } label: {
-            VStack(spacing: 4) {
-                Text(today ? loc("اليوم") : weekdayName(day))
-                    .font(Theme.display(10, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(gregorianDay(day).counterText)
-                    .font(.system(size: Theme.scaled(16, cap: 1.35), weight: .bold, design: .rounded))
-                Circle()
-                    .fill(logged ? Theme.mark : Color.clear)
-                    .frame(width: 5, height: 5)
-            }
-            .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            // المختار كالرقاقة المختارة (InkChip): حدٌّ بلون العلامة على صبغةٍ خفيفة منه.
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(on ? Theme.chipFill(Theme.mark) : Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.25 : 0.75)
-            )
         }
-        .pressable()
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     // MARK: بطاقة اليوم
@@ -164,7 +141,7 @@ struct PrayerLogView: View {
                     .font(Theme.display(16))
                     .foregroundStyle(Theme.ink)
                 Text(times?[p].map(timeText) ?? "—")
-                    .font(.system(size: Theme.scaled(12), weight: .medium, design: .rounded))
+                    .font(.system(size: Theme.scaled(12), weight: .medium, design: Digits.design))
                     .foregroundStyle(Theme.inkFaint)
                     .monospacedDigit()
             }
@@ -288,7 +265,7 @@ struct PrayerLogView: View {
                             .font(Theme.display(15, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                         Spacer(minLength: 8)
-                        Text(s.logged > 0 ? "\(Int((ratio * 100).rounded()).counterText)٪" : "—")
+                        Text(s.logged > 0 ? "\(Int((ratio * 100).rounded()).percentText)" : "—")
                             .font(Theme.display(20, weight: .bold))
                             .foregroundStyle(s.logged > 0 ? Theme.mark : Theme.inkFaint)
                             .monospacedDigit()
@@ -315,7 +292,7 @@ struct PrayerLogView: View {
         HStack(spacing: 4) {
             InkDot(state: dot, size: 7, ink: Theme.mark)
             Text(n.counterText)
-                .font(.system(size: Theme.scaled(12), weight: .bold, design: .rounded))
+                .font(.system(size: Theme.scaled(12), weight: .bold, design: Digits.design))
                 .foregroundStyle(Theme.ink)
                 .monospacedDigit()
             Text(title)
@@ -358,7 +335,7 @@ struct PrayerLogView: View {
                 stepButton("minus", enabled: n > 0) { setQada(p, n - 1) }
                     .accessibilityLabel(loc("إنقاص فوائت %1$@", p.title))
                 Text(n.counterText)
-                    .font(.system(size: Theme.scaled(16, cap: 1.35), weight: .semibold, design: .rounded))
+                    .font(.system(size: Theme.scaled(16, cap: 1.35), weight: .semibold, design: Digits.design))
                     .foregroundStyle(n > 0 ? Theme.ink : Theme.inkFaint)
                     .monospacedDigit()
                     .frame(minWidth: 34)
@@ -445,7 +422,7 @@ struct PrayerLogView: View {
     /// وقت الصلاة بمنطقة المكان المختار لا بمنطقة الجهاز — كما في شاشة الصلاة.
     private func timeText(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.timeZone = store.placeTimeZone
         f.dateFormat = "h:mm a"
         return f.string(from: date)
@@ -463,7 +440,7 @@ struct PrayerLogView: View {
     private func fullDate(_ date: Date) -> String {
         let h = Occasions.hijriComponents(store.placeNoon(of: date))
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.locale = Digits.locale
         f.calendar = store.placeCalendar
         f.timeZone = store.placeTimeZone
         f.dateFormat = "d MMMM"

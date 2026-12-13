@@ -56,14 +56,34 @@ struct FlowLayout: Layout {
     private func layoutLines(subviews: Subviews, maxWidth: CGFloat) -> [Line] {
         var lines: [Line] = []
         var current = Line()
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+
+        func width(of indices: [Int]) -> CGFloat {
+            indices.reduce(0) { $0 + sizes[$1].width } + wordSpacing * CGFloat(max(0, indices.count - 1))
+        }
+        func height(of indices: [Int]) -> CGFloat {
+            indices.reduce(0) { max($0, sizes[$1].height) }
+        }
 
         for (i, sub) in subviews.enumerated() {
-            let size = sub.sizeThatFits(.unspecified)
+            let size = sizes[i]
             let added = current.indices.isEmpty ? size.width : current.width + wordSpacing + size.width
 
             if !current.indices.isEmpty && added > maxWidth {
-                lines.append(current)
-                current = Line(indices: [i], width: size.width, height: size.height)
+                // علامة رأس الآية لا تبدأ سطرًا وحدها: تنزل معها الكلمة التي قبلها،
+                // كما في المصحف المطبوع.
+                if sub[FlowGlue.self], current.indices.count > 1, let prev = current.indices.last {
+                    var kept = current
+                    kept.indices.removeLast()
+                    kept.width = width(of: kept.indices)
+                    kept.height = height(of: kept.indices)
+                    lines.append(kept)
+                    let carried = [prev, i]
+                    current = Line(indices: carried, width: width(of: carried), height: height(of: carried))
+                } else {
+                    lines.append(current)
+                    current = Line(indices: [i], width: size.width, height: size.height)
+                }
             } else {
                 current.indices.append(i)
                 current.width = added
@@ -73,4 +93,13 @@ struct FlowLayout: Layout {
         if !current.indices.isEmpty { lines.append(current) }
         return lines
     }
+}
+
+/// عنصرٌ ملتصقٌ بما قبله في FlowLayout: لا يبدأ سطرًا وحده (علامة رأس الآية).
+struct FlowGlue: LayoutValueKey {
+    static let defaultValue = false
+}
+
+extension View {
+    func flowGlued(_ glued: Bool = true) -> some View { layoutValue(key: FlowGlue.self, value: glued) }
 }

@@ -50,11 +50,12 @@ struct WalletCard: Codable, Identifiable, Hashable {
         return (from...to).map { AyahRef(surah: surah, ayah: $0) }
     }
 
-    /// النصّ من مصادر التطبيق نفسها؛ رقم الآية بين قوسين مزخرفين كما على البطاقة.
+    /// النصّ من مصادر التطبيق نفسها؛ بعد كل آيةٍ علامة رأسها (U+06DD) برقمٍ بصيغة الأرقام —
+    /// خطّ النسخ يجمعها في زخرفةٍ واحدة، ولا يحوي القوسين المزخرفين.
     var text: String {
         if isQuran, let surah, let from, let to, from <= to {
             return (from...to).compactMap { n in
-                Quran.text(AyahRef(surah: surah, ayah: n)).map { "\($0) ﴿\(n)﴾" }
+                Quran.text(AyahRef(surah: surah, ayah: n)).map { "\($0)\u{00A0}\u{06DD}\(n.digits)" }
             }.joined(separator: " ")
         }
         if let dhikrCategory, let dhikrId {

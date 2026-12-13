@@ -363,9 +363,7 @@ struct AhkamItemView: View {
                             AyahText(ref: ref, size: 19, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(loc("سورة %1$@: %2$@",
-                                     Quran.surah(ref.surah)?.name ?? "",
-                                     ref.ayah.counterText))
+                            Text(ref.citation)
                                 .font(Theme.display(12, weight: .medium))
                                 .foregroundStyle(Theme.inkFaint)
                         }

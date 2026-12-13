@@ -51,7 +51,6 @@ struct ZakatView: View {
             AtharBackground(tint: tint, secondary: Theme.gold)
             ScrollView {
                 VStack(spacing: 18) {
-                    header.appearStagger(0)
                     resultCard.appearStagger(1)
                     amountsSection.appearStagger(2)
                     pricesSection.appearStagger(3)
@@ -71,7 +70,7 @@ struct ZakatView: View {
             .modifier(PaperTopEdge())
             .scrollDismissesKeyboard(.interactively)
         }
-        .navigationTitle(loc("الزكاة"))
+        .navigationTitle(loc("زكاة المال"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
         .toolbar {
@@ -94,16 +93,6 @@ struct ZakatView: View {
         }
     }
 
-    // MARK: الرأس
-
-    private var header: some View {
-        Text(loc("حاسبة زكاة المال"))
-            .font(Theme.display(24, weight: .bold))
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-    }
-
     // MARK: النتيجة
 
     private var resultCard: some View {
@@ -118,7 +107,7 @@ struct ZakatView: View {
 
                 // الرقم الكبير بلون العلامة — ذروة الشاشة كلها.
                 Text(ZakatNumber.string(r.due))
-                    .font(.system(size: Theme.scaled(40, cap: 1.35), weight: .bold, design: .rounded))
+                    .font(.system(size: Theme.scaled(40, cap: 1.35), weight: .bold, design: Digits.design))
                     .foregroundStyle(r.due > 0 ? Theme.mark : Theme.ink)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -144,7 +133,7 @@ struct ZakatView: View {
     private func figure(title: String, value: String) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.system(size: Theme.scaled(18), weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.scaled(18), weight: .semibold, design: Digits.design))
                 .foregroundStyle(Theme.ink)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -237,7 +226,7 @@ struct ZakatView: View {
                 .focused($focused, equals: field)
                 // بلا تسمية ينطق VoiceOver الحقول الثمانية كلها «0» فلا يُعرف أيّها.
                 .accessibilityLabel(title)
-                .font(.system(size: Theme.scaled(16), weight: .medium, design: .rounded))
+                .font(.system(size: Theme.scaled(16), weight: .medium, design: Digits.design))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 140)

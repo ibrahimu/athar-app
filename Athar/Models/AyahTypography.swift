@@ -97,6 +97,40 @@ enum AyahTypography {
         return filled[index].joined(separator: " ")
     }
 
+    /// مقطعٌ ما بين الوقفين بنصّ المجمع: يُعدّ موضعُ المقطع كلماتٍ في نصّ التطبيق
+    /// ثم تُقتطع الكلمات نفسها من نصّ المجمع، ولا يُعاد إلا إن طابقت حروفُه الصحيحة
+    /// حروفَ المقطع في نصّ التطبيق (الرسمان يختلفان في حروف المدّ لا في سواها).
+    static func uthmaniClause(_ ref: AyahRef, _ index: Int) -> String? {
+        guard let plain = Quran.text(ref),
+              let clause = AyahTypography.plainClause(ref, index),
+              let whole = AyahTypography.uthmani([ref], marker: false) else { return nil }
+        func words(_ text: String) -> [String] {
+            text.unicodeScalars.split(separator: " ")
+                .map { String(String.UnicodeScalarView($0)) }
+                .filter { !AyahTypography.skeleton($0).isEmpty }
+        }
+        // كلمات المقاطع السابقة في نصّ التطبيق.
+        var offset = 0
+        for i in 0..<index {
+            guard let c = AyahTypography.plainClause(ref, i) else { return nil }
+            offset += words(c).count
+        }
+        let count = words(clause).count
+        let ours = words(whole)
+        guard count > 0, ours.count >= offset + count, words(plain).count == ours.count else { return nil }
+        var slice = Array(ours[offset..<(offset + count)])
+        // علامة وقفٍ ملتحمةٌ بآخر كلمة (لا مسافة قبلها) لا تُعرض في المقطع.
+        if var last = slice.last?.unicodeScalars {
+            while let tail = last.last, (0x06D6...0x06DC).contains(tail.value) || tail.value == 0x20 {
+                last.removeLast()
+            }
+            slice[slice.count - 1] = String(last)
+        }
+        let text = slice.joined(separator: " ")
+        guard AyahTypography.consonants(text) == AyahTypography.consonants(clause) else { return nil }
+        return text
+    }
+
     /// هيكل الحروف: بلا تشكيلٍ ولا علامات، والياء المقصورة ياءً — فالترميزان
     /// (التطبيق والمجمع) يختلفان في الضبط لا في الحروف، وبه يُقابَل أحدهما بالآخر.
     static func skeleton(_ text: String) -> String {
@@ -127,6 +161,73 @@ enum AyahTypography {
         return String(out)
     }
 
+    /// شاهدٌ مقتطَعٌ من آية («ٱلْمَلِكُ ٱلْقُدُّوسُ» — الحشر: ٢٣) بنصّ المجمع: يُطلب موضع
+    /// كلماته في نصّ التطبيق للآية، ثم تُؤخذ الكلمات نفسها من نصّ المجمع — فلا يُكتب
+    /// حرف. ولا يُعاد إلا إن طابقت حروفُه الصحيحة حروفَ الشاهد، وإن كان الشاهد الآيةَ
+    /// كلَّها عاد بعلامة رأسها.
+    static func uthmaniFragment(_ fragment: String, in ref: AyahRef) -> String? {
+        guard let plain = Quran.text(ref),
+              let whole = uthmani([ref], marker: false) else { return nil }
+        func words(_ text: String) -> [String] {
+            text.unicodeScalars.split(separator: " ")
+                .map { String(String.UnicodeScalarView($0)) }
+                .filter { !skeleton($0).isEmpty }
+        }
+        let ours = words(plain), theirs = words(whole), wanted = words(fragment)
+        let n = wanted.count
+        guard n > 0, ours.count == theirs.count, ours.count >= n else { return nil }
+        let target = wanted.map { consonants($0) }
+        var start: Int?
+        for i in 0...(ours.count - n) where (0..<n).allSatisfy({ consonants(ours[i + $0]) == target[$0] }) {
+            start = i
+            break
+        }
+        guard let i = start else { return nil }
+        if i == 0, n == ours.count { return uthmani([ref], marker: true) }
+        var slice = Array(theirs[i..<(i + n)])
+        if var last = slice.last?.unicodeScalars {
+            while let tail = last.last, (0x06D6...0x06DC).contains(tail.value) || tail.value == 0x20 {
+                last.removeLast()
+            }
+            slice[slice.count - 1] = String(last)
+        }
+        let text = slice.joined(separator: " ")
+        guard consonants(text) == consonants(fragment) else { return nil }
+        return text
+    }
+
+    /// مرجع الآية من سطر عزوٍ بصيغة «البقرة: 255» — باسم السورة كما في بيانات المصحف.
+    static func ref(citation: String) -> AyahRef? {
+        let parts = citation.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, let n = Int(Digits.apply(parts[1], style: .latn)),
+              let surah = Quran.surahs.first(where: { $0.name == parts[0] || "سورة " + $0.name == parts[0] }),
+              n >= 1, n <= surah.ayahCount else { return nil }
+        return AyahRef(surah: surah.id, ayah: n)
+    }
+
+    /// كلمات الآية بنصّ المجمع، بلا علامة رأسها — لمن يرصّ الآية كلمةً كلمة
+    /// (صفحة القارئ المتّصلة والمؤطَّرة). nil إن غاب الخط أو الجدول.
+    static func uthmaniWords(_ ref: AyahRef) -> [String]? {
+        guard let whole = uthmani([ref], marker: false) else { return nil }
+        let words = whole.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        return words.isEmpty ? nil : words
+    }
+
+    /// خط الآية في القارئ: خط المجمع إن توفّر (بتكبيره المعتاد)، وإلا النسخ.
+    static func readerFont(size: CGFloat, scale: Double = 1) -> Font {
+        MadinahMushaf.isAvailable
+            ? .custom(uthmaniFontName, size: size * uthmaniScale * scale, relativeTo: .body)
+            : Theme.dhikrFont(size: size, scale: scale)
+    }
+
+    /// بسملة القارئ: بسملة المجمع بخطّه، وإلا بسملة التطبيق بالنسخ — لا يُخلط النصّ بغير خطّه.
+    static func readerBasmala(size: CGFloat, scale: Double = 1) -> (text: String, font: Font) {
+        if let b = uthmaniBasmala {
+            return (b, .custom(uthmaniFontName, size: size * uthmaniScale * scale, relativeTo: .body))
+        }
+        return (Quran.basmalah, Theme.dhikrFont(size: size, scale: scale))
+    }
+
     /// بسملة المجمع بخطّه — لما يُعرض من السور كاملًا خارج صفحة المصحف.
     static var uthmaniBasmala: String? {
         guard MadinahMushaf.isAvailable else { return nil }
@@ -136,6 +237,13 @@ enum AyahTypography {
     /// نصّ التطبيق المدقَّق: للنسخ، وللنسخ إلى الحافظة، ولقارئ الشاشة.
     static func plain(_ refs: [AyahRef]) -> String {
         refs.compactMap { Quran.text($0) }.joined(separator: " ")
+    }
+
+    /// نصّ التطبيق بالنسخ، وبعد كل آيةٍ علامة رأسها برقمٍ بالصيغة المختارة — خطّ النسخ
+    /// يجمع U+06DD مع الصيغتين. العلامة زخرفةٌ لا تمسّ كلمات الآية.
+    static func plainMarked(_ refs: [AyahRef]) -> String {
+        refs.compactMap { ref in Quran.text(ref).map { $0 + "\u{00A0}\u{06DD}" + ref.ayah.digits } }
+            .joined(separator: " ")
     }
 
     /// النصّ والخطّ معًا لمن يرسم خارج `AyahText` (بطاقات المشاركة المصوَّرة):
@@ -203,6 +311,7 @@ struct AyahText: View {
     var rule: Rule
 
     @EnvironmentObject private var store: AtharStore
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     init(refs: [AyahRef], size: CGFloat = 19, scale: Double = 1, color: Color = Theme.ink,
          alignment: TextAlignment = .center, marker: Bool = true, lineLimit: Int? = nil,
@@ -228,27 +337,30 @@ struct AyahText: View {
     private var wantsUthmani: Bool {
         switch rule {
         case .general: return store.ayahFont == .uthmani
-        case .reader:  return store.readingMode == .madinah || store.readingMode == .comfort
+        // كل أوضاع القارئ ترسم الآية بخط المجمع الآن، فبطاقة الآية تتبعها.
+        case .reader:  return true
         }
     }
 
     var body: some View {
         if wantsUthmani, let text = AyahTypography.uthmani(refs, marker: marker) {
-            Text(text)
-                .font(.custom(AyahTypography.uthmaniFontName,
-                              size: size * AyahTypography.uthmaniScale * scale, relativeTo: .body))
+            let pointSize = size * AyahTypography.uthmaniScale * scale
+            AyahMarker.text(text, fontName: AyahTypography.uthmaniFontName,
+                            size: AyahMarker.scaled(pointSize, dynamicType))
+                .font(.custom(AyahTypography.uthmaniFontName, size: pointSize, relativeTo: .body))
                 .foregroundStyle(color)
                 .lineSpacing(AyahTypography.uthmaniLineSpacing)
                 .multilineTextAlignment(alignment)
                 .lineLimit(lineLimit)
                 .accessibilityLabel(AyahTypography.plain(refs))
         } else {
-            Text(AyahTypography.plain(refs))
+            Text(marker ? AyahTypography.plainMarked(refs) : AyahTypography.plain(refs))
                 .font(Theme.dhikrFont(size: size, scale: scale))
                 .foregroundStyle(color)
                 .lineSpacing(naskhSpacing)
                 .multilineTextAlignment(alignment)
                 .lineLimit(lineLimit)
+                .accessibilityLabel(AyahTypography.plain(refs))
         }
     }
 }
