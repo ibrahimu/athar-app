@@ -56,23 +56,45 @@ enum Theme {
         unifyIcons ? accent : .adaptive(light: Color(hex: current.ornament.light), dark: Color(hex: current.ornament.dark))
     }
 
-    /// تدرّج ذهبي للزخارف والميداليات (يتبع التوحيد كذلك).
+    /// الذهبي للزخارف والميداليات (يتبع التوحيد كذلك). اسمه «تدرّج» للتوافق مع ما سبق،
+    /// وهو اليوم لونٌ مصمت: التصميم مسطّح بلا تدرّجات ولا بريق.
     static var goldGradient: LinearGradient {
         if unifyIcons { return accentGradient }
-        return LinearGradient(colors: [gold.opacity(0.95), gold.opacity(0.55), gold.opacity(0.9)],
-                              startPoint: .topTrailing, endPoint: .bottomLeading)
+        return flat(gold)
     }
 
-    /// تدرّج الأزرار الذهبية: من جهةٍ إلى الأخرى (فاتحٌ عند بداية النص، أعمق عند نهايته).
-    /// `goldGradient` بثلاث وقفات يلمع في وسطه — يليق بميداليةٍ صغيرة، وعلى زرٍّ عريض
-    /// يُقرأ بريقًا قديم الطراز؛ فللأزرار تدرّجها هذا.
+    /// تعبئة الأزرار الذهبية: الذهبي أعمق قليلًا لونًا واحدًا مصمتًا، فيقرأ النصّ فوقه
+    /// بتباينٍ أوضح من الذهبي الفاتح (وكان طرفَ التدرّج القديم الأعمق).
     static var goldButtonGradient: LinearGradient {
-        if unifyIcons {
-            return LinearGradient(colors: [accent, accent2], startPoint: .leading, endPoint: .trailing)
-        }
+        if unifyIcons { return flat(accent) }
         let o = current.ornament
-        let deep = Color.adaptive(light: Color(hex: shaded(o.light, 0.78)), dark: Color(hex: shaded(o.dark, 0.80)))
-        return LinearGradient(colors: [gold, deep], startPoint: .leading, endPoint: .trailing)
+        return flat(.adaptive(light: Color(hex: shaded(o.light, 0.84)), dark: Color(hex: shaded(o.dark, 0.86))))
+    }
+
+    /// لونٌ واحد في هيئة `LinearGradient` بوقفتين متطابقتين — يبقي توقيعات الرموز القديمة
+    /// (التي تنتظر LinearGradient) تعمل، والناتج تعبئة مسطّحة لا تدرّج فيها.
+    static func flat(_ c: Color) -> LinearGradient {
+        LinearGradient(colors: [c, c], startPoint: .top, endPoint: .bottom)
+    }
+
+    /// مزج لونين مزجًا معتمًا حسب الوضع (فاتح/داكن): `amount` من `top` فوق `base`.
+    /// للأسطح المصبوغة: صبغةٌ مصمتة لا شفافية فيها، فلا يطلّ الورق من تحتها.
+    static func blend(_ top: Color, over base: Color, amount: Double) -> Color {
+        #if canImport(UIKit) && !os(watchOS)
+        return Color(UIColor { trait in
+            let a = UIColor(top).resolvedColor(with: trait)
+            let b = UIColor(base).resolvedColor(with: trait)
+            var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+            b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+            let t = CGFloat(amount) * a1
+            return UIColor(red: r2 + (r1 - r2) * t, green: g2 + (g1 - g2) * t,
+                           blue: b2 + (b1 - b2) * t, alpha: 1)
+        })
+        #else
+        return base
+        #endif
     }
 
     /// اللون نفسه أعمق: كل قناةٍ مضروبةٌ في `factor` (أقل من 1).
@@ -85,39 +107,32 @@ enum Theme {
 
     static var hairline: Color { .adaptive(light: Color(hex: current.hairline.light), dark: Color(hex: current.hairline.dark)) }
 
-    // MARK: Gradients — نظام «مدرَّج» ناعم، مصدر واحد للحقيقة
+    // MARK: Fills — تعبئات مسطّحة (أسماء «Gradient» باقية للتوافق، والقيم ألوانٌ مصمتة)
 
-    /// تعبئة البطاقة الافتراضية الجديدة: ورق مصنفر خفيف (سطح ← سطح ثانوي).
-    static var surfaceGradient: LinearGradient {
-        LinearGradient(colors: [surface, surfaceAlt], startPoint: .top, endPoint: .bottom)
-    }
-    /// تدرّج اللون المميّز للأزرار والرقائق المختارة وأقواس الحلقات.
-    /// (topTrailing = أعلى اليمين بصريًا = البداية، صحيح للاتجاه العربي.)
-    static var accentGradient: LinearGradient {
-        LinearGradient(colors: [accent, accent2], startPoint: .topTrailing, endPoint: .bottomLeading)
-    }
-    /// غسالة علوية خفيفة للرؤوس والخلفيات.
-    static var accentSheen: LinearGradient {
-        LinearGradient(colors: [accent.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom)
-    }
-    /// سطح مصبوغ بلون قسم — لبطاقات «اللحظة» (الصلاة القادمة، الذكر النشط، التتابع).
+    /// تعبئة البطاقة الافتراضية: سطحٌ مصمت.
+    static var surfaceGradient: LinearGradient { flat(surface) }
+    /// تعبئة اللون المميّز للأزرار والرقائق المختارة وأقواس الحلقات — لونٌ واحد.
+    static var accentGradient: LinearGradient { flat(accent) }
+    /// كانت غسالةً علوية متدرّجة؛ صارت شفّافة — الخلفيات مسطّحة.
+    static var accentSheen: LinearGradient { flat(.clear) }
+    /// سطح مصبوغ بلون قسم — لبطاقات «اللحظة»: صبغة خفيفة مصمتة فوق السطح.
     static func surfaceTint(_ c: Color) -> LinearGradient {
-        LinearGradient(colors: [c.opacity(0.10), surface], startPoint: .top, endPoint: .bottom)
+        flat(blend(c, over: surface, amount: 0.08))
     }
-    /// تدرّج ذو نغمتين لكل قسم — لرؤوس الأقسام وأشرطة التقدّم.
+    /// لون كل قسم تعبئةً مصمتة — لرؤوس الأقسام وأشرطة التقدّم.
     static func gradient(for key: String) -> LinearGradient {
         if unifyIcons { return accentGradient }   // وضع الأيقونات الموحّد — كله بلون الطابع
-        let stops: [Color]
+        let c: Color
         switch key {
-        case "dawn", "fajr":  stops = [Color(hex: 0xE0A063), Color(hex: 0xE08A6A)]
-        case "night", "isha": stops = [Color(hex: 0x3A4F86), Color(hex: 0x7FA3D8)]
-        case "sea", "hifz":   stops = [Color(hex: 0x2E9AAE), Color(hex: 0x5FB7CB)]
-        case "calm":          stops = [Color(hex: 0xC06A88), Color(hex: 0x8E6BA8)]
-        case "gold":          stops = [gold, gold.opacity(0.7)]
-        case "green":         stops = [accent, accent2]
-        default:              let c = accent(for: key); stops = [c, c.opacity(0.72)]
+        case "dawn", "fajr":  c = Color(hex: 0xE0A063)
+        case "night", "isha": c = Color(hex: 0x3A4F86)
+        case "sea", "hifz":   c = Color(hex: 0x2E9AAE)
+        case "calm":          c = Color(hex: 0xC06A88)
+        case "gold":          c = gold
+        case "green":         c = accent
+        default:              c = accent(for: key)
         }
-        return LinearGradient(colors: stops, startPoint: .topTrailing, endPoint: .bottomLeading)
+        return flat(c)
     }
 
     // MARK: Category accents — لوحة الأقسام القانونية الوحيدة
@@ -187,6 +202,21 @@ enum Theme {
         #endif
     }
 
+    // MARK: Type scale — سلّم خطوط مسمّى (على Theme.display فيتبع خط الواجهة وDynamic Type)
+    //
+    // ستّ درجات واضحة الفروق بدل أحجامٍ متفرّقة: عنوان كبير جريء، ثم تدرّجٌ هادئ نزولًا.
+    // للاستعمال الجديد؛ المواضع القائمة تبقى على أحجامها حتى تُنقل عن قصد.
+    // (`Typo` لا `Type`: فـ`Theme.Type` في Swift اسم النوع الوصفي.)
+
+    enum Typo {
+        static var largeTitle: Font { Theme.display(30, weight: .bold) }
+        static var title: Font      { Theme.display(22, weight: .bold) }
+        static var headline: Font   { Theme.display(17, weight: .semibold) }
+        static var body: Font       { Theme.display(16, weight: .regular) }
+        static var callout: Font    { Theme.display(14, weight: .medium) }
+        static var caption: Font    { Theme.display(12, weight: .regular) }
+    }
+
     // MARK: Radius — نصف أقطار متراكزة (سمة iOS الفاخرة)
 
     enum Radius {
@@ -209,7 +239,7 @@ enum Theme {
     }
     static let gutter: CGFloat = 18
 
-    // MARK: Elevation — عمق ناعم بظلّين متراكبين (تلامس + محيط)
+    // MARK: Elevation — عمق خفيض مسطّح
 
     struct ShadowSpec { let color: Color; let radius: CGFloat; let x: CGFloat; let y: CGFloat }
 
@@ -221,11 +251,11 @@ enum Theme {
     static func elevation(_ level: Elevation) -> [ShadowSpec] {
         switch level {
         case .e0: return []
-        case .e1: return [ShadowSpec(color: shadowInk.opacity(0.04), radius: 10, x: 0, y: 3),
-                          ShadowSpec(color: shadowInk.opacity(0.05), radius: 2,  x: 0, y: 1)]
-        case .e2: return [ShadowSpec(color: shadowInk.opacity(0.05), radius: 22, x: 0, y: 10),
-                          ShadowSpec(color: accent.opacity(0.045),   radius: 8,  x: 0, y: 4)]
-        case .e3: return [ShadowSpec(color: shadowInk.opacity(0.10), radius: 28, x: 0, y: 16)]
+        // عمقٌ خفيض: ظلٌّ واحد قصير بحبر الطابع، بلا ظلال ملوّنة ولا هالات — البطاقة
+        // تنفصل عن الورق بحدّها الشعري أولًا، والظلّ تلميحٌ لا أكثر.
+        case .e1: return [ShadowSpec(color: shadowInk.opacity(0.035), radius: 4, x: 0, y: 1)]
+        case .e2: return [ShadowSpec(color: shadowInk.opacity(0.05), radius: 10, x: 0, y: 4)]
+        case .e3: return [ShadowSpec(color: shadowInk.opacity(0.08), radius: 18, x: 0, y: 8)]
         }
     }
 

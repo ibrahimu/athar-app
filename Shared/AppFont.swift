@@ -11,7 +11,9 @@ enum AppFont: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 
     /// الخطّ الفعّال. يضبطه AtharStore عند التغيير وعند الإقلاع، وتقرأه Theme.display.
-    /// افتراضه خط النظام حتى تبقى الودجات والساعة (التي لا تسجّل «ثمانية») سليمة.
+    /// افتراضه هنا خط النظام حتى تبقى الودجات والساعة (التي لا تسجّل «ثمانية») سليمة؛
+    /// أما في التطبيق فالافتراض «ثمانية» لمن لم يختر خطًّا (AtharStore.uiFont)،
+    /// ويضبطه applyStoredTheme عند الإقلاع بعد أن يسجّل FontLoader الخطّ المموَّه.
     nonisolated(unsafe) static var current: AppFont = .system
 
     var title: String {

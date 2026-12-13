@@ -2,43 +2,25 @@ import SwiftUI
 
 // MARK: - Screen background
 
-/// خلفية الشاشة: ورق سادة بنقش هندسي محفور ناعم جدًا (يُحسّ ولا يُقرأ)،
-/// وغسالة لونية علوية بلون القسم، ونغمة سفلية خافتة.
-/// كل شاشة تمرّر لونها المميّز (Hifz بحري، Wird فجري…)، وتبقى النغمة ناعمة.
+/// خلفية الشاشة: ورقٌ مصمت بنقش هندسي محفور ناعم جدًا (يُحسّ ولا يُقرأ).
+/// مسطّحة تمامًا: لا وهج ولا غسالة لونية. `tint` و`secondary` باقيان في التوقيع
+/// حتى لا تنكسر الشاشات التي تمرّر لونها، ولا يُرسم بهما شيء.
 struct AtharBackground: View {
     var tint: Color = Theme.accent
-    var secondary: Color? = nil          // النغمة السفلية (افتراضيًا ذهبي)
+    var secondary: Color? = nil
     var motif: Bool = true
 
     var body: some View {
         Theme.canvas
             .overlay { if motif { PaperMotif().allowsHitTesting(false) } }  // نقش الورق كامل الصفحة
-            .overlay(alignment: .topTrailing) {
-                // وهج علوي بلون القسم — شكل مموّه بدل تدرّج شعاعي، فلا حزوز ولا تكسّر
-                Circle()
-                    .fill(tint.opacity(0.16))
-                    .frame(width: 460, height: 460)
-                    .blur(radius: 110)
-                    .offset(x: 120, y: -230)
-                    .allowsHitTesting(false)
-            }
-            .overlay(alignment: .bottomLeading) {
-                // نغمة سفلية خافتة جدًا (اتجاه عربي: أسفل اليسار) — مموّهة كذلك
-                Circle()
-                    .fill((secondary ?? Theme.gold).opacity(0.10))
-                    .frame(width: 380, height: 380)
-                    .blur(radius: 120)
-                    .offset(x: -120, y: 160)
-                    .allowsHitTesting(false)
-            }
             .ignoresSafeArea()
     }
 }
 
-// MARK: - نقش الورق (تبليط هندسي محفور، ناعم ومموّه)
+// MARK: - نقش الورق (تبليط هندسي محفور، ناعم)
 
 /// نقش الورق — يتبع اختيار المستخدم (نجوم/سادة/موج/تعريشة). كله باهت جدًا
-/// ومموّه قليلًا، «يُحسّ لا يُقرأ»، ويُرسم مرّة عبر Canvas بلا تبكسل.
+/// بخطوط حادّة نظيفة، «يُحسّ لا يُقرأ»، ويُرسم مرّة عبر Canvas بلا تبكسل.
 struct PaperMotif: View {
     var tint: Color = Theme.ink
     var pattern: BackgroundPattern = BackgroundPattern.current
@@ -67,7 +49,6 @@ struct PaperMotif: View {
                         y += cell * 0.86; row += 1
                     }
                 }
-                .blur(radius: 0.6)
             case .waves:
                 Canvas { ctx, size in
                     // حلقات أثر القطرة من الزاوية العليا اليمنى (هوية «أثر»)
@@ -80,7 +61,6 @@ struct PaperMotif: View {
                         r += 46
                     }
                 }
-                .blur(radius: 0.5)
             case .lattice:
                 Canvas { ctx, size in
                     // تعريشة قُطرية متشابكة
@@ -95,7 +75,6 @@ struct PaperMotif: View {
                         d += step
                     }
                 }
-                .blur(radius: 0.5)
             case .dots:
                 Canvas { ctx, size in
                     // نقاط ناعمة منتظمة
@@ -113,7 +92,6 @@ struct PaperMotif: View {
                         y += cell; row += 1
                     }
                 }
-                .blur(radius: 0.4)
             case .scales:
                 Canvas { ctx, size in
                     // حراشف — أقواس متراكبة صفًّا بعد صف (زخرفة إسلامية)
@@ -133,7 +111,6 @@ struct PaperMotif: View {
                         y += r; row += 1
                     }
                 }
-                .blur(radius: 0.5)
             }
         }
     }
@@ -184,7 +161,7 @@ struct AtharCard<Content: View>: View {
     }
 }
 
-/// سطح البطاقة الموحّد: تعبئة متدرّجة + حدّ شعري + بريق علوي + عمق مزدوج.
+/// سطح البطاقة الموحّد: تعبئة مصمتة + حدّ شعري + عمق خفيض. لا تدرّج ولا بريق.
 /// مصدر واحد يرثه كل سطح في التطبيق.
 struct CardSurface: View {
     var radius: CGFloat = Theme.Radius.lg
@@ -193,27 +170,15 @@ struct CardSurface: View {
     /// ألوان السطح تُمرَّر قيمًا لا تُقرأ ساكنةً في الجسم: SwiftUI يتخطّى جسم
     /// البطاقة إن تساوت مدخلاتها، فتبقى بلون الثيم السابق بعد تبديله.
     var surface: Color = Theme.surface
+    /// باقٍ للتوافق مع من يمرّره؛ السطح لونٌ واحد الآن.
     var surfaceAlt: Color = Theme.surfaceAlt
     var hairline: Color = Theme.hairline
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape
-            .fill(tint.map { Theme.surfaceTint($0) }
-                  ?? LinearGradient(colors: [surface, surfaceAlt], startPoint: .top, endPoint: .bottom))
-            .overlay(shape.strokeBorder(hairline.opacity(0.5), lineWidth: 0.5))
-            .overlay(alignment: .top) {
-                // بريق على الحافة العلوية يلتقط الضوء
-                LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.06 : 0.5), .clear],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: 6)
-                    .allowsHitTesting(false)
-            }
-            // القصّ بشكل البطاقة لا بمستطيلها. وكان البريق يُقنَّع بـshape داخل شريطه هو
-            // (ارتفاعه ٦ نقاط) فينحسر انحناؤه إلى ٣ نقاط — نصف الارتفاع — فيطلع طرفاه
-            // خطّين مستقيمين فوق ركني البطاقة الدائريين، فتبدو للناظر هالةً مربّعة.
-            .clipShape(shape)
+            .fill(tint.map { Theme.blend($0, over: surface, amount: 0.08) } ?? surface)
+            .overlay(shape.strokeBorder(hairline.opacity(0.8), lineWidth: 0.75))
             .atharElevation(elevation)
     }
 }
@@ -224,18 +189,12 @@ struct ProgressRing: View {
     var progress: Double
     var color: Color
     var lineWidth: CGFloat = 8
-    var gradient: Bool = false        // قوس متدرّج بدل لون مصمت
+    /// باقيان في التوقيع للتوافق، ولا أثر لهما: القوس لونٌ مصمت بلا توهّج.
+    var gradient: Bool = false
     var ticks: Int = 0                // علامات خافتة حول المسار (مثل أجزاء المصحف)
-    var glow: Bool = false            // توهّج يشتدّ قرب الإتمام
+    var glow: Bool = false
 
     private var p: Double { min(1, max(0, progress)) }   // صفرٌ حقيقي: لا شرطة عند البداية
-
-    private var arcStyle: AnyShapeStyle {
-        gradient
-            ? AnyShapeStyle(AngularGradient(colors: [color, color.opacity(0.55), color],
-                                            center: .center, angle: .degrees(-90)))
-            : AnyShapeStyle(color)
-    }
 
     var body: some View {
         ZStack {
@@ -258,15 +217,11 @@ struct ProgressRing: View {
                 .allowsHitTesting(false)
             }
 
-            let arc = Circle()
+            Circle()
                 .trim(from: 0, to: p)
-                .stroke(arcStyle, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-
-            if glow {
-                arc.blur(radius: 6).opacity(0.25 + 0.45 * p)
-            }
-            arc.animation(Motion.smooth, value: progress)
+                .animation(Motion.smooth, value: progress)
         }
         // الحلقة تدور مع الزمن من الثانية عشرة يمينًا — لا تُعكس مع اتجاه الواجهة،
         // وإلا بدأت من السادسة وصعدت يسارًا كما ظهر في لقطات المراجعة.
@@ -396,16 +351,16 @@ struct SettingsGroupTitle: View {
 struct SettingsCard<Content: View>: View {
     /// ألوان السطح قيمًا (لا قراءةً ساكنة) حتى تُعاد صبغة البطاقة مع الثيم — كما في CardSurface.
     var surface: Color = Theme.surface
-    var surfaceAlt: Color = Theme.surfaceAlt
+    var surfaceAlt: Color = Theme.surfaceAlt   // باقٍ للتوافق؛ البطاقة لونٌ واحد
     var hairline: Color = Theme.hairline
     @ViewBuilder var content: Content
     var body: some View {
         VStack(spacing: 0) { content }
-            .background(LinearGradient(colors: [surface, surfaceAlt], startPoint: .top, endPoint: .bottom))
+            .background(surface)
             .clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
-                    .strokeBorder(hairline.opacity(0.5), lineWidth: 0.5)
+                    .strokeBorder(hairline.opacity(0.8), lineWidth: 0.75)
             )
             .atharElevation(.e1)
     }
@@ -652,7 +607,7 @@ struct EightPointStar: Shape {
     }
 }
 
-/// ميدالية رقم السورة: نجمة ذهبية مزدوجة الحدّ، كما في حاشية المصحف.
+/// ميدالية رقم السورة: نجمة مزدوجة الحدّ بلونٍ مصمت، كما في حاشية المصحف.
 struct SurahMedallion: View {
     let number: Int
     var size: CGFloat = 46
@@ -664,8 +619,7 @@ struct SurahMedallion: View {
             EightPointStar()
                 .fill(tint.opacity(0.12))
             EightPointStar()
-                .stroke(LinearGradient(colors: [tint, tint.opacity(0.7)],
-                                       startPoint: .topTrailing, endPoint: .bottomLeading), lineWidth: 1.4)
+                .stroke(tint, lineWidth: 1.4)
             EightPointStar(innerRatio: 0.72)
                 .stroke(tint.opacity(0.35), lineWidth: 0.7)
                 .padding(5)
@@ -725,9 +679,10 @@ struct AyahMedallion: View {
 /// التطبيق وAppLanguage في الملفات المشتركة مع الويدجت.
 extension AppLanguage: SettingsChoice {}
 
-// MARK: - أزرار متدرّجة موحّدة
+// MARK: - أزرار موحّدة (مسطّحة)
 
-/// الزر الأساسي (CTA): تعبئة متدرّجة بلون القسم، نص onAccent، وظلّ ملوّن يرفعه عن الورق.
+/// الزر الأساسي (CTA): تعبئة مصمتة بلون القسم، نص onAccent، بلا ظلّ ولا توهّج.
+/// `gradient` و`glowTint` باقيان للتوافق؛ الأول تعبئةٌ (مسطّحة في رموز Theme)، والثاني لا يُرسم.
 struct AtharPrimaryButton: View {
     let title: String
     var icon: String? = nil
@@ -746,14 +701,14 @@ struct AtharPrimaryButton: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).fill(gradient))
-            .shadow(color: glowTint.opacity(0.28), radius: 12, y: 6)
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
         }
         .pressable()
     }
 }
 
 extension View {
-    /// خلفية زر متدرّجة بظلّ ملوّن — لأي Label/نص زرّ قائم.
+    /// خلفية زر مصمتة — لأي Label/نص زرّ قائم. `glow` باقٍ للتوافق ولا يُرسم ظلًّا.
     func gradientButton(_ gradient: LinearGradient = Theme.accentGradient,
                         glow: Color = Theme.accent,
                         radius: CGFloat = Theme.Radius.md) -> some View {
@@ -762,7 +717,6 @@ extension View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(gradient))
-            .shadow(color: glow.opacity(0.28), radius: 12, y: 6)
     }
 
     /// زر ثانوي ناعم: صبغة خفيفة، نصّ بلون القسم، حدّ شعري.
@@ -782,28 +736,31 @@ extension View {
 
 // MARK: - مكافأة الإتمام (بذوق، بلا مبالغة)
 
-/// وميض دائري لمرّة واحدة عند إتمام صغير — يتمدّد ويتلاشى في نصف ثانية.
+/// حلقة لمرّة واحدة عند إتمام صغير — قرصٌ باهت بحدٍّ رفيع يتمدّد ويتلاشى في نصف ثانية.
+/// مسطّحة: لا تدرّج شعاعي ولا وهج. ومع «تقليل الحركة» تتلاشى في مكانها دون تمدّد.
 struct CompletionBloom: View {
     var tint: Color = Theme.accent
     @State private var on = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Circle()
-            .fill(RadialGradient(colors: [tint.opacity(0.28), .clear],
-                                 center: .center, startRadius: 0, endRadius: 90))
-            .scaleEffect(reduceMotion ? 1 : (on ? 1.3 : 0.8))
-            .opacity(on ? 0 : 1)
-            .onAppear {
-                withAnimation(.easeOut(duration: 0.5)) { on = true }
-            }
-            .allowsHitTesting(false)
+        ZStack {
+            Circle().fill(tint.opacity(0.10))
+            Circle().strokeBorder(tint.opacity(0.45), lineWidth: 1.5)
+        }
+        .scaleEffect(reduceMotion ? 1 : (on ? 1.3 : 0.8))
+        .opacity(on ? 0 : 1)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.5)) { on = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-/// هالة احتفاء لذُرى الإنجاز الحقيقية فقط (ختم المراجعة، إتمام الورد، ختم القرآن،
-/// بلوغ هدف التسبيح): توهّج ذهبي ناعم + حلقة أشعّة نجمية باهتة تظهر بنبضة نابضة.
-/// لا قصاصات، لا حلقات لانهائية، ويتلطّف مع «تقليل الحركة».
+/// علامة احتفاء لذُرى الإنجاز الحقيقية فقط (ختم المراجعة، إتمام الورد، ختم القرآن،
+/// بلوغ هدف التسبيح): قرصٌ باهت بحلقتين رفيعتين وحلقة أشعّة نجمية تظهر بنبضة واحدة.
+/// مسطّحة بلا توهّج، لا قصاصات ولا حلقات لانهائية، وتتلطّف مع «تقليل الحركة».
 struct CelebrationHalo: View {
     var tint: Color = Theme.gold
     @State private var shown = false
@@ -812,10 +769,14 @@ struct CelebrationHalo: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(RadialGradient(colors: [tint.opacity(0.35), .clear],
-                                     center: .center, startRadius: 0, endRadius: 130))
-                .scaleEffect(shown ? 1 : 0.6)
-                .opacity(shown ? 1 : 0)
+                .fill(tint.opacity(0.08))
+                .frame(width: 180, height: 180)
+            Circle()
+                .stroke(tint.opacity(0.30), lineWidth: 1)
+                .frame(width: 180, height: 180)
+            Circle()
+                .stroke(tint.opacity(0.18), lineWidth: 0.75)
+                .frame(width: 236, height: 236)
 
             ForEach(0..<12, id: \.self) { i in
                 Capsule()
@@ -824,14 +785,74 @@ struct CelebrationHalo: View {
                     .offset(y: -70)
                     .rotationEffect(.degrees(Double(i) * 30))
             }
-            .opacity(shown ? 0.9 : 0)
-            .scaleEffect(shown ? 1 : 0.85)
         }
+        .scaleEffect(shown ? 1 : 0.85)
+        .opacity(shown ? 1 : 0)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .onAppear {
             if reduceMotion { shown = true }
             else { withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) { shown = true } }
         }
+    }
+}
+
+// MARK: - أنماط أزرار مسطّحة (للاستعمال الجديد)
+
+/// النمط الأساسي المسطّح: تعبئة مصمتة بلون الطابع، نصّ onAccent، بلا ظلّ.
+/// يخفت قليلًا عند الضغط ويصغر صغرًا طفيفًا (إلا مع «تقليل الحركة»).
+struct AtharPrimaryButtonStyle: ButtonStyle {
+    var tint: Color = Theme.accent
+    var radius: CGFloat = Theme.Radius.md
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        configuration.label
+            .font(Theme.Typo.headline)
+            .foregroundStyle(Theme.onAccent)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.horizontal, Theme.Space.lg)
+            .background(shape.fill(tint))
+            .contentShape(shape)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.98 : 1))
+            .animation(Motion.press, value: configuration.isPressed)
+    }
+}
+
+/// النمط الثانوي المسطّح: سطحٌ مصمت بحدّ شعري، ونصّ بلون الطابع.
+struct AtharSecondaryButtonStyle: ButtonStyle {
+    var tint: Color = Theme.accent
+    var radius: CGFloat = Theme.Radius.md
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        configuration.label
+            .font(Theme.Typo.headline)
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.horizontal, Theme.Space.lg)
+            .background(shape.fill(configuration.isPressed ? Theme.surfaceAlt : Theme.surface))
+            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
+            .contentShape(shape)
+            .opacity(isEnabled ? 1 : 0.45)
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.98 : 1))
+            .animation(Motion.press, value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// زرّ أساسي مسطّح — انظر AtharPrimaryButtonStyle.
+    func atharPrimary(_ tint: Color = Theme.accent) -> some View {
+        buttonStyle(AtharPrimaryButtonStyle(tint: tint))
+    }
+    /// زرّ ثانوي مسطّح — انظر AtharSecondaryButtonStyle.
+    func atharSecondary(_ tint: Color = Theme.accent) -> some View {
+        buttonStyle(AtharSecondaryButtonStyle(tint: tint))
     }
 }
 

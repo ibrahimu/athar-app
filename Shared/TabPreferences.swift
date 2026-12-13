@@ -386,10 +386,10 @@ extension AtharStore {
         calendar.component(.weekday, from: date) == 6
     }
 
-    /// خط الواجهة. النص الشرعي لا يتأثر به (يبقى نسخًا)، ولا تحمله الساعة والودجات
+    /// خط الواجهة — «ثمانية» افتراضًا لمن لم يختر. النص الشرعي لا يتأثر به (يبقى نسخًا)، ولا تحمله الساعة والودجات
     /// فيسقط فيها إلى خط النظام تلقائيًا.
     var uiFont: AppFont {
-        get { AppFont(rawValue: defaults.string(forKey: TKey.uiFont) ?? "") ?? .system }
+        get { AppFont(rawValue: defaults.string(forKey: TKey.uiFont) ?? "") ?? .thmanyah }
         set {
             defaults.set(newValue.rawValue, forKey: TKey.uiFont)
             AppFont.current = newValue
