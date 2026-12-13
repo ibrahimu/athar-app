@@ -126,6 +126,7 @@ struct RamadanView: View {
     private func chip(_ icon: String, size: IconChip.Size) -> some View {
         Image(systemName: icon)
             .font(.system(size: size.rawValue * 0.44, weight: .medium))
+            .symbolRenderingMode(.monochrome)
             .foregroundStyle(chipTint)
             .frame(width: size.rawValue, height: size.rawValue)
             .background(Circle().fill(Theme.chipFill(chipTint)))
@@ -226,26 +227,28 @@ struct FastingQadaView: View {
             Section {
                 HStack(spacing: 12) {
                     IconChip(icon: "calendar.badge.clock", size: .md)
-                    Text("قضاء الصيام").font(Theme.display(22, weight: .bold))
+                    Text(loc("قضاء الصيام")).font(Theme.display(22, weight: .bold))
                 }
-                // رقمٌ غربيّ كسائر التطبيق: الاستيفاء في مفتاح الترجمة يصوغه بلغة الجهاز «١٢».
-                Text(verbatim: "الأيام المتبقية: \(store.fastingDaysOwed.counterText)").font(Theme.display(20))
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                // رقمٌ غربيّ كسائر التطبيق: يُمرَّر نصًّا جاهزًا إلى loc() فلا تصوغه لغة الجهاز «١٢».
+                Text(loc("الأيام المتبقية: %1$@", store.fastingDaysOwed.counterText)).font(Theme.display(20))
                     .foregroundStyle(store.fastingDaysOwed > 0 ? Theme.mark : Theme.inkSoft)
-                Stepper("عدد الأيام المتبقية", value: Binding(get: { store.fastingDaysOwed }, set: { store.fastingDaysOwed = $0; lastValue = nil }), in: 0...10000)
-                Button("سجّل إتمام يوم قضاء") {
+                Stepper(loc("عدد الأيام المتبقية"), value: Binding(get: { store.fastingDaysOwed }, set: { store.fastingDaysOwed = $0; lastValue = nil }), in: 0...10000)
+                Button(loc("سجّل إتمام يوم قضاء")) {
                     lastValue = store.fastingDaysOwed; store.fastingDaysOwed -= 1
                 }.disabled(store.fastingDaysOwed == 0)
                 if let lastValue {
-                    Button("تراجع عن آخر تسجيل") { store.fastingDaysOwed = lastValue; self.lastValue = nil }
+                    Button(loc("تراجع عن آخر تسجيل")) { store.fastingDaysOwed = lastValue; self.lastValue = nil }
                 }
-            } footer: { Text("عدّاد شخصي؛ أدخل عدد الأيام المطلوب قضاؤها، ثم سجّل ما أتممته. لا يغيّر سجل الصلاة أو عدّادات رمضان الأخرى.") }
+            } footer: { Text(loc("عدّاد شخصي؛ أدخل عدد الأيام المطلوب قضاؤها، ثم سجّل ما أتممته. لا يغيّر سجل الصلاة أو عدّادات رمضان الأخرى.")) }
             .listRowBackground(Theme.surface)
         }
         .scrollContentBackground(.hidden)
         .background { AtharBackground(tint: Theme.accent) }
         .font(Theme.display(15)).foregroundStyle(Theme.ink).tint(Theme.mark)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("قضاء الصيام").environment(\.layoutDirection, .rightToLeft)
+        .navigationTitle(loc("قضاء الصيام")).environment(\.layoutDirection, .rightToLeft)
     }
 }
 

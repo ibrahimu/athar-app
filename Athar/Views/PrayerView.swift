@@ -383,7 +383,7 @@ struct PrayerView: View {
     private var nextHighlight: some View {
         Rectangle().fill(Theme.mark.opacity(0.06))
             .overlay(alignment: .leading) {
-                Capsule().fill(Theme.mark).frame(width: 2.5).padding(.vertical, 12)
+                Capsule().fill(Theme.mark).frame(width: 2.5).padding(.vertical, 12).padding(.leading, 6)
             }
     }
 
@@ -902,7 +902,7 @@ struct LocationPickerView: View {
                                     ForEach(Array(group.cities.enumerated()), id: \.element.id) { i, city in
                                         cityRow(city)
                                         // الفاصل يبدأ حيث يبدأ النص بعد دائرة التحديد (١٧ نقطة)، لا بعد رقاقة أيقونة.
-                                        if i < group.cities.count - 1 { SettingsDivider(inset: 46) }
+                                        if i < group.cities.count - 1 { InkDivider(inset: 46) }
                                     }
                                 }
                             }
@@ -966,7 +966,7 @@ struct LocationPickerView: View {
             .buttonStyle(.plain)
 
             if location.failed {
-                SettingsDivider()
+                InkDivider()
                 VStack(alignment: .leading, spacing: 8) {
                     Text(loc("تعذّر تحديد الموقع. تأكد من السماح للتطبيق بالوصول للموقع، أو اختر مدينتك يدويًا."))
                         .font(Theme.display(12))
