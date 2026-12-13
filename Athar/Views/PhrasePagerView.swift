@@ -69,10 +69,15 @@ struct PhrasePagerView: View {
     private func page(_ phrase: Phrase) -> some View {
         ScrollView {
             VStack(spacing: 22) {
-                // الصنف سطرٌ خافت فوق النصّ، لا رقاقةٌ مصبوغة.
-                Label(phrase.category.title, systemImage: phrase.category.icon)
-                    .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(Theme.inkFaint)
+                // الصنف فوق النصّ: رقاقة أيقونته بلون الصنف (لون الطابع في الوضع الموحّد) واسمه.
+                HStack(spacing: 8) {
+                    IconChip(icon: phrase.category.icon,
+                             tint: Theme.accent(for: phrase.category.accentKey), size: .sm)
+                    Text(phrase.category.title)
+                        .font(Theme.display(13, weight: .semibold))
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .accessibilityElement(children: .combine)
 
                 // النصّ الشرعي بحبر الصفحة — لا يُلوَّن ولا يُقصّ. الآية بخطّ المصحف إن اختير،
                 // وبلا تحديد نصّ: نصّ المجمع بترميزه لا يُنسخ، والنسخ بزرّه من نصّ التطبيق.
@@ -126,7 +131,7 @@ struct PhrasePagerView: View {
                     copied = true; copyGeneration += 1
                 } label: {
                     barLabel(copied ? loc("تم النسخ") : loc("نسخ"), icon: copied ? "checkmark" : "doc.on.doc")
-                        .foregroundStyle(copied ? Theme.ink : Theme.inkSoft)
+                        .foregroundStyle(copied ? Theme.mark : Theme.inkSoft)
                 }
                 .buttonStyle(.plain)
                 ShareLink(item: phrase.shareText) {
@@ -146,7 +151,11 @@ struct PhrasePagerView: View {
         .padding(.bottom, 8)
         // ورقٌ مصمت تحت شعرة، لا ضباب.
         .background(Theme.canvas.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 0.5) }
+        .overlay(alignment: .top) {
+            // موضع العبارة من القائمة خطُّ حبرٍ رفيع بلون الطابع على الشعرة نفسها.
+            InkStroke(progress: phrases.isEmpty ? 0 : Double(safeIndex + 1) / Double(phrases.count),
+                      weight: 1, ink: Theme.mark)
+        }
         .environment(\.layoutDirection, direction)
     }
 
@@ -160,7 +169,7 @@ struct PhrasePagerView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint.opacity(0.5))
+                .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint.opacity(0.5))
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(Theme.surface))
                 .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))

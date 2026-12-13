@@ -17,8 +17,8 @@ struct AdhkarIndexView: View {
     /// بابا اليوم: الصباح والمساء أوّلًا، بخطّ حبرٍ لما قيل منهما.
     private static let dailyIds: Set<String> = ["morning", "evening"]
 
-    /// بداية نصّ الصفّ: هامش السطح + الأيقونة + الفُرجة — منها تبدأ الفواصل والأسطر التابعة.
-    private static let textInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
+    /// بداية نصّ الصفّ — من `InkRow` نفسه، فتبدأ الفواصل والأسطر التابعة حيث يبدأ النصّ.
+    private static let textInset: CGFloat = InkRow<EmptyView>.textInset
 
     /// الذكر المطابق في كل باب — من بحث عن «الحمد لله» كان يرى قائمة الأبواب كما هي
     /// بلا خبرٍ عمّا طابق ولا عن موضعه، فيفتح البابَ فيجد أوّله لا ما بحث عنه.
@@ -48,23 +48,23 @@ struct AdhkarIndexView: View {
                 AtharBackground()
                 ScrollView {
                     // فهرسٌ هادئ كفهرس المصحف: الأبواب صفوفًا على سطحٍ مسطّح بفواصل شعرية،
-                    // الأيقونة حبرٌ رفيع، وما قيل اليوم خطُّ حبرٍ ونقطة. لا بلاطات ملوّنة.
+                    // ولكلّ بابٍ رقاقةُ أيقونةٍ ملوّنة، وما قيل اليوم خطُّ حبرٍ ونقطة بلون الطابع.
                     // والمفتاح يعيد بناء المكدّس الكسول مع الطابع، كما في «اليوم» و«الأقسام».
                     LazyVStack(spacing: 16) {
                         if query.isEmpty {
                             let daily = filtered.filter { Self.dailyIds.contains($0.id) }
                             let rest = filtered.filter { !Self.dailyIds.contains($0.id) }
                             if !daily.isEmpty {
-                                groupTitle(loc("أذكار اليوم"))
-                                inkGroup { rows(daily, showProgress: true) }
+                                InkGroupTitle(loc("أذكار اليوم"))
+                                InkGroup { rows(daily, showProgress: true) }
                             }
                             if !rest.isEmpty {
-                                groupTitle(loc("الأبواب"))
+                                InkGroupTitle(loc("الأبواب"))
                                     .padding(.top, 6)
-                                inkGroup { rows(rest, showProgress: false) }
+                                InkGroup { rows(rest, showProgress: false) }
                             }
                         } else if !filtered.isEmpty {
-                            inkGroup { rows(filtered, showProgress: false) }
+                            InkGroup { rows(filtered, showProgress: false) }
                         }
 
                         if filtered.isEmpty {
@@ -113,7 +113,7 @@ struct AdhkarIndexView: View {
     private func link(_ category: DhikrCategory, divider: Bool, showProgress: Bool) -> some View {
         let match = firstMatch(in: category)
         return VStack(spacing: 0) {
-            if divider { SettingsDivider(inset: Self.textInset) }
+            if divider { InkDivider() }
             NavigationLink {
                 DhikrSessionView(category: category, startAt: match?.id)
             } label: {
@@ -131,7 +131,7 @@ struct AdhkarIndexView: View {
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.leading, Self.textInset)
-                            .padding(.trailing, Theme.Space.lg)
+                            .padding(.trailing, 16)
                             .padding(.bottom, 12)
                     }
                 }
@@ -142,33 +142,19 @@ struct AdhkarIndexView: View {
         }
     }
 
-    /// سطحٌ مسطّح واحد بحدٍّ شعري، بلا صبغة ولا ظلّ — كفهرس المصحف.
-    private func inkGroup<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(spacing: 0) { content() }
-            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
-    }
-
-    private func groupTitle(_ text: String) -> some View {
-        Text(text)
-            .font(Theme.display(13, weight: .semibold))
-            .foregroundStyle(Theme.inkSoft)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-            .accessibilityAddTraits(.isHeader)
-    }
 }
 
-/// صفّ باب الأذكار بلغة الحبر: أيقونةٌ بالحبر الليّن، والعنوان ووصفه، ونقطة حبرٍ
-/// تمتلئ إذا تمّ الباب اليوم. `plain` صفٌّ داخل سطحٍ مقسوم (الفهرس)، وبدونه بطاقةٌ
-/// مستقلّة بحدٍّ شعري (حيث يُعرض الباب وحده). و`progress` خطُّ حبرٍ لما قيل اليوم.
+/// صفّ باب الأذكار بلغة «الحبر الملوّن»: رقاقة أيقونةٍ بلون الباب (لون العلامة في الوضع
+/// الموحّد)، والعنوان ووصفه، ونقطة حبرٍ تمتلئ إذا تمّ الباب اليوم. هو `InkRow` نفسه، فيشبه
+/// صفوف «الأقسام» والإعدادات. `plain` صفٌّ داخل سطحٍ مقسوم (الفهرس)، وبدونه سطحٌ مستقلّ
+/// بحدٍّ شعري (حيث يُعرض الباب وحده). و`progress` خطُّ حبرٍ لما قيل اليوم.
 struct CategoryRow: View {
     let category: DhikrCategory
     var completed: Bool
     var plain: Bool = false
     var progress: Double? = nil
 
-    /// `color` باقٍ للتوافق مع من يمرّر لون القسم؛ الصفّ حبرٌ لا يُصبغ.
+    /// `color` باقٍ للتوافق مع من يمرّر لونًا؛ لون الباب من مفتاحه في Theme.
     init(category: DhikrCategory, completed: Bool, color: Color? = nil,
          plain: Bool = false, progress: Double? = nil) {
         self.category = category
@@ -176,6 +162,9 @@ struct CategoryRow: View {
         self.plain = plain
         self.progress = progress
     }
+
+    /// لون الباب: لون قسمه في الوضع المتعدّد، ولون العلامة في الموحّد.
+    private var tint: Color { Theme.accent(for: category.accent) }
 
     private var dotState: InkDot.State {
         if completed { return .inked }
@@ -186,48 +175,24 @@ struct CategoryRow: View {
     var body: some View {
         if plain {
             content
-                .padding(.horizontal, Theme.Space.lg)
-                .padding(.vertical, 13)
-                .frame(minHeight: 56)
         } else {
-            AtharCard(padding: 16) { content }
+            InkGroup { content }
         }
     }
 
     private var content: some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            IconChip(icon: category.icon, size: .sm)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(category.title)
-                    .font(Theme.display(plain ? 15 : 17, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(category.subtitle)
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let progress {
-                    InkStroke(progress: progress, weight: 1.5)
-                        .frame(maxWidth: 180)
-                        .padding(.top, 6)
+        InkRow(icon: category.icon, tint: tint, title: category.title,
+               subtitle: category.subtitle, progress: progress) {
+            HStack(spacing: 10) {
+                // الحالة نقطة حبر: حلقةٌ تنتظر، وقلبٌ صغير لما بدأ، وقرصٌ لما تمّ.
+                if completed || progress != nil {
+                    InkDot(state: dotState, size: 10, ink: Theme.iconTint(tint))
                 }
+                InkRowAccessoryView(accessory: .chevron)
             }
-
-            Spacer(minLength: Theme.Space.sm)
-
-            // الحالة نقطة حبر: حلقةٌ تنتظر، وقلبٌ صغير لما بدأ، وقرصٌ لما تمّ.
-            if completed || progress != nil {
-                InkDot(state: dotState, size: 9)
-            }
-
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
         }
+        .frame(minHeight: 56)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("%1$@، %2$@", category.title, category.subtitle))
         .accessibilityValue(accessibilityState)

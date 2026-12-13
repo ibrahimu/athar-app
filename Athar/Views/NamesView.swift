@@ -60,22 +60,27 @@ struct NamesView: View {
         } label: {
             AtharCard(padding: 20) {
                 VStack(spacing: 12) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 12, weight: .semibold))
+                    HStack(spacing: 7) {
+                        // رأس البطاقة كرؤوس «الأقسام»: نقطةٌ بلون الطابع ثم العنوان،
+                        // و«الشرح» رابطٌ بلون الطابع.
+                        InkHeaderDot(size: 6)
                         Text(loc("اسم اليوم"))
                             .font(Theme.display(13, weight: .semibold))
+                            .foregroundStyle(Theme.inkSoft)
                         Spacer()
-                        Text(loc("الشرح"))
-                            .font(Theme.display(13, weight: .semibold))
-                        Image(systemName: "chevron.forward")
-                            .font(.system(size: 12, weight: .semibold))
+                        HStack(spacing: 4) {
+                            Text(loc("الشرح"))
+                                .font(Theme.display(13, weight: .semibold))
+                            Image(systemName: "chevron.forward")
+                                .font(.system(size: 11, weight: .semibold))
+                        }
+                        .foregroundStyle(Theme.mark)
                     }
-                    .foregroundStyle(Theme.inkSoft)
 
-                    // شعرةٌ قصيرة فوق الاسم، والاسم نفسه بالحبر.
-                    Rectangle().fill(Theme.hairline)
-                        .frame(width: 46, height: 0.75)
+                    // خطٌّ قصير بلون الطابع فوق الاسم، والاسم نفسه بالحبر.
+                    Rectangle().fill(Theme.mark)
+                        .frame(width: 24, height: 1.5)
+                        .accessibilityHidden(true)
 
                     Text(n.name)
                         .font(Theme.dhikrFont(size: 28))
@@ -101,7 +106,8 @@ struct NamesView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
+                .foregroundStyle(Theme.mark)
+                .accessibilityHidden(true)
             TextField(loc("ابحث عن اسم"), text: $query)
                 .font(Theme.display(15, weight: .regular))
                 .foregroundStyle(Theme.ink)
@@ -123,6 +129,7 @@ struct NamesView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
+        .frame(minHeight: 44)
         .background(CardSurface(radius: Theme.Radius.md))
     }
 
@@ -143,9 +150,10 @@ struct NamesView: View {
 
     private func tile(_ n: DivineName) -> some View {
         VStack(spacing: 8) {
+            // رقم الاسم علامةٌ صغيرة بلون الطابع، والاسم نفسه بالحبر.
             Text(n.id.counterText)
                 .font(Theme.display(11, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
+                .foregroundStyle(Theme.mark)
                 .monospacedDigit()
             Text(n.name)
                 .font(Theme.dhikrFont(size: 18))
@@ -191,7 +199,8 @@ struct NamesView: View {
         VStack(spacing: 10) {
             Image(systemName: "sparkle")
                 .font(.system(size: 30))
-                .foregroundStyle(Theme.inkFaint)
+                .foregroundStyle(Theme.mark)
+                .accessibilityHidden(true)
             Text(loc("الأسماء الحسنى"))
                 .font(Theme.display(18, weight: .bold))
                 .foregroundStyle(Theme.ink)
@@ -297,12 +306,12 @@ struct NameDetailView: View {
         .animation(Motion.smooth, value: index)
     }
 
-    /// خيطٌ شعري يتوسّطه سطرٌ قصير بالحبر — زخرفة حول الاسم لا عليه.
+    /// خيطٌ شعري يتوسّطه سطرٌ قصير بلون الطابع — زخرفة حول الاسم لا عليه.
     private var goldThread: some View {
         HStack(spacing: 10) {
             Rectangle().fill(Theme.hairline).frame(height: 0.7)
-            Rectangle().fill(Theme.inkSoft)
-                .frame(width: 24, height: 1)
+            Rectangle().fill(Theme.mark)
+                .frame(width: 24, height: 1.5)
             Rectangle().fill(Theme.hairline).frame(height: 0.7)
         }
         .accessibilityHidden(true)
@@ -324,11 +333,13 @@ struct NameDetailView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.seal.fill")
                         .font(.system(size: 11))
+                        .foregroundStyle(Theme.mark)
+                        .accessibilityHidden(true)
                     Text(sourceLine)
                         .font(Theme.display(12, weight: .regular))
+                        .foregroundStyle(Theme.inkFaint)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .foregroundStyle(Theme.inkFaint)
                 .padding(.top, 2)
             }
         }
@@ -341,11 +352,7 @@ struct NameDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SettingsGroupTitle(text: loc("الشاهد"))
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: evidenceIcon)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.inkSoft)
-                        .padding(.top, 3)
-                        .accessibilityHidden(true)
+                    IconChip(icon: evidenceIcon, size: .sm)
                     VStack(alignment: .leading, spacing: 8) {
                         Text(current.evidence)
                             .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
@@ -411,6 +418,7 @@ struct NameDetailView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.backward")
                         .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(hasPrev ? Theme.mark : Theme.inkFaint)
                     if hasPrev {
                         Text(names[index - 1].name)
                             .font(Theme.dhikrFont(size: 15))
@@ -445,6 +453,7 @@ struct NameDetailView: View {
                     }
                     Image(systemName: "chevron.forward")
                         .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(hasNext ? Theme.mark : Theme.inkFaint)
                 }
                 .foregroundStyle(hasNext ? Theme.ink : Theme.inkFaint)
                 .padding(.horizontal, 14)

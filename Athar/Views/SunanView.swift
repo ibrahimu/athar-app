@@ -29,6 +29,8 @@ struct SunanView: View {
             }
             .scrollIndicators(.hidden)
             .modifier(PaperTopEdge())
+            // المفتاح يعيد الرسم مع الطابع واختيار «موحّد/متعدّد» لألوان الأيقونات.
+            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
         }
         .navigationTitle(loc("السنن الرواتب"))
         .navigationBarTitleDisplayMode(.inline)
@@ -57,7 +59,8 @@ struct SunanView: View {
                             .foregroundStyle(Theme.inkSoft)
                     }
                 }
-                Rectangle().fill(Theme.hairline).frame(width: 46, height: 0.75)
+                Rectangle().fill(Theme.mark).frame(width: 24, height: 1.5)
+                    .accessibilityHidden(true)
                 Text(SunanLibrary.twelveHadith.text)
                     .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
                     .foregroundStyle(Theme.ink)
@@ -75,11 +78,11 @@ struct SunanView: View {
 
     private var timeline: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("يومك مع الرواتب"))
-            SettingsCard {
+            InkGroupTitle(loc("يومك مع الرواتب"))
+            InkGroup {
                 ForEach(Array(prayers.enumerated()), id: \.element) { i, p in
                     prayerRow(p)
-                    if i < prayers.count - 1 { SettingsDivider(inset: 0) }
+                    if i < prayers.count - 1 { InkDivider(inset: 0) }
                 }
             }
         }
@@ -94,12 +97,8 @@ struct SunanView: View {
                 .frame(width: 64, alignment: .center)
 
             VStack(spacing: 4) {
-                // أيقونة الفريضة حبرٌ رفيع بلا دائرةٍ ملوّنة.
-                Image(systemName: p.icon)
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+                // أيقونة الفريضة في رقاقتها الملوّنة: لون الصلاة في الوضع المتعدّد، ولون الطابع في الموحّد.
+                IconChip(icon: p.icon, tint: Theme.accent(for: p.rawValue), size: .sm)
                 Text(p.title).font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(times?[p].map(clock) ?? "—")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -126,17 +125,17 @@ struct SunanView: View {
         }
     }
 
-    /// رقاقة راتبة بلغة نقطة الحبر: المؤكّدة مُحبَّرة مصمتة، والمستحبّة حلقةٌ شعرية فارغة.
+    /// رقاقة راتبة بلغة نقطة الحبر: المؤكّدة مُحبَّرة مصمتة بلون الطابع، والمستحبّة حلقةٌ شعرية فارغة.
     private func pill(_ s: SunnahPrayer) -> some View {
         let strong = s.emphasis == .muakkadah
         return Button { selected = s; Haptics.tap(enabled: store.hapticsEnabled) } label: {
             Text(s.rakaat)
                 .font(Theme.display(15, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(strong ? Theme.surface : Theme.inkSoft)
+                .foregroundStyle(strong ? Theme.onAccent : Theme.mark)
                 .frame(width: 44, height: 30)
-                .background(Capsule().fill(strong ? Theme.ink : Theme.surface))
-                .overlay(Capsule().strokeBorder(strong ? Color.clear : Theme.inkFaint.opacity(0.7), lineWidth: 1))
+                .background(Capsule().fill(strong ? Theme.mark : Theme.surface))
+                .overlay(Capsule().strokeBorder(strong ? Color.clear : Theme.mark.opacity(0.6), lineWidth: 1))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -156,8 +155,8 @@ struct SunanView: View {
 
     private func legendItem(filled: Bool, text: String) -> some View {
         HStack(spacing: 6) {
-            Capsule().fill(filled ? Theme.ink : Theme.surface)
-                .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.inkFaint.opacity(0.7), lineWidth: 1))
+            Capsule().fill(filled ? Theme.mark : Theme.surface)
+                .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.mark.opacity(0.6), lineWidth: 1))
                 .frame(width: 22, height: 12)
                 .accessibilityHidden(true)
             Text(text).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
@@ -168,19 +167,15 @@ struct SunanView: View {
 
     private var othersSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("سنن أخرى للصلاة"))
-            SettingsCard {
+            InkGroupTitle(loc("سنن أخرى للصلاة"))
+            InkGroup {
                 ForEach(Array(SunanLibrary.others.enumerated()), id: \.element.id) { i, s in
                     Button { selected = s; Haptics.tap(enabled: store.hapticsEnabled) } label: {
-                        SettingsRow(icon: s.icon, title: s.title,
-                                    subtitle: loc("%1$@ ركعة · %2$@", s.rakaat, s.emphasis.title)) {
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Theme.inkFaint)
-                        }
+                        InkRow(icon: s.icon, title: s.title,
+                               subtitle: loc("%1$@ ركعة · %2$@", s.rakaat, s.emphasis.title))
                     }
                     .buttonStyle(.plain)
-                    if i < SunanLibrary.others.count - 1 { SettingsDivider() }
+                    if i < SunanLibrary.others.count - 1 { InkDivider() }
                 }
             }
         }

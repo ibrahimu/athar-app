@@ -101,7 +101,8 @@ struct AhkamView: View {
             VStack(spacing: 8) {
                 Image(systemName: "text.badge.checkmark")
                     .font(.system(size: 26))
-                    .foregroundStyle(Theme.inkFaint)
+                    .foregroundStyle(Theme.mark)
+                    .accessibilityHidden(true)
                 Text(loc("لا أحكام مضافة بعد"))
                     .font(Theme.display(15, weight: .semibold))
                     .foregroundStyle(Theme.inkSoft)
@@ -114,7 +115,7 @@ struct AhkamView: View {
     /// وعلى الشاشة العريضة عمودان داخل السطح نفسه.
     private var grid: some View {
         let wide = sizeClass == .regular
-        return VStack(spacing: 0) {
+        return InkGroup {
             if wide && topics.count > 1 {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 0, alignment: .top),
                                     GridItem(.flexible(), spacing: 0, alignment: .top)],
@@ -129,14 +130,12 @@ struct AhkamView: View {
                 }
             }
         }
-        .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
         .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
     }
 
     private func topicLink(_ topic: AhkamTopic, divider: Bool) -> some View {
         VStack(spacing: 0) {
-            if divider { SettingsDivider(inset: Theme.Space.lg + 24 + Theme.Space.md) }
+            if divider { InkDivider() }
             NavigationLink {
                 AhkamTopicView(topic: topic)
             } label: {
@@ -149,36 +148,15 @@ struct AhkamView: View {
 
 // MARK: - صفّ موضوع
 
-/// صفّ موضوع: أيقونته بالحبر الليّن، وعنوانه، ووصفه في سطرين، وسهم.
+/// صفّ موضوع: `InkRow` المشترك — رقاقة أيقونته الملوّنة، وعنوانه، ووصفه في سطرين، وسهم.
 private struct AhkamTopicRow: View {
     let topic: AhkamTopic
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            IconChip(icon: topic.icon, size: .sm)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(topic.title)
-                    .font(Theme.display(15, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                Text(topic.summary)
-                    .font(Theme.display(12))
-                    .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Theme.Space.sm)
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
-        .frame(minHeight: 56)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(loc("%1$@، %2$@", topic.title, topic.summary))
+        InkRow(icon: topic.icon, title: topic.title, subtitle: topic.summary)
+            .lineLimit(3)
+            .frame(minHeight: 56)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -213,6 +191,7 @@ struct AhkamTopicView: View {
             }
             .scrollIndicators(.hidden)
             .modifier(PaperTopEdge())
+            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
         }
         .navigationTitle(topic.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -240,8 +219,8 @@ struct AhkamTopicView: View {
 
     private func sectionCard(_ section: AhkamSection) -> some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: section.title)
-            SettingsCard {
+            InkGroupTitle(section.title)
+            InkGroup {
                 ForEach(Array(section.items.enumerated()), id: \.element.id) { i, item in
                     NavigationLink {
                         AhkamItemView(section: section, index: i)
@@ -249,24 +228,27 @@ struct AhkamTopicView: View {
                         itemRow(item, number: i + 1)
                     }
                     .buttonStyle(.plain)
-                    if i < section.items.count - 1 { SettingsDivider() }
+                    if i < section.items.count - 1 { InkDivider() }
                 }
             }
         }
     }
 
-    /// صف حكم: رقمه بالحبر الليّن (لا دائرة ملوّنة)، عنوانه، والسطر الأول من نصّه.
-    /// الرقم في إطار IconChip الصغير نفسه حتى يبدأ الفاصل حيث يبدأ النص.
+    /// صف حكم: رقمه في رقاقةٍ ملوّنة بمقاس IconChip المتوسّط (فيبدأ الفاصل حيث يبدأ النصّ
+    /// كصفوف InkRow)، وعنوانه، والسطر الأول من نصّه، وسهم.
     private func itemRow(_ item: AhkamItem, number: Int) -> some View {
-        HStack(spacing: 13) {
+        let chip = IconChip.Size.md.rawValue
+        return HStack(spacing: 12) {
             Text(number.counterText)
-                .font(Theme.display(13, weight: .semibold))
-                .foregroundStyle(Theme.inkSoft)
+                .font(Theme.display(14, weight: .semibold))
+                .foregroundStyle(Theme.mark)
                 .monospacedDigit()
-                .frame(width: 24, height: 24)
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(width: chip, height: chip)
+                .background(Circle().fill(Theme.chipFill(Theme.mark)))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(Theme.display(16, weight: .regular))
+                    .font(Theme.display(16, weight: .medium))
                     .foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.leading)
                 Text(ahkamFirstLine(item.body))
@@ -275,13 +257,13 @@ struct AhkamTopicView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.inkFaint)
+            InkRowAccessoryView(accessory: .chevron)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 12)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -439,10 +421,12 @@ struct AhkamItemView: View {
         HStack(spacing: 7) {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.mark)
+                .accessibilityHidden(true)
             Text(label)
                 .font(Theme.display(12, weight: .semibold))
+                .foregroundStyle(Theme.inkSoft)
         }
-        .foregroundStyle(Theme.inkSoft)
     }
 
     // MARK: الفتوى
@@ -466,8 +450,8 @@ struct AhkamItemView: View {
                         Text(loc("قراءة الفتوى")).font(Theme.display(13, weight: .semibold))
                         Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
                     }
-                    // كلمة الرابط وحدها بلون التمييز، بلا رقاقةٍ مصبوغة.
-                    .foregroundStyle(Theme.accent)
+                    // كلمة الرابط وحدها بلون الطابع، بلا رقاقةٍ مصبوغة.
+                    .foregroundStyle(Theme.mark)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -539,8 +523,8 @@ struct AhkamItemView: View {
                 Text(title).font(Theme.display(13, weight: .semibold))
                 if !iconFirst { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }
             }
-            // ورقٌ بحدٍّ شعري ونصٌّ بالحبر، كأزرار التنقّل في سائر الشاشات.
-            .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint)
+            // ورقٌ بحدٍّ شعري ونصٌّ بلون الطابع، كالزرّ الثانوي في سائر الشاشات.
+            .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint)
             .padding(.horizontal, 14).padding(.vertical, 9)
             .frame(minHeight: 44)
             .background(Capsule().fill(Theme.surface))
