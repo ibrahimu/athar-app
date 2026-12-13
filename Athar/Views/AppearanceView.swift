@@ -519,12 +519,9 @@ struct AppearanceView: View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("ألوان رموز الأقسام"), tint: Theme.accent(for: "calm"))
             HStack(spacing: 10) {
-                // ألوان صريحة (لا تمرّ بـaccent(for:) حتى لا تتأثر بالوضع الحالي)
-                let multi: [Color] = [
-                    .adaptive(light: Color(hex: 0xC77B36), dark: Color(hex: 0xE0A063)),
-                    .adaptive(light: Color(hex: 0x1F6473), dark: Color(hex: 0x5FB7CB)),
-                    .adaptive(light: Color(hex: 0xA0466A), dark: Color(hex: 0xDD8CAA)),
-                    .adaptive(light: Color(hex: 0x2F4A73), dark: Color(hex: 0x7FA3D8))]
+                // ألوان الأقسام من اللوحة القانونية نفسها (Theme.accent(for:)) لا بأرقامٍ منسوخة،
+                // مقروءةً كما في «متعدّد» أيًّا كان الاختيار الحاضر.
+                let multi = ["dawn", "sea", "calm", "night"].map(sectionColor)
                 iconStyleOption(unified: false, title: loc("متعدّد"), colors: multi)
                 // الموحّد: لون الطابع الحاضر لكلّ الرموز — كما سيراه فعلًا.
                 iconStyleOption(unified: true, title: loc("موحّد"),
@@ -533,6 +530,15 @@ struct AppearanceView: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("ألوان رموز الأقسام"))
         }
+    }
+
+    /// لون القسم في الوضع المتعدّد مهما كان الاختيار الحاضر: يُقرأ من `Theme.accent(for:)`
+    /// والتوحيد مرفوعٌ لحظةَ القراءة ثم يُعاد. اللون المُعاد لا يتعلّق بالعلَم بعد إنشائه.
+    private func sectionColor(_ key: String) -> Color {
+        let unified = Theme.unifyIcons
+        Theme.unifyIcons = false
+        defer { Theme.unifyIcons = unified }
+        return Theme.accent(for: key)
     }
 
     private func iconStyleOption(unified: Bool, title: String, colors: [Color]) -> some View {
@@ -673,7 +679,7 @@ struct AppearanceView: View {
             SettingsCard {
                 ForEach(Array(store.visibleTabs.enumerated()), id: \.element) { i, tab in
                     HStack(spacing: 12) {
-                        tabChip(tab)
+                        TabChip(tab: tab, tint: Theme.accent(for: tab.accentKey), size: .md)
 
                         if editing {
                             Text(verbatim: (i + 1).counterText)
@@ -742,23 +748,10 @@ struct AppearanceView: View {
         }
     }
 
-    /// رقاقة التبويب: الدائرة الخفيفة نفسها التي في IconChip وبلون القسم كما في «الأقسام»
-    /// (أو لون العلامة في الوضع الموحّد). TabGlyph يرسم أشكالًا خاصة (سجّادة، كعبة)
-    /// فلا يصلح IconChip نفسه، فتُلبَس الرقاقة يدويًّا بالمقاس نفسه.
-    private func tabChip(_ tab: AppTab) -> some View {
-        let c = Theme.iconTint(Theme.accent(for: tab.accentKey))
-        let side = IconChip.Size.md.rawValue
-        return TabGlyph(tab: tab, size: 16)
-            .foregroundStyle(c)
-            .frame(width: side, height: side)
-            .background(Circle().fill(Theme.chipFill(c)))
-            .accessibilityHidden(true)
-    }
-
     private func hiddenTabRow(_ tab: AppTab) -> some View {
         Button { add(tab) } label: {
             HStack(spacing: 12) {
-                tabChip(tab)
+                TabChip(tab: tab, tint: Theme.accent(for: tab.accentKey), size: .md)
                     .opacity(0.55)
                 Text(tab.title).font(Theme.display(15)).foregroundStyle(Theme.ink)
                 Spacer()

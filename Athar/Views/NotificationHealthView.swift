@@ -338,7 +338,7 @@ struct NotificationHealthView: View {
         default:       Theme.ink
         }
         return HStack(spacing: 6) {
-            InkDot(state: state, size: 8, ink: tone == .off ? Theme.danger : Theme.ink)
+            InkDot(state: state, size: 8, ink: tone == .off ? Theme.danger : Theme.mark)
             Text(text)
                 .font(Theme.display(14, weight: .medium))
                 .foregroundStyle(color)

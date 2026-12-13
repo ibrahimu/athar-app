@@ -203,7 +203,7 @@ struct DataSettingsView: View {
         VStack(spacing: 5) {
             // رقاقة الأيقونة نفسها التي في الصفوف (لون العلامة، أو لون القسم في «متعدّد»)
             // ورقمٌ بالحبر — بلا هالة ولا تدرّج.
-            IconChip(icon: icon, tint: tint, size: .sm)
+            IconChip(icon: icon, tint: tint, size: .md)
                 .padding(.bottom, 2)
             Text(value)
                 .font(.system(size: 21, weight: .semibold, design: .rounded))

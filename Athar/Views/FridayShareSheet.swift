@@ -199,10 +199,10 @@ struct FridayShareSheet: View {
     // MARK: الرأس وحصاد السنن
 
     private var header: some View {
-        AtharCard(padding: 18, elevation: .e2, tint: Theme.gold) {
+        AtharCard(padding: 18, elevation: .e2, tint: Theme.accent(for: "gold")) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    IconChip(icon: "sparkles", tint: Theme.gold, size: .lg)
+                    IconChip(icon: "sparkles", tint: Theme.accent(for: "gold"), size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(loc("شارك بطاقة الجمعة"))
                             .font(Theme.display(18, weight: .bold))
