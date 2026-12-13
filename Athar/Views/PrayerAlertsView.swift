@@ -13,7 +13,7 @@ struct PrayerAlertsView: View {
             VStack(spacing: 18) {
                 // ملاحظةٌ بنسيج ملاحظات شاشة الصلاة: رقاقةٌ ملوّنة على ورقٍ بحدٍّ شعري.
                 HStack(alignment: .top, spacing: 12) {
-                    IconChip(icon: "info.circle", size: .sm)
+                    IconChip(icon: "info.circle", size: .md)
                     Text(loc("يُطبَّق على تنبيه دخول الوقت. خيار «حسب الإعداد العام» يأخذ دقائق التنبيه المسبق من الإعداد العام."))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
@@ -43,7 +43,7 @@ struct PrayerAlertsView: View {
                             isPresented: $confirmResetAll, titleVisibility: .visible) {
             Button(loc("إعادة الكل"), role: .destructive) {
                 for p in prayers { store.setPrayerPrefs(AtharStore.PrayerAlertPrefs(), for: p) }
-                Haptics.tap(enabled: store.hapticsEnabled)
+                Haptics.done(enabled: store.hapticsEnabled)
                 Task { await Reminders.rescheduleAthan(store: store) }
                 syncLiveActivity()
             }
@@ -64,7 +64,7 @@ struct PrayerAlertsView: View {
                     .labelsHidden().accessibilityLabel(loc("تنبيه %1$@", p.title))
             }
             if prefs.enabled {
-                SettingsDivider()
+                InkDivider()
                 HStack(spacing: 8) {
                     Text(loc("الصوت")).font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
                     Spacer()
@@ -74,7 +74,7 @@ struct PrayerAlertsView: View {
                     .pickerStyle(.segmented).frame(maxWidth: 260)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 10)
-                SettingsDivider()
+                InkDivider()
                 HStack(spacing: 8) {
                     Text(loc("تنبيه مسبق")).font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
                     Spacer()

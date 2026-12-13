@@ -143,7 +143,7 @@ struct PrayerLogView: View {
                 }
                 .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
 
-                SettingsDivider(inset: 16)
+                InkDivider(inset: 16)
 
                 ForEach(Array(prayers.enumerated()), id: \.element.id) { i, p in
                     prayerRow(p)
@@ -325,7 +325,7 @@ struct PrayerLogView: View {
                     qadaRow(p)
                     if i < prayers.count - 1 { InkDivider() }
                 }
-                SettingsDivider(inset: 0)
+                InkDivider(inset: 0)
                 qadaFooter
             }
         }

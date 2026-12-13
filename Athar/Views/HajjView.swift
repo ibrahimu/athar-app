@@ -77,9 +77,10 @@ struct HajjView: View {
                         .frame(width: 54, height: 54)
                         .accessibilityHidden(true)
                         Spacer()
+                        // النصّ بالحبر لا بالذهب: الذهب الفاتح دون ٤٫٥:١ على الورق؛ والإطار يبقى بلون النسك.
                         Text(badge)
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(mark)
+                            .foregroundStyle(Theme.ink)
                             .padding(.horizontal, 14).padding(.vertical, 6)
                             .overlay(Capsule().strokeBorder(mark, lineWidth: 1))
                     }
@@ -104,7 +105,7 @@ struct HajjView: View {
                         Spacer()
                         Text(loc("ابدأ الدليل"))
                             .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(mark)
+                            .foregroundStyle(Theme.mark)
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
@@ -178,9 +179,10 @@ struct HajjGuideView: View {
                     ZStack {
                         EightPointStar().fill(Theme.chipFill(Theme.iconTint(tint)))
                         EightPointStar().stroke(Theme.iconTint(tint), lineWidth: 1)
+                        // الرقم بالحبر: النجمة بلون النسك، والنصّ يحتاج تباينًا لا يضمنه الذهب الفاتح.
                         Text(index.counterText)
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.iconTint(tint))
+                            .foregroundStyle(Theme.ink)
                     }
                     .frame(width: 40, height: 40)
 

@@ -210,7 +210,7 @@ struct GivingView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(store.givingReminder == mode ? .isSelected : [])
-                    if i < GivingReminder.allCases.count - 1 { SettingsDivider(inset: 46) }
+                    if i < GivingReminder.allCases.count - 1 { InkDivider(inset: 46) }
                 }
             }
         }
