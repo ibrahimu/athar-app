@@ -5,9 +5,9 @@ struct TasbihView: View {
     /// حين تُفتح من شاشة «الأقسام» تكون داخل مكدّس قائم، فلا تصنع مكدّسًا آخر.
     var embedded = false
     @EnvironmentObject private var store: AtharStore
-    @State private var pulse = false
-    @State private var bloom = false        // وميض إتمام لمرّة عند بلوغ الهدف
-    @State private var bloomToken = 0        // يُجدّد الوميض في كل بلوغ
+    /// يُجدّد تشرّب الحبر في كل بلوغٍ للهدف؛ صفرٌ: لم يُبلغ في هذه الزيارة فيُرسم الأثر ساكنًا.
+    @State private var soakToken = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmReset = false  // تأكيد التصفير قبل محو العدّ
 
     /// عبارات المسبحة نصٌّ شرعيّ: تُستخرج من adhkar.json بمعرّفاتها ولا تُكتب في
@@ -69,13 +69,11 @@ struct TasbihView: View {
                     } label: {
                         Text(phrase)
                             .font(Theme.dhikrFont(size: 15))
-                            .foregroundStyle(selected ? Theme.onAccent : Theme.inkSoft)
+                            .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
                             .padding(.horizontal, 14).padding(.vertical, 9)
-                            .background(
-                                Capsule().fill(selected ? Theme.accentGradient : Theme.surfaceGradient)
-                            )
-                            .overlay(Capsule().strokeBorder(selected ? Color.clear : Theme.hairline, lineWidth: 0.5))
-                            .shadow(color: selected ? Theme.accent.opacity(0.25) : .clear, radius: 6, y: 3)
+                            .background(Capsule().fill(Theme.surface))
+                            .overlay(Capsule().strokeBorder(selected ? Theme.ink : Theme.hairline,
+                                                            lineWidth: selected ? 1 : 0.5))
                     }
                     .buttonStyle(.plain)
                     // الرقاقة نحو ٣٩ نقطة بحشوتها؛ تُرفع منطقة لمسها إلى ٤٤ والكبسولة على حالها.
@@ -86,54 +84,48 @@ struct TasbihView: View {
             .padding(.horizontal, 2)
             .padding(.vertical, 4)
         }
-        // ظلّ الرقاقة المختارة أطول من حشوة الصف؛ بلا القصّ لا يُبتر مستطيلًا خلفها.
         .scrollClipDisabled()
         .padding(.top, 6)
     }
 
     private var counter: some View {
-        Button(action: increment) {
+        let count = store.tasbihCount % store.tasbihTarget
+        let completed = store.tasbihCount > 0 && count == 0
+        return Button(action: increment) {
             ZStack {
-                // هالة ناعمة تنبض مع كل ضغطة
-                Circle()
-                    .fill(Theme.accent.opacity(0.06))
-                    .scaleEffect(pulse ? 1.06 : 1)
+                // التقدّم نحو الهدف: خطّ حبرٍ رفيع على دائرةٍ باهتة، يبدأ من أعلاها.
+                InkCircle(progress: progress)
+                    .padding(8)
+                    // الإتمام: يتشرّب الحبر عند رأس الدائرة مرّةً ويبقى أثره حتى العدّة التالية.
+                    .overlay {
+                        if completed {
+                            InkSoak(tint: Theme.ink, origin: UnitPoint(x: 0.5, y: 0),
+                                    mark: 6, ring: 16, spread: 72,
+                                    animated: soakToken > 0)
+                                .id(soakToken)
+                        }
+                    }
 
-                // مكافأة هادئة عند بلوغ الهدف — تظهر وتتلاشى مرّة واحدة
-                if bloom {
-                    CompletionBloom(tint: Theme.accent)
-                        .id(bloomToken)
-                }
-
-                // حلقة العدّ: قوس متدرّج يتوهّج كلما اقترب الإتمام
-                ProgressRing(progress: progress, color: Theme.accent,
-                             lineWidth: 14, gradient: true, glow: true)
-                    .padding(16)
-
-                // نجمة ثمانية باهتة جدًا خلف الرقم — نسيج زخرفي لا ينافس
-                EightPointStar(innerRatio: 0.68)
-                    .fill(Theme.accent.opacity(0.025))
-                    .frame(width: 128, height: 128)
-
-                VStack(spacing: Theme.Space.sm) {
-                    // النص الشرعي — حبريّ مهيب بخطّ النسخ، لا صبغة عليه
+                VStack(spacing: Theme.Space.md) {
+                    // النص الشرعي بخطّ النسخ، حبرًا بلا صبغة.
                     Text(store.tasbihPhrase)
                         .font(Theme.dhikrFont(size: 19))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 34)
+                        .padding(.horizontal, 40)
                         .lineLimit(3)
                         .minimumScaleFactor(0.7)
 
-                    // الرقم «جوهرة»: تعبئة متدرّجة بلون القسم
-                    Text((store.tasbihCount % store.tasbihTarget).counterText)
-                        .font(.system(size: 68, weight: .bold, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: [Theme.accent, Theme.accent.opacity(0.7)],
-                                                        startPoint: .top, endPoint: .bottom))
-                        .contentTransition(.numericText())
+                    Text(count.counterText)
+                        .font(Theme.display(72, weight: .bold, cap: 1.2))
+                        .foregroundStyle(Theme.ink)
+                        .monospacedDigit()
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
 
-                    Text(loc("الهدف %1$@", store.tasbihTarget.counterText))
-                        .font(Theme.display(13))
+                    Text(loc("من %1$@", store.tasbihTarget.counterText))
+                        .font(Theme.display(13, weight: .regular))
                         .foregroundStyle(Theme.inkFaint)
                 }
                 // الدائرة مسقوفة بـ٣٠٠ نقطة، فلو كبر نصّها مع أحجام الإتاحة الكبرى لغطّى
@@ -141,6 +133,7 @@ struct TasbihView: View {
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .frame(maxWidth: 300, maxHeight: 300)
+            .aspectRatio(1, contentMode: .fit)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -148,7 +141,7 @@ struct TasbihView: View {
         // بينها. الذكر هو الاسم، والعدّ قيمةٌ تُحدَّث وحدها في كل ضغطة.
         .accessibilityLabel(store.tasbihPhrase)
         .accessibilityValue(loc("%1$@ من %2$@",
-                                (store.tasbihCount % store.tasbihTarget).counterText,
+                                count.counterText,
                                 store.tasbihTarget.counterText))
         .accessibilityHint(loc("اضغط مرّتين للعدّ"))
     }
@@ -168,14 +161,14 @@ struct TasbihView: View {
                     Haptics.tap(enabled: store.hapticsEnabled)
                 } label: {
                     Text(target.counterText)
-                        .font(Theme.display(14, weight: .semibold))
-                        .foregroundStyle(selected ? Theme.onAccent : Theme.inkSoft)
+                        .font(Theme.display(14, weight: selected ? .bold : .medium))
+                        .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
                         .frame(maxWidth: .infinity, minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
                         .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                            .fill(selected ? Theme.accentGradient : Theme.surfaceGradient))
+                            .fill(Theme.surface))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                            .strokeBorder(selected ? Color.clear : Theme.hairline, lineWidth: 0.5))
-                        .shadow(color: selected ? Theme.accent.opacity(0.22) : .clear, radius: 6, y: 3)
+                            .strokeBorder(selected ? Theme.ink : Theme.hairline,
+                                          lineWidth: selected ? 1 : 0.5))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("الهدف %1$@", target.counterText))
@@ -184,44 +177,41 @@ struct TasbihView: View {
         }
     }
 
-    /// شريطٌ واحد: الأشواط قراءةً في أوّله والتصفير زرًّا صغيرًا في آخره. كانا نصفين
-    /// متقابلين فبدت «الأشواط 0» معلّقةً وحدها قبالة زرٍّ عريض.
+    /// سطرٌ واحد تحت شعرة: الأشواط قراءةً في أوّله، والتصفير نصًّا هادئًا في آخره.
     private var controls: some View {
-        HStack(spacing: Theme.Space.md) {
-            // قراءة لا زرّ: نصّ هادئ بعنوان خافت، لا قرص مصبوغ يحاكي «تصفير» فيبدو زرًّا.
-            HStack(spacing: 6) {
-                Text(loc("الأشواط"))
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.inkFaint)
-                Text(rounds.counterText)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.inkSoft)
-                    .contentTransition(.numericText())
-            }
+        VStack(spacing: 0) {
+            Rectangle().fill(Theme.hairline).frame(height: 0.5)
+            HStack(spacing: Theme.Space.md) {
+                HStack(spacing: 6) {
+                    Text(loc("الأشواط"))
+                        .font(Theme.display(13))
+                        .foregroundStyle(Theme.inkFaint)
+                    Text(rounds.counterText)
+                        .font(Theme.display(17, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .monospacedDigit()
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                }
+                .accessibilityElement(children: .combine)
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            Button {
-                // التصفير يمحو العدّ التراكمي والأشواط بلا رجعة، فيُؤكَّد كسائر المسح في
-                // التطبيق بدل ضغطة واحدة — ولا شيء يُؤكَّد على عدّاد فارغ.
-                guard store.tasbihCount > 0 else { return }
-                confirmReset = true
-            } label: {
-                Label(loc("تصفير"), systemImage: "arrow.counterclockwise")
-                    .font(Theme.display(14, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
-                    .background(Capsule().fill(Theme.accent.opacity(0.14)))
-                    .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.18), lineWidth: 0.5))
+                Button {
+                    // التصفير يمحو العدّ التراكمي والأشواط بلا رجعة، فيُؤكَّد كسائر المسح في
+                    // التطبيق بدل ضغطة واحدة — ولا شيء يُؤكَّد على عدّاد فارغ.
+                    guard store.tasbihCount > 0 else { return }
+                    confirmReset = true
+                } label: {
+                    Label(loc("تصفير"), systemImage: "arrow.counterclockwise")
+                        .font(Theme.display(14, weight: .medium))
+                        .foregroundStyle(store.tasbihCount > 0 ? Theme.inkSoft : Theme.inkFaint)
+                        .frame(minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .pressable()
+            .padding(.horizontal, 4)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .padding(.vertical, 6)
-        // نصف قطر الشريط يحيط بكبسولة الزرّ (٢٢ + ٦ حشوة) فيتوازى الانحناءان.
-        .background(CardSurface(radius: Theme.Radius.xl))
         .confirmationDialog(loc("تصفير العدّاد؟"), isPresented: $confirmReset, titleVisibility: .visible) {
             Button(loc("تصفير"), role: .destructive) {
                 store.tasbihCount = 0
@@ -239,11 +229,6 @@ struct TasbihView: View {
         store.totalDhikrCount += 1
         store.touchStreak()
 
-        withAnimation(Motion.press) { pulse = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + Motion.instant) {
-            withAnimation(.smooth(duration: Motion.exit)) { pulse = false }
-        }
-
         if store.tasbihCount % store.tasbihTarget == 0 {
             Haptics.done(enabled: store.hapticsEnabled)
             WidgetCenter.shared.reloadAllTimelines()
@@ -253,14 +238,46 @@ struct TasbihView: View {
                 loc("بلغتَ الهدف %1$@ — الأشواط %2$@",
                     store.tasbihTarget.counterText, rounds.counterText)
             ).post()
-            // مكافأة الإتمام: وميض واحد يزهر ثم يتلاشى
-            bloomToken += 1
-            bloom = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                bloom = false
-            }
+            // الإتمام: يتشرّب الحبر عند رأس الدائرة، ويبقى أثره حتى العدّة التالية.
+            soakToken += 1
         } else {
             Haptics.step(enabled: store.hapticsEnabled)
         }
+    }
+}
+
+// MARK: - دائرة الحبر
+
+/// التقدّم نحو الهدف: دائرةٌ باهتة رفيعة، ويُحبَّر منها من أعلاها بقدر ما عُدّ، وفي
+/// رأس الحبر نقطةٌ صغيرة. مسطّحة: لا تدرّج ولا وهج.
+private struct InkCircle: View {
+    let progress: Double
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let p = min(1, max(0, progress))
+        GeometryReader { g in
+            let side = min(g.size.width, g.size.height)
+            let r = side / 2
+            let a = (p * 2 * .pi) - .pi / 2
+            ZStack {
+                Circle()
+                    .stroke(Theme.inkFaint.opacity(0.3), lineWidth: 1)
+                Circle()
+                    .trim(from: 0, to: p)
+                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                if p > 0 {
+                    Circle().fill(Theme.ink)
+                        .frame(width: 6, height: 6)
+                        .position(x: side / 2 + r * CGFloat(cos(a)), y: side / 2 + r * CGFloat(sin(a)))
+                }
+            }
+            .frame(width: side, height: side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .animation(reduceMotion ? nil : Motion.snappy, value: progress)
+        .accessibilityHidden(true)
     }
 }
