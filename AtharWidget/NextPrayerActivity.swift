@@ -16,6 +16,8 @@ private let prayerLink = URL(string: "athar://open/prayer")
 /// ومن iOS 18 بهيئته الصغرى أيضًا (CarPlay Dashboard ورزمة الساعة الذكية).
 /// مسطّح بلا تدرّج ولا وهج: أرضيّةٌ واحدة من لوحة لحظة اليوم (أعمق ألوانها)، ولون تمييزٍ
 /// واحد، وتراتبٌ بالحرف لا بالزخرفة — عنوانٌ صغير ملوّن، فاسم الصلاة كبيرًا، فسطرٌ هادئ.
+/// وبلغة الحبر (WidgetInk.swift): خطّ اليوم والشمس ☉ عليه في شاشة القفل والجزيرة الموسّعة،
+/// وقوسٌ صغير بالشمس في المضغوطة والصغرى والهيئة الصغرى، ونقطةٌ مُحبَّرة متى حان الوقت.
 /// اللوحة من هوية الويدجت (AtharStyle) محمولةً في حالة النشاط وقت طلبه، فلا يخالف لونُ
 /// شاشة القفل لونَ الشاشة الرئيسية. شاشة القفل لا تُعاد رسمها من تلقاء نفسها.
 /// هدف النشر iOS 17، فواجهات ActivityKit (iOS 16.2) متاحة بلا حراسة #available.
@@ -40,10 +42,10 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
         let look = NextPrayerLook(context: context)
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
-                HStack(spacing: 6) {
-                    Image(systemName: look.icon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(look.tint)
+                HStack(spacing: 7) {
+                    // نقطة الصلاة: حلقةٌ بقلبٍ تنتظر، ومُحبَّرةٌ حين يحين الوقت.
+                    InkDot(state: look.isDue ? .inked : .current, size: 10,
+                           ink: look.tint, paper: .black)
                     Text(look.headline)
                         .font(.system(size: 17, weight: .bold))
                         .lineLimit(1)
@@ -69,12 +71,10 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
                 .padding(.top, 4)
             }
             DynamicIslandExpandedRegion(.bottom) {
-                VStack(spacing: 6) {
-                    if !look.isDue {
-                        ProgressView(timerInterval: look.range, countsDown: false)
-                            .progressViewStyle(.linear)
-                            .tint(look.tint)
-                    }
+                VStack(spacing: 8) {
+                    // خطّ اليوم بالحبر والشمس عليه — على أرضيّة الجزيرة السوداء.
+                    ActivityDayLine(look: look, ground: .black)
+                        .frame(height: 14)
                     HStack {
                         Text(look.caption)
                             .font(.system(size: 12, weight: .semibold))
@@ -91,10 +91,29 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
                 .padding(.top, 2)
             }
         } compactLeading: {
-            Image(systemName: look.icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(look.tint)
-                .accessibilityLabel(look.state.prayerTitle)
+            // قوس اليوم الصغير والشمس عليه، وتحته اسم الصلاة — وعند دخول الوقت نقطةٌ
+            // مُحبَّرة قبل الاسم بدل القوس. الاسم أطوله «العشاء» نحو 34 نقطة عند 11pt.
+            Group {
+                if look.isDue {
+                    HStack(spacing: 4) {
+                        InkDot(state: .inked, size: 6, ink: look.tint, paper: .clear)
+                        Text(look.state.prayerTitle)
+                    }
+                } else {
+                    VStack(spacing: 1) {
+                        ActivityDayArc(look: look, weight: 1.5, sunSize: 7)
+                            .frame(width: 30, height: 9)
+                        Text(look.state.prayerTitle)
+                    }
+                }
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(look.tint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: 46)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(look.accessibilitySummary)
         } compactTrailing: {
             // الجزيرة المضغوطة شقٌّ ضيّق حول الكاميرا، فما وُضع فيه يُقاس لا يُخمَّن:
             // «حان الوقت» يحتاج 57.6 نقطة عند 13pt والإطار 54 — فكان يُضغط ويلتصق
@@ -121,10 +140,17 @@ private func nextPrayerConfiguration() -> ActivityConfiguration<NextPrayerAttrib
             .foregroundStyle(look.tint)
             .frame(width: 40)
         } minimal: {
-            Image(systemName: look.icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(look.tint)
-                .accessibilityLabel(look.accessibilitySummary)
+            // دائرةٌ صغيرة: القوس والشمس في العدّ، ونقطةٌ مُحبَّرة حين يحين الوقت.
+            Group {
+                if look.isDue {
+                    InkDot(state: .inked, size: 9, ink: look.tint, paper: .clear)
+                } else {
+                    ActivityDayArc(look: look, weight: 1.5, sunSize: 7)
+                        .frame(width: 20, height: 11)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(look.accessibilitySummary)
         }
         .widgetURL(prayerLink)
         .keylineTint(look.tint)
@@ -173,11 +199,17 @@ private struct NextPrayerLockScreenView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(look.tint)
                         .lineLimit(1)
-                    Text(look.headline)
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(look.moment.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    HStack(spacing: 8) {
+                        if look.isDue {
+                            // «حان الآن أذان …»: نقطةٌ مُحبَّرة قبل الاسم — الوقت ترك أثره.
+                            InkDot(state: .inked, size: 10, ink: look.tint, paper: look.ground)
+                        }
+                        Text(look.headline)
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundStyle(look.moment.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
 
                 Spacer(minLength: 8)
@@ -209,19 +241,9 @@ private struct NextPrayerLockScreenView: View {
                 }
             }
 
-            // خطٌّ شعريّ: يمتلئ بلون التمييز من بدء العدّ حتى الأذان، ويبقى خطًّا ساكنًا بعده.
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(look.moment.ink.opacity(0.14))
-                    .frame(height: 1)
-                if !look.isDue {
-                    ProgressView(timerInterval: look.range, countsDown: false)
-                        .progressViewStyle(.linear)
-                        .tint(look.tint)
-                        .labelsHidden()
-                        .scaleEffect(x: 1, y: 0.5, anchor: .center)
-                }
-            }
+            // خطّ اليوم بالحبر: ما مضى منه مُحبَّر، ونقطة كل صلاة بحالها، والشمس ☉ عند الآن.
+            ActivityDayLine(look: look, ground: look.ground)
+                .frame(height: 16)
 
             Text(look.state.place)
                 .font(.system(size: 12))
@@ -241,21 +263,32 @@ private struct NextPrayerLockScreenView: View {
 
 // MARK: - الهيئة الصغرى (CarPlay ورزمة الساعة الذكية)
 
-/// مساحةٌ صغيرة تُقرأ بنظرة وهو يقود أو يرفع معصمه: اسم الصلاة كبيرًا، والوقت، والعدّ أو «حان الآن».
+/// مساحةٌ صغيرة تُقرأ بنظرة وهو يقود أو يرفع معصمه: قوس اليوم والشمس عليه، ثم اسم الصلاة
+/// كبيرًا، والوقت والعدّ — وعند دخول الوقت نقطةٌ مُحبَّرة قبل الاسم بدل القوس.
 private struct NextPrayerSmallView: View {
     let look: NextPrayerLook
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(look.caption)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(look.tint)
-                .lineLimit(1)
-            Text(look.state.prayerTitle)
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(look.moment.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            if look.isDue {
+                Text(look.caption)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(look.tint)
+                    .lineLimit(1)
+            } else {
+                ActivityDayArc(look: look, weight: 2, sunSize: 10, showsMarks: true)
+                    .frame(width: 64, height: 16)
+            }
+            HStack(spacing: 6) {
+                if look.isDue {
+                    InkDot(state: .inked, size: 9, ink: look.tint, paper: look.ground)
+                }
+                Text(look.state.prayerTitle)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(look.moment.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
             HStack(spacing: 6) {
                 Text(look.clockShort)
                     .monospacedDigit()
@@ -280,6 +313,41 @@ private struct NextPrayerSmallView: View {
     }
 }
 
+// MARK: - خطّ اليوم وقوسه
+
+/// خطّ يوم الصلاة بالحبر (InkDayLineView) بمقياس الساعة: لا أعمدة تحته تُحاذى، فالصادق
+/// أولى — والشمس عند الآن، ونقطة كل صلاةٍ بحالها كما في الودجات.
+private struct ActivityDayLine: View {
+    let look: NextPrayerLook
+    /// الورق تحت النقاط: أرضيّة شاشة القفل، أو سواد الجزيرة.
+    let ground: Color
+
+    var body: some View {
+        if let line = look.line {
+            InkDayLineView(line: line, now: look.now, states: look.dots(on: line),
+                           ink: look.moment.ink, paper: look.moment.hairline, ground: ground,
+                           faint: look.moment.inkSoft, sun: look.tint, dot: 9)
+        }
+    }
+}
+
+/// قوس اليوم الصغير للجزيرة والهيئة الصغرى: حبرُه بلون التمييز، والشمس بيضاء في فُرجته.
+/// في الأحجام الدقيقة بلا نقاط الصلوات — القوس والشمس وحدهما يكفيان للّمحة.
+private struct ActivityDayArc: View {
+    let look: NextPrayerLook
+    var weight: CGFloat = 1.5
+    var sunSize: CGFloat = 7
+    var showsMarks = false
+
+    var body: some View {
+        if let line = look.line {
+            InkDayArc(line: line, now: look.now,
+                      ink: look.tint, paper: look.tint.opacity(0.3), sun: look.moment.ink,
+                      weight: weight, sunSize: sunSize, showsMarks: showsMarks)
+        }
+    }
+}
+
 // MARK: - المظهر
 
 /// ما يُشتق من حالة النشاط لعرضه: الأيقونة واللون والمدى الزمني وساعة الأذان والنصوص.
@@ -297,8 +365,6 @@ private struct NextPrayerLook {
     }
 
     private var prayer: Prayer { Prayer(rawValue: state.prayerKey) ?? .isha }
-
-    var icon: String { prayer.icon }
 
     /// دخل الوقت: نشاط «حان الآن»، أو عدٌّ بلغ أذانه — فتُعرض ساعة الأذان لا عدٌّ صفري.
     var isDue: Bool { state.isArrival || isStale }
@@ -346,6 +412,23 @@ private struct NextPrayerLook {
     }
 
     var tint: Color { moment.tint }
+
+    /// خطّ يوم هذه الصلاة بمقياس الساعة وبمنطقة المكان — كما يحسبه التطبيق.
+    var line: DayLine? { DayLine(store: .shared, date: state.time) }
+
+    /// «الآن» على الخطّ: ساعة الرسم، محصورةً في العدّ بين بدء النشاط والأذان، وبعده لا
+    /// تسبق الأذان. النشاط يُرسم عند كل تحديثٍ لا كل دقيقة، والعدّ نصف ساعةٍ على الأكثر،
+    /// فلا تبعد الشمس عن موضعها الحقّ إلا نقطةً أو نقطتين على خطٍّ بعرض الشاشة.
+    var now: Date {
+        isDue ? max(Date(), state.time) : min(max(Date(), range.lowerBound), state.time)
+    }
+
+    /// حال نقاط الصلوات بقاعدة الودجات نفسها، ونقطة هذه الصلاة مُحبَّرةٌ متى حان وقتها.
+    func dots(on line: DayLine) -> [Prayer: InkDot.State] {
+        var out = WidgetInkState.dots(on: line, now: now, current: line.current(at: now)?.prayer)
+        if isDue { out[prayer] = .inked }
+        return out
+    }
 
     /// الأرضيّة المسطّحة: أعمق ألوان اللحظة لونًا واحدًا، فيبقى النص فوقه مقروءًا.
     var ground: Color { moment.gradient.first ?? Color(hex: 0x0B1220) }

@@ -3,9 +3,9 @@ import SwiftUI
 
 // MARK: - خطّ الصلوات
 //
-// الصلوات الخمس على خطٍّ أفقيّ واحد، وإبرةٌ قائمة عند «الآن» تمشي عليه، وفوقه ما بقي
-// للحدث القادم — الشروق أو الصلاة. الصلوات على مسافاتٍ متساوية لا بمقياس الساعة: المغرب
-// والعشاء بينهما ساعةٌ ونصف فتتراكب أسماؤهما بالمقياس الحقّ، والإبرة تمشي في كل قطعة
+// الصلوات الخمس على خطٍّ أفقيّ واحد من الحبر، وعلامة الشمس ☉ عند «الآن» تمشي عليه،
+// وفوقه ما بقي للحدث القادم — الشروق أو الصلاة. ونقطة الصلاة تمتلئ حبرًا متى سُجّلت.
+// الصلوات على مسافاتٍ متساوية لا بمقياس الساعة: المغرب والعشاء بينهما ساعةٌ ونصف فتتراكب أسماؤهما بالمقياس الحقّ، والشمس تمشي في كل قطعة
 // بنسبة ما مضى منها. والشروق علامةٌ صغيرة في قطعة الفجر–الظهر بنسبته منها.
 
 struct PrayerLineEntry: TimelineEntry {
@@ -20,6 +20,8 @@ struct PrayerLineEntry: TimelineEntry {
     let place: String
     let zone: TimeZone
     let moment: AtharStyle.Moment
+    /// حال نقطة كل صلاة على الخطّ: مُحبَّرة متى سُجّلت في سجل الصلاة.
+    let dots: [Prayer: InkDot.State]
 }
 
 struct PrayerLineProvider: TimelineProvider {
@@ -53,14 +55,23 @@ struct PrayerLineProvider: TimelineProvider {
            let fajr = cache.times(for: tomorrow, store: store)?[.fajr] {
             next = (.fajr, fajr)
         }
+        let prayers = ordered.filter(\.prayer.isPrayer)
+        // الحاضرة: ما في فترة أذانه، وإلا آخر صلاةٍ دخل وقتها.
+        let current = store.athanInProgress(at: date)?.prayer ?? prayers.last { $0.date <= date }?.prayer
+        var dots: [Prayer: InkDot.State] = [:]
+        for item in prayers {
+            dots[item.prayer] = WidgetInkState.dot(for: item.prayer, at: item.date, now: date,
+                                                   current: current, store: store)
+        }
         return PrayerLineEntry(date: date,
-                               prayers: ordered.filter(\.prayer.isPrayer),
+                               prayers: prayers,
                                sunrise: today?[.sunrise],
                                next: next,
                                due: store.athanInProgress(at: date),
                                place: store.placeName,
                                zone: store.placeTimeZone,
-                               moment: .resolved(at: date, times: today))
+                               moment: .resolved(at: date, times: today),
+                               dots: dots)
     }
 
     func placeholder(in context: Context) -> PrayerLineEntry {
@@ -76,7 +87,7 @@ struct PrayerLineProvider: TimelineProvider {
         let cache = DayCache()
         let now = Date()
         let horizon: TimeInterval = 12 * 3600
-        // الإبرة تمشي: مدخلٌ كل ربع ساعة يكفي لعينٍ تلمح الخطّ (نقطةٌ على ثلاثمئة نقطة)،
+        // الشمس تمشي: مدخلٌ كل ربع ساعة يكفي لعينٍ تلمح الخطّ (نقطةٌ على ثلاثمئة نقطة)،
         // ومعه مدخلٌ عند كل تبدّل — دخول وقت، وانقضاء فترة أذانه، والشروق — فلا يتأخّر
         // الحدث القادم عن وقته. والعدّاد نفسه يمشي من تلقائه (Text بنمط relative).
         var dates = Set<Date>([now])
@@ -106,7 +117,7 @@ struct PrayerLineWidgetView: View {
             Spacer(minLength: 8)
             if entry.prayers.count == 5 {
                 PrayerLineTrack(entry: entry)
-                    .frame(height: 30)
+                    .frame(height: 16)
                     .accessibilityHidden(true)
                 columns
                     .padding(.top, 6)
@@ -186,64 +197,26 @@ struct PrayerLineWidgetView: View {
     }
 }
 
-/// الخطّ نفسه: مسارٌ رفيع، وعُقد الصلوات، وعلامة الشروق، والإبرة عند الآن.
-/// والإحداثيّ السينيّ من البداية (اليمين في العربية): SwiftUI يعكس المواضع مع الاتجاه.
+/// الخطّ نفسه بلغة الحبر (Shared/Ink.swift): ما مضى من اليوم مُحبَّر، ونقطة كل صلاةٍ
+/// بحالها — تمتلئ متى سُجّلت — وشرطة الشروق، والشمس ☉ عند الآن.
+/// بالتوزيع المتساوي: الصلوات على مراكز أعمدتها تحتها، وكل لحظةٍ في قطعتها بنسبة ما مضى
+/// منها، بمنطقة الموقع لا منطقة الجهاز.
 private struct PrayerLineTrack: View {
     let entry: PrayerLineEntry
 
     private var m: AtharStyle.Moment { entry.moment }
 
-    /// خطّ اليوم بالتوزيع المتساوي (DayLine في Shared/Ink.swift): الصلوات على مراكز
-    /// أعمدتها، وكل لحظةٍ في قطعتها بنسبة ما مضى منها، بمنطقة الموقع لا منطقة الجهاز.
     private var line: DayLine? {
         var times = Dictionary(uniqueKeysWithValues: entry.prayers.map { ($0.prayer, $0.date) })
         if let sunrise = entry.sunrise { times[.sunrise] = sunrise }
         return DayLine(times: times, zone: entry.zone, spacing: .even)
     }
 
-    /// موضع عمود الصلاة i (مركزه) من عرض الخطّ.
-    private func column(_ i: Double) -> Double { (i + 0.5) / 5 }
-
-    private func position(of date: Date) -> Double { line?.fraction(of: date) ?? 0 }
-
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height, mid = h / 2
-            let now = position(of: entry.date)
-            ZStack {
-                // المسار: ما مضى بلون التمييز، وما بقي خطٌّ رفيع.
-                Rectangle().fill(m.hairline)
-                    .frame(width: w, height: 1.5)
-                    .position(x: w / 2, y: mid)
-                Rectangle().fill(m.tint.opacity(0.7))
-                    .frame(width: max(0, w * now), height: 1.5)
-                    .position(x: w * now / 2, y: mid)
-
-                // الشروق: شرطةٌ قصيرة بلا اسم — العدّاد فوقه يسمّيه حين يقرب.
-                if let sunrise = entry.sunrise {
-                    Rectangle().fill(m.inkSoft)
-                        .frame(width: 1.5, height: 8)
-                        .position(x: w * position(of: sunrise), y: mid)
-                }
-
-                // عُقد الصلوات: ما مضى ممتلئ، والقادمة حلقة.
-                ForEach(0..<entry.prayers.count, id: \.self) { i in
-                    let passed = entry.prayers[i].date <= entry.date
-                    Circle()
-                        .fill(passed ? m.tint : m.background)
-                        .overlay(Circle().strokeBorder(passed ? m.tint : m.ink.opacity(0.45), lineWidth: 1.5))
-                        .frame(width: 9, height: 9)
-                        .position(x: w * column(Double(i)), y: mid)
-                }
-
-                // الإبرة: خطٌّ قائم بطول الخطّ كلّه، ورأسٌ صغير فوقه.
-                Rectangle().fill(m.ink)
-                    .frame(width: 2, height: h)
-                    .position(x: w * now, y: mid)
-                Circle().fill(m.ink)
-                    .frame(width: 6, height: 6)
-                    .position(x: w * now, y: 3)
-            }
+        if let line {
+            InkDayLineView(line: line, now: entry.date, states: entry.dots,
+                           ink: m.ink, paper: m.hairline, ground: m.background,
+                           faint: m.inkSoft, sun: m.tint, dot: 10)
         }
     }
 }
