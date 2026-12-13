@@ -53,14 +53,10 @@ struct SettingsView: View {
         }
     }
 
-    /// طبقات ضوئية ناعمة فوق الخلفية: توهّج لوني علوي، بركة ذهبية سفلية،
-    /// وشريط نقش باهت جدًا خلف البطاقات — عمق بلا ضجيج ولا منافسة للنص.
+    /// شريط نقش الورق الذي اختاره المستخدم، باهتٌ جدًا خلف البطاقات — بلا توهّج
+    /// ولا بُقع لون: ورقٌ مسطّح ونقشُه وحده.
     private var settingsAura: some View {
         ZStack {
-            RadialGradient(colors: [Theme.accent.opacity(0.10), .clear],
-                           center: .topTrailing, startRadius: 0, endRadius: 380)
-            RadialGradient(colors: [Theme.gold.opacity(0.06), .clear],
-                           center: UnitPoint(x: 0.16, y: 0.62), startRadius: 0, endRadius: 320)
             PaperMotif(tint: Theme.accent)
                 .frame(height: 260)
                 .mask(LinearGradient(colors: [.clear, .black, .clear],

@@ -51,10 +51,8 @@ struct PrayerView: View {
     var body: some View {
         MaybeStack(embedded: embedded) {
             ZStack {
-                // الخلفية تُغسل بلون الصلاة القادمة كما في الرئيسية، فلا يهبط المستخدم من
-                // شريط كهرمانيّ هناك إلى صفحة خضراء تحمل بطلًا كهرمانيًّا هنا.
-                AtharBackground(tint: Theme.accent(for: featured?.prayer.accentKey ?? "green"), secondary: Theme.gold)
-                    .animation(Motion.gentle, value: featured?.prayer)
+                // ورقٌ مسطّح بنقش المستخدم كسائر الشاشات — لا غسلةَ لونٍ تتبدّل مع الصلاة.
+                AtharBackground()
                 ScrollView {
                     VStack(spacing: 20) {
                         if store.timeZoneChangePending { travelBanner }
@@ -276,11 +274,7 @@ struct PrayerView: View {
                 let nextIdx = ordered.firstIndex { upcoming?.prayer == $0.prayer && $0.date > now }
                 ForEach(Array(ordered.enumerated()), id: \.element.prayer) { index, entry in
                     let isNext = nextIdx == index
-                    // لون الوقت لكل صلاة؛ الشروق ليس صلاة فيبقى حبرًا خافتًا.
-                    let rowTint = entry.prayer.isPrayer
-                        ? Theme.accent(for: entry.prayer.accentKey)
-                        : Theme.inkFaint
-                    prayerRow(entry, isNext: isNext, tint: rowTint)
+                    prayerRow(entry, isNext: isNext)
 
                     // نُخفي الفاصلين الملاصقين لرقاقة الصلاة القادمة لتبدو طليقة.
                     if index < ordered.count - 1, index != nextIdx, index + 1 != nextIdx {
@@ -293,11 +287,16 @@ struct PrayerView: View {
 
     /// صفُّ صلاةٍ واحد. مفصولٌ عن القائمة لأنّ المُترجِم يعجز عن تقدير نوع
     /// القائمة كلِّها في جسمٍ واحد بعد أن صار للصفّ حالتان.
-    private func prayerRow(_ entry: (prayer: Prayer, date: Date), isNext: Bool, tint: Color) -> some View {
+    private func prayerRow(_ entry: (prayer: Prayer, date: Date), isNext: Bool) -> some View {
         let entered = entry.prayer.isPrayer && entry.date <= now
         let open = entered && elapsedFor == entry.prayer
         return HStack(spacing: 12) {
-            IconChip(icon: entry.prayer.icon, tint: tint, size: .sm)
+            // رمزٌ بحبرٍ خافت لا رقاقةٌ ملوّنة: القائمة أحاديّة اللون، والقادمة يميّزها خطُّ الحبر.
+            Image(systemName: entry.prayer.icon)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(Theme.inkSoft)
+                .frame(width: 24)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.prayer.title)
@@ -320,29 +319,17 @@ struct PrayerView: View {
             // الوقتُ في موضعه هو الذي يتبدّل — «خلّ الشكل كذا»: لا صفٌّ يُفتح ولا
             // كبسولةٌ تُضاف، بل الرقمُ نفسُه يصير «مضى 13 دقيقة» ثمّ يعود.
             if open {
-                // في موضع الوقت حبّةٌ بلغة حبّة العدّ التنازلي في البطاقة العليا:
-                // كبسولةٌ بلون **الهويّة** (طابعُ التطبيق) لا بلون الصلاة — فتتّحد مع
-                // بقيّة الواجهة ولا تصير كلُّ صلاةٍ حبّةً بلونٍ آخر — ورمزُ ساعةٍ تدور
-                // بدل الرمل، ونصٌّ يتجدّد على رأس كل دقيقةٍ بالضبط. الصفُّ لا يتحرّك.
-                let brand = Theme.accent
+                // في موضع الوقت نصٌّ مجرّد بالحبر نفسه — لا كبسولةَ ولا صبغة — يتجدّد
+                // على رأس كل دقيقةٍ بالضبط. الصفُّ لا يتحرّك.
                 TimelineView(.everyMinute) { ctx in
-                    HStack(spacing: 5) {
-                        Image(systemName: "clock.arrow.circlepath")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(brand)
-                        Text(Self.elapsedText(since: entry.date, now: ctx.date))
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(Theme.ink)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(brand.opacity(0.12)))
-                    .overlay(Capsule().strokeBorder(brand.opacity(0.20), lineWidth: 0.5))
+                    Text(Self.elapsedText(since: entry.date, now: ctx.date))
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.ink)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
-                .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                .transition(.opacity)
             } else {
                 Text(Self.time(entry.date, in: store.placeTimeZone))
                     .font(.system(size: 17, weight: isNext ? .bold : .regular, design: .rounded))
@@ -353,7 +340,7 @@ struct PrayerView: View {
         .padding(.vertical, 14)
         .padding(.horizontal, 18)
         .background {
-            if isNext { nextHighlight(tint) }
+            if isNext { nextHighlight }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -395,7 +382,7 @@ struct PrayerView: View {
 
     /// الصلاة القادمة في الجدول: خطُّ حبرٍ رفيع على الحافة البادئة فقط — مسطّحٌ بلا صبغة.
     @ViewBuilder
-    private func nextHighlight(_ tint: Color) -> some View {
+    private var nextHighlight: some View {
         Rectangle().fill(Color.clear)
             .overlay(alignment: .leading) {
                 Capsule().fill(Theme.ink).frame(width: 2).padding(.vertical, 12)
