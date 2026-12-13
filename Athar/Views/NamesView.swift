@@ -8,8 +8,6 @@ struct NamesView: View {
     var isRootTab = false
     @State private var query = ""
 
-    /// لون القسم كما في شريط التبويب («dusk»)؛ الذهبي للزخرفة وحدها.
-    private var tint: Color { Theme.accent(for: "dusk") }
     private var names: [DivineName] { NamesLibrary.all }
 
     private var filtered: [DivineName] {
@@ -25,7 +23,7 @@ struct NamesView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 14) {
                     if names.isEmpty {
@@ -60,7 +58,7 @@ struct NamesView: View {
         NavigationLink {
             NameDetailView(name: n)
         } label: {
-            AtharCard(padding: 20, elevation: .e2, tint: tint) {
+            AtharCard(padding: 20) {
                 VStack(spacing: 12) {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkle")
@@ -73,12 +71,11 @@ struct NamesView: View {
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.inkSoft)
 
-                    // خيط ذهبي فوق الاسم — كحاشية المصحف المذهّبة، والاسم نفسه بالحبر
-                    Capsule().fill(Theme.goldGradient)
-                        .frame(width: 46, height: 3)
-                        .opacity(0.8)
+                    // شعرةٌ قصيرة فوق الاسم، والاسم نفسه بالحبر.
+                    Rectangle().fill(Theme.hairline)
+                        .frame(width: 46, height: 0.75)
 
                     Text(n.name)
                         .font(Theme.dhikrFont(size: 28))
@@ -147,11 +144,9 @@ struct NamesView: View {
     private func tile(_ n: DivineName) -> some View {
         VStack(spacing: 8) {
             Text(n.id.counterText)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(tint)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(tint.opacity(0.13)))
+                .font(Theme.display(11, weight: .semibold))
+                .foregroundStyle(Theme.inkFaint)
+                .monospacedDigit()
             Text(n.name)
                 .font(Theme.dhikrFont(size: 18))
                 .foregroundStyle(Theme.ink)
@@ -196,7 +191,7 @@ struct NamesView: View {
         VStack(spacing: 10) {
             Image(systemName: "sparkle")
                 .font(.system(size: 30))
-                .foregroundStyle(tint.opacity(0.6))
+                .foregroundStyle(Theme.inkFaint)
             Text(loc("الأسماء الحسنى"))
                 .font(Theme.display(18, weight: .bold))
                 .foregroundStyle(Theme.ink)
@@ -223,7 +218,6 @@ struct NameDetailView: View {
         _index = State(initialValue: NamesLibrary.all.firstIndex { $0.id == name.id } ?? 0)
     }
 
-    private var tint: Color { Theme.accent(for: "dusk") }
     private var names: [DivineName] { NamesLibrary.all }
     /// الاسم المعروض: من الفهرس إن صحّ، وإلا الاسم الذي فُتحت به الشاشة.
     private var current: DivineName { names.indices.contains(index) ? names[index] : name }
@@ -249,7 +243,7 @@ struct NameDetailView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 14) {
                     hero.appearStagger(0)
@@ -280,14 +274,12 @@ struct NameDetailView: View {
     // MARK: الاسم
 
     private var hero: some View {
-        AtharCard(padding: 22, elevation: .e2) {
+        AtharCard(padding: 22) {
             VStack(spacing: 16) {
                 Text(loc("%1$@ من %2$@", current.id.counterText, names.count.counterText))
                     .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(tint.opacity(0.13)))
+                    .foregroundStyle(Theme.inkFaint)
+                    .monospacedDigit()
 
                 goldThread
                 Text(current.name)
@@ -305,15 +297,15 @@ struct NameDetailView: View {
         .animation(Motion.smooth, value: index)
     }
 
-    /// خيط شعري يتوسّطه خيط ذهبي متدرّج — زخرفة حول الاسم لا عليه.
+    /// خيطٌ شعري يتوسّطه سطرٌ قصير بالحبر — زخرفة حول الاسم لا عليه.
     private var goldThread: some View {
         HStack(spacing: 10) {
-            Rectangle().fill(Theme.hairline.opacity(0.7)).frame(height: 0.7)
-            Capsule().fill(Theme.goldGradient)
-                .frame(width: 46, height: 3)
-                .opacity(0.85)
-            Rectangle().fill(Theme.hairline.opacity(0.7)).frame(height: 0.7)
+            Rectangle().fill(Theme.hairline).frame(height: 0.7)
+            Rectangle().fill(Theme.inkSoft)
+                .frame(width: 24, height: 1)
+            Rectangle().fill(Theme.hairline).frame(height: 0.7)
         }
+        .accessibilityHidden(true)
     }
 
     // MARK: المعنى
@@ -321,7 +313,7 @@ struct NameDetailView: View {
     private var meaningCard: some View {
         AtharCard {
             VStack(alignment: .leading, spacing: 10) {
-                SettingsGroupTitle(text: loc("المعنى"), tint: tint)
+                SettingsGroupTitle(text: loc("المعنى"))
                 Text(current.meaning)
                     .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
                     .foregroundStyle(Theme.ink)
@@ -347,12 +339,13 @@ struct NameDetailView: View {
     private var evidenceCard: some View {
         AtharCard {
             VStack(alignment: .leading, spacing: 10) {
-                SettingsGroupTitle(text: loc("الشاهد"), tint: Theme.gold)
+                SettingsGroupTitle(text: loc("الشاهد"))
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: evidenceIcon)
                         .font(.system(size: 13))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(Theme.inkSoft)
                         .padding(.top, 3)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 8) {
                         Text(current.evidence)
                             .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
@@ -369,12 +362,9 @@ struct NameDetailView: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                        .fill(Theme.gold.opacity(0.08))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                            .strokeBorder(Theme.gold.opacity(0.22), lineWidth: 0.5))
-                )
+                // الشاهد في إطارٍ شعريّ على الورق نفسه، بلا صبغة.
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                    .strokeBorder(Theme.hairline, lineWidth: 0.75))
             }
         }
     }
@@ -397,7 +387,7 @@ struct NameDetailView: View {
             } label: {
                 Label(copied ? loc("نُسخ") : loc("نسخ"), systemImage: copied ? "checkmark" : "doc.on.doc")
                     .font(Theme.display(14, weight: .semibold))
-                    .softButton(tint)
+                    .softButton()
             }
             .pressable()
             .accessibilityLabel(loc("نسخ الاسم وشرحه"))
@@ -405,7 +395,7 @@ struct NameDetailView: View {
             ShareLink(item: shareText) {
                 Label(loc("مشاركة"), systemImage: "square.and.arrow.up")
                     .font(Theme.display(14, weight: .semibold))
-                    .softButton(tint)
+                    .softButton()
             }
             .pressable()
         }

@@ -47,12 +47,11 @@ struct AhkamView: View {
     /// الشاشة تقرأ ألوان الطابع ساكنةً؛ مراقبة المخزن تُعيد رسمها فور تبديل الطابع.
     @EnvironmentObject private var store: AtharStore
 
-    private var tint: Color { Theme.accent(for: "green") }
     private var topics: [AhkamTopic] { AhkamLibrary.topics }
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 14) {
                     intro.appearStagger(0)
@@ -78,9 +77,9 @@ struct AhkamView: View {
     /// بطاقة التعريف: ملاحظة الملف إن وُجدت، وإلا سطر واحد يشرح القسم.
     private var intro: some View {
         let note = AhkamLibrary.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        return AtharCard(padding: 16, elevation: .e2, tint: tint) {
+        return AtharCard(padding: 16) {
             HStack(alignment: .top, spacing: 14) {
-                IconChip(icon: "list.bullet.clipboard.fill", tint: tint, size: .lg)
+                IconChip(icon: "list.bullet.clipboard", size: .lg)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(loc("أحكام العبادات"))
                         .font(Theme.display(18, weight: .bold))
@@ -111,52 +110,75 @@ struct AhkamView: View {
         }
     }
 
-    /// بلاطات المواضيع في عمودين — كشاشة «الأقسام».
+    /// المواضيع صفوفًا على سطحٍ مسطّح بفواصل شعرية، كفهرس المصحف و«الأقسام»؛
+    /// وعلى الشاشة العريضة عمودان داخل السطح نفسه.
     private var grid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
-                                 count: sizeClass == .regular ? 3 : 2), spacing: 12) {
-            ForEach(Array(topics.enumerated()), id: \.element.id) { i, topic in
-                let color = Theme.accent(for: topic.accent)
-                NavigationLink {
-                    AhkamTopicView(topic: topic)
-                } label: {
-                    AhkamTopicTile(topic: topic, tint: color)
+        let wide = sizeClass == .regular
+        return VStack(spacing: 0) {
+            if wide && topics.count > 1 {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 0, alignment: .top),
+                                    GridItem(.flexible(), spacing: 0, alignment: .top)],
+                          spacing: 0) {
+                    ForEach(Array(topics.enumerated()), id: \.element.id) { i, topic in
+                        topicLink(topic, divider: i >= 2)
+                    }
                 }
-                .pressable()
-                .appearStagger(i + 1)
+            } else {
+                ForEach(Array(topics.enumerated()), id: \.element.id) { i, topic in
+                    topicLink(topic, divider: i > 0)
+                }
             }
         }
-        // الشبكة الكسولة تخبّئ بلاطاتها بألوان الطابع السابق؛ المفتاح يعيد بناءها مع الثيم.
+        .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
         .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
+    }
+
+    private func topicLink(_ topic: AhkamTopic, divider: Bool) -> some View {
+        VStack(spacing: 0) {
+            if divider { SettingsDivider(inset: Theme.Space.lg + 24 + Theme.Space.md) }
+            NavigationLink {
+                AhkamTopicView(topic: topic)
+            } label: {
+                AhkamTopicRow(topic: topic)
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 
-// MARK: - بلاطة موضوع
+// MARK: - صفّ موضوع
 
-/// بلاطة موضوع: رقاقة كبيرة بلون الموضوع، عنوان، ووصف بثلاثة أسطر محجوزة
-/// حتى تشترك بلاطات الصفّ في ارتفاع واحد — بسطرين كان الوصف يُقطع في وسط كلمة.
-private struct AhkamTopicTile: View {
+/// صفّ موضوع: أيقونته بالحبر الليّن، وعنوانه، ووصفه في سطرين، وسهم.
+private struct AhkamTopicRow: View {
     let topic: AhkamTopic
-    /// اللون يُمرَّر قيمةً من الأب لا يُقرأ ساكنًا، ليُعاد رسم البلاطة فور تبديل الطابع.
-    let tint: Color
 
     var body: some View {
-        AtharCard(padding: 14, tint: tint) {
-            VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                IconChip(icon: topic.icon, tint: tint, size: .lg)
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            IconChip(icon: topic.icon, size: .sm)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(topic.title)
                     .font(Theme.display(15, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
                 Text(topic.summary)
-                    .font(Theme.display(10))
+                    .font(Theme.display(12))
                     .foregroundStyle(Theme.inkFaint)
-                    .lineLimit(4, reservesSpace: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: Theme.Space.sm)
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
         }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, 13)
+        .frame(minHeight: 56)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(loc("%1$@، %2$@", topic.title, topic.summary))
     }
 }
 
@@ -167,11 +189,9 @@ struct AhkamTopicView: View {
     let topic: AhkamTopic
     @EnvironmentObject private var store: AtharStore
 
-    private var tint: Color { Theme.accent(for: topic.accent) }
-
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 18) {
                     header.appearStagger(0)
@@ -200,9 +220,9 @@ struct AhkamTopicView: View {
     }
 
     private var header: some View {
-        AtharCard(padding: 16, elevation: .e2, tint: tint) {
+        AtharCard(padding: 16) {
             HStack(alignment: .top, spacing: 14) {
-                IconChip(icon: topic.icon, tint: tint, size: .lg)
+                IconChip(icon: topic.icon, size: .lg)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(topic.title)
                         .font(Theme.display(18, weight: .bold))
@@ -220,11 +240,11 @@ struct AhkamTopicView: View {
 
     private func sectionCard(_ section: AhkamSection) -> some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: section.title, tint: tint)
+            SettingsGroupTitle(text: section.title)
             SettingsCard {
                 ForEach(Array(section.items.enumerated()), id: \.element.id) { i, item in
                     NavigationLink {
-                        AhkamItemView(section: section, index: i, tint: tint)
+                        AhkamItemView(section: section, index: i)
                     } label: {
                         itemRow(item, number: i + 1)
                     }
@@ -235,15 +255,15 @@ struct AhkamTopicView: View {
         }
     }
 
-    /// صف حكم: رقمه في دائرة بلون الموضوع، عنوانه، والسطر الأول من نصّه.
-    /// المقاسات مقاسات SettingsRow نفسها حتى يبدأ الفاصل حيث يبدأ النص.
+    /// صف حكم: رقمه بالحبر الليّن (لا دائرة ملوّنة)، عنوانه، والسطر الأول من نصّه.
+    /// الرقم في إطار IconChip الصغير نفسه حتى يبدأ الفاصل حيث يبدأ النص.
     private func itemRow(_ item: AhkamItem, number: Int) -> some View {
         HStack(spacing: 13) {
             Text(number.counterText)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(tint.opacity(0.13)))
+                .font(Theme.display(13, weight: .semibold))
+                .foregroundStyle(Theme.inkSoft)
+                .monospacedDigit()
+                .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(Theme.display(16, weight: .regular))
@@ -271,14 +291,13 @@ struct AhkamTopicView: View {
 /// ثم بطاقة فتوى للتوسّع، وأزرار النسخ والمشاركة، والتنقّل بين أحكام القسم.
 struct AhkamItemView: View {
     let section: AhkamSection
-    let tint: Color
     @State private var index: Int
     @State private var copied = false
     @EnvironmentObject private var store: AtharStore
 
-    init(section: AhkamSection, index: Int, tint: Color) {
+    /// `tint` باقٍ في التوقيع للتوافق مع البحث والروابط؛ الصفحة حبرٌ لا تُصبغ.
+    init(section: AhkamSection, index: Int, tint: Color = Theme.ink) {
         self.section = section
-        self.tint = tint
         _index = State(initialValue: index)
     }
 
@@ -288,7 +307,7 @@ struct AhkamItemView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
+            AtharBackground()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 14) {
@@ -338,7 +357,7 @@ struct AhkamItemView: View {
     // MARK: العنوان والنصّ
 
     private func titleCard(_ item: AhkamItem) -> some View {
-        AtharCard(padding: 18, elevation: .e2, tint: tint) {
+        AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(item.title)
                     .font(Theme.display(21, weight: .bold))
@@ -358,7 +377,7 @@ struct AhkamItemView: View {
 
     private func evidenceBlock(_ item: AhkamItem) -> some View {
         VStack(spacing: 8) {
-            SettingsGroupTitle(text: loc("الدليل"), tint: tint)
+            SettingsGroupTitle(text: loc("الدليل"))
             ForEach(item.evidence) { ev in
                 if ev.isQuran {
                     quranCard(ev)
@@ -385,8 +404,8 @@ struct AhkamItemView: View {
                             Text(loc("سورة %1$@: %2$@",
                                      Quran.surah(ref.surah)?.name ?? "",
                                      ref.ayah.counterText))
-                                .font(Theme.display(12, weight: .semibold))
-                                .foregroundStyle(tint)
+                                .font(Theme.display(12, weight: .medium))
+                                .foregroundStyle(Theme.inkFaint)
                         }
                     }
                 }
@@ -408,8 +427,8 @@ struct AhkamItemView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let source, !source.isEmpty {
                     Text(Attribution.wrapped(source))
-                        .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(tint)
+                        .font(Theme.display(12, weight: .medium))
+                        .foregroundStyle(Theme.inkFaint)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -423,20 +442,20 @@ struct AhkamItemView: View {
             Text(label)
                 .font(Theme.display(12, weight: .semibold))
         }
-        .foregroundStyle(tint.opacity(0.85))
+        .foregroundStyle(Theme.inkSoft)
     }
 
     // MARK: الفتوى
 
     /// بطاقة للتوسّع: عنوان الفتوى ورابطها يفتح موقع الشيخ في المتصفح.
     private func fatwaCard(_ fatwa: FatwaLink, url: URL) -> some View {
-        AtharCard(padding: 16, tint: tint) {
+        AtharCard(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    IconChip(icon: "text.book.closed.fill", tint: tint, size: .sm)
+                    IconChip(icon: "text.book.closed", size: .sm)
                     Text(loc("للتوسّع: فتوى %1$@", fatwa.scholar))
                         .font(Theme.display(12, weight: .semibold))
-                        .foregroundStyle(tint)
+                        .foregroundStyle(Theme.inkSoft)
                 }
                 Text(fatwa.title)
                     .font(Theme.display(15, weight: .semibold))
@@ -447,9 +466,10 @@ struct AhkamItemView: View {
                         Text(loc("قراءة الفتوى")).font(Theme.display(13, weight: .semibold))
                         Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
                     }
-                    .foregroundStyle(tint)
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(Capsule().fill(tint.opacity(0.13)))
+                    // كلمة الرابط وحدها بلون التمييز، بلا رقاقةٍ مصبوغة.
+                    .foregroundStyle(Theme.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .pressable()
                 Text(loc("يفتح موقع الشيخ في المتصفح"))
@@ -478,14 +498,14 @@ struct AhkamItemView: View {
                 Label(copied ? loc("نُسخ") : loc("نسخ"),
                       systemImage: copied ? "checkmark" : "doc.on.doc")
                     .font(Theme.display(14, weight: .semibold))
-                    .softButton(tint, radius: Theme.Radius.sm)
+                    .softButton(radius: Theme.Radius.sm)
             }
             .pressable()
 
             ShareLink(item: text) {
                 Label(loc("مشاركة"), systemImage: "square.and.arrow.up")
                     .font(Theme.display(14, weight: .semibold))
-                    .softButton(tint, radius: Theme.Radius.sm)
+                    .softButton(radius: Theme.Radius.sm)
             }
             .pressable()
         }
@@ -519,9 +539,12 @@ struct AhkamItemView: View {
                 Text(title).font(Theme.display(13, weight: .semibold))
                 if !iconFirst { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }
             }
-            .foregroundStyle(enabled ? tint : Theme.inkFaint)
+            // ورقٌ بحدٍّ شعري ونصٌّ بالحبر، كأزرار التنقّل في سائر الشاشات.
+            .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint)
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(Capsule().fill(enabled ? tint.opacity(0.12) : Theme.surfaceAlt))
+            .frame(minHeight: 44)
+            .background(Capsule().fill(Theme.surface))
+            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .pressable()
         .disabled(!enabled)

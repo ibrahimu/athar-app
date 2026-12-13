@@ -13,8 +13,8 @@ private func hadithCountText(_ n: Int) -> String {
     }
 }
 
-/// لون قسم الحديث في التطبيق كله (كبطاقة «حديث اليوم» في الرئيسية).
-private var hadithTint: Color { Theme.accent(for: "sea") }
+/// بداية نصّ الصفّ في الفهرس: هامش السطح + الأيقونة + الفُرجة — منها تبدأ الفواصل.
+private let hadithTextInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
 
 /// نصّ المشاركة والنسخ: المتن ثم عزوه ثم اسم التطبيق — كالآية والذكر.
 private func hadithShareText(_ h: Hadith) -> String {
@@ -46,7 +46,7 @@ struct HadithView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: hadithTint)
+            AtharBackground()
             ScrollView {
                 LazyVStack(spacing: 14) {
                     if isSearching {
@@ -88,12 +88,12 @@ struct HadithView: View {
 
     private func hero(_ h: Hadith) -> some View {
         NavigationLink { HadithDetailView(hadith: h) } label: {
-            AtharCard(padding: 18, elevation: .e2, tint: hadithTint) {
+            AtharCard(padding: 18) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Text(loc("حديث اليوم"))
-                            .font(Theme.display(11, weight: .medium))
-                            .foregroundStyle(hadithTint)
+                            .font(Theme.display(12, weight: .semibold))
+                            .foregroundStyle(Theme.inkSoft)
                         Spacer()
                         if let badge = h.sahihBadge { GradeChip(label: badge) }
                     }
@@ -112,7 +112,8 @@ struct HadithView: View {
                         Spacer(minLength: 6)
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(hadithTint)
+                            .foregroundStyle(Theme.inkFaint)
+                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -124,32 +125,38 @@ struct HadithView: View {
 
     private var favoritesRow: some View {
         let n = store.hadithFavorites.count
-        return NavigationLink { HadithFavoritesView() } label: {
-            AtharLinkRow(icon: "heart.fill", tint: hadithTint, title: loc("المحفوظة"),
+        return inkGroup {
+            NavigationLink { HadithFavoritesView() } label: {
+                indexRow(icon: "heart", title: loc("المحفوظة"),
                          subtitle: n == 0 ? loc("اضغط على القلب في أي حديث ليُحفظ هنا") : hadithCountText(n))
+            }
+            .buttonStyle(.plain)
         }
-        .pressable()
     }
 
     // MARK: الكتابان
 
     @ViewBuilder
     private var booksSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("الكتب"), tint: hadithTint)
+        VStack(alignment: .leading, spacing: 9) {
+            groupTitle(loc("الكتب"))
             if HadithLibrary.books.isEmpty {
                 ContentUnavailableView(loc("تعذّر تحميل الأحاديث"), systemImage: "text.book.closed",
                                        description: Text(loc("أعد فتح التطبيق.")))
                     .padding(.top, 10)
-            }
-            ForEach(HadithLibrary.books) { book in
-                bookCard(book)
+            } else {
+                inkGroup {
+                    ForEach(Array(HadithLibrary.books.enumerated()), id: \.element.id) { i, book in
+                        if i > 0 { SettingsDivider(inset: hadithTextInset) }
+                        bookLink(book)
+                    }
+                }
             }
         }
     }
 
     /// كتاب ذو باب واحد (الأربعون) يفتح أحاديثه مباشرةً — قائمة بصفّ واحد لا تنفع.
-    private func bookCard(_ book: HadithBook) -> some View {
+    private func bookLink(_ book: HadithBook) -> some View {
         NavigationLink {
             if book.chapters.count == 1, let only = book.chapters.first {
                 HadithChapterView(book: book, chapter: only)
@@ -157,32 +164,65 @@ struct HadithView: View {
                 HadithBookView(book: book)
             }
         } label: {
-            AtharCard(padding: 16) {
-                HStack(spacing: 14) {
-                    IconChip(icon: book.id == "nawawi40" ? "text.book.closed.fill" : "books.vertical.fill",
-                             tint: hadithTint, size: .lg)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(book.title)
-                            .font(Theme.display(17, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text(book.author.westernDigits)
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(book.chapters.count == 1
-                             ? hadithCountText(book.count)
-                             : loc("%1$@ بابًا · %2$@", book.chapters.count.counterText, hadithCountText(book.count)))
-                            .font(Theme.display(11))
-                            .foregroundStyle(Theme.inkFaint)
-                    }
-                    Spacer(minLength: 6)
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 13, weight: .semibold))
+            indexRow(icon: book.id == "nawawi40" ? "text.book.closed" : "books.vertical",
+                     title: book.title,
+                     subtitle: book.author.westernDigits,
+                     meta: book.chapters.count == 1
+                         ? hadithCountText(book.count)
+                         : loc("%1$@ بابًا · %2$@", book.chapters.count.counterText, hadithCountText(book.count)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: لبنات الفهرس
+
+    /// سطحٌ مسطّح واحد بحدٍّ شعري، بلا صبغة ولا ظلّ — تُرصّ فيه الصفوف.
+    private func inkGroup<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(spacing: 0) { content() }
+            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+    }
+
+    private func groupTitle(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.display(13, weight: .semibold))
+            .foregroundStyle(Theme.inkSoft)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// صفّ الفهرس: أيقونةٌ بحبرٍ رفيع، والعنوان ووصفه، وسطرٌ خافت اختياري، وسهم.
+    private func indexRow(icon: String, title: String, subtitle: String, meta: String? = nil) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            IconChip(icon: icon, size: .sm)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(Theme.display(15, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                Text(subtitle)
+                    .font(Theme.display(12))
+                    .foregroundStyle(Theme.inkFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let meta {
+                    Text(meta)
+                        .font(Theme.display(11))
                         .foregroundStyle(Theme.inkFaint)
+                        .monospacedDigit()
                 }
             }
+            Spacer(minLength: Theme.Space.sm)
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
         }
-        .pressable()
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, 13)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, subtitle, meta].compactMap { $0 }.joined(separator: "، "))
     }
 
     // MARK: البحث
@@ -190,8 +230,7 @@ struct HadithView: View {
     @ViewBuilder
     private var searchSection: some View {
         HStack(spacing: 10) {
-            SettingsGroupTitle(text: trimmedQuery.count < 2 ? loc("البحث") : hadithCountText(shown.count),
-                               tint: hadithTint)
+            SettingsGroupTitle(text: trimmedQuery.count < 2 ? loc("البحث") : hadithCountText(shown.count))
             Spacer()
             sahihaynChip
         }
@@ -230,11 +269,14 @@ struct HadithView: View {
                 Text(loc("الصحيحين فقط"))
                     .font(Theme.display(12, weight: .medium))
             }
-            .foregroundStyle(sahihaynOnly ? hadithTint : Theme.inkSoft)
+            // المختار حدٌّ بالحبر على الورق، كرقاقات هدف المسبحة — لا تعبئةٌ ملوّنة.
+            .foregroundStyle(sahihaynOnly ? Theme.ink : Theme.inkSoft)
             .padding(.horizontal, 11).padding(.vertical, 6)
-            .background(Capsule().fill(sahihaynOnly ? hadithTint.opacity(0.14) : Theme.surfaceAlt))
-            .overlay(Capsule().strokeBorder(sahihaynOnly ? hadithTint.opacity(0.25) : Theme.hairline.opacity(0.5),
-                                            lineWidth: 0.6))
+            .background(Capsule().fill(Theme.surface))
+            .overlay(Capsule().strokeBorder(sahihaynOnly ? Theme.ink : Theme.hairline,
+                                            lineWidth: sahihaynOnly ? 1 : 0.5))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .pressable()
         .accessibilityAddTraits(sahihaynOnly ? .isSelected : [])
@@ -262,7 +304,7 @@ struct HadithBookView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: hadithTint)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(spacing: 6) {
@@ -276,7 +318,7 @@ struct HadithBookView: View {
                     SettingsCard {
                         ForEach(Array(book.chapters.enumerated()), id: \.element.id) { i, chapter in
                             NavigationLink { HadithChapterView(book: book, chapter: chapter) } label: {
-                                SettingsRow(icon: "text.book.closed", tint: hadithTint,
+                                SettingsRow(icon: "text.book.closed",
                                             title: chapter.title,
                                             subtitle: hadithCountText(chapter.hadiths.count)) {
                                     Image(systemName: "chevron.forward")
@@ -302,13 +344,12 @@ struct HadithBookView: View {
     }
 }
 
-/// شارة عدد هادئة بلون القسم — كشريط الخطوات في دليل الحج.
+/// سطر عددٍ هادئ بالحبر الخافت — لا رقاقةٌ مصبوغة.
 private func countPill(_ text: String) -> some View {
     Text(text)
-        .font(Theme.display(12, weight: .semibold))
-        .foregroundStyle(hadithTint)
-        .padding(.horizontal, 12).padding(.vertical, 6)
-        .background(Capsule().fill(hadithTint.opacity(0.12)))
+        .font(Theme.display(12, weight: .medium))
+        .foregroundStyle(Theme.inkFaint)
+        .monospacedDigit()
 }
 
 // MARK: - أحاديث الباب
@@ -321,7 +362,7 @@ struct HadithChapterView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: hadithTint)
+            AtharBackground()
             ScrollView {
                 LazyVStack(spacing: 14) {
                     VStack(spacing: 6) {
@@ -364,7 +405,7 @@ struct HadithFavoritesView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: hadithTint)
+            AtharBackground()
             ScrollView {
                 LazyVStack(spacing: 14) {
                     if hadiths.isEmpty {
@@ -460,7 +501,7 @@ private struct HadithRow: View {
             } label: {
                 Image(systemName: fav ? "heart.fill" : "heart")
                     .font(.system(size: 16))
-                    .foregroundStyle(fav ? hadithTint : Theme.inkFaint)
+                    .foregroundStyle(fav ? Theme.ink : Theme.inkFaint)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle().inset(by: -5))
             }
@@ -487,9 +528,8 @@ private struct GradeChip: View {
                 .font(Theme.display(11, weight: .semibold))
                 .lineLimit(1)
         }
-        .foregroundStyle(hadithTint)
-        .padding(.horizontal, 9).padding(.vertical, 4)
-        .background(Capsule().fill(hadithTint.opacity(0.12)))
+        // علامةٌ بالحبر الليّن بلا رقاقة: التخريج معلومةٌ تُقرأ لا زينة.
+        .foregroundStyle(Theme.inkSoft)
     }
 }
 
@@ -536,7 +576,7 @@ struct HadithDetailView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: hadithTint)
+            AtharBackground()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 14) {
@@ -561,7 +601,7 @@ struct HadithDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: toggleFavorite) {
                     Image(systemName: isFavorite ? "heart.fill" : "heart")
-                        .foregroundStyle(isFavorite ? hadithTint : Theme.inkSoft)
+                        .foregroundStyle(isFavorite ? Theme.ink : Theme.inkSoft)
                 }
                 .accessibilityLabel(isFavorite ? loc("إزالة من المحفوظة") : loc("حفظ الحديث"))
             }
@@ -591,7 +631,7 @@ struct HadithDetailView: View {
     // MARK: المتن
 
     private var textCard: some View {
-        AtharCard(padding: 20, elevation: .e2) {
+        AtharCard(padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center) {
                     // اسم الباب لا يُكرَّر حين يطابق اسم الكتاب (الأربعون النووية).
@@ -690,11 +730,11 @@ struct HadithDetailView: View {
         VStack(spacing: 5) {
             Image(systemName: icon)
                 .font(.system(size: 15))
-                .foregroundStyle(on ? hadithTint : Theme.inkSoft)
+                .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                 .frame(height: 18)
             Text(text)
                 .font(Theme.display(11, weight: .medium))
-                .foregroundStyle(on ? hadithTint : Theme.inkFaint)
+                .foregroundStyle(on ? Theme.ink : Theme.inkFaint)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity)
@@ -735,7 +775,7 @@ struct HadithDetailView: View {
         } label: {
             Label(title, systemImage: icon)
                 .font(Theme.display(14, weight: .semibold))
-                .softButton(hadithTint, radius: Theme.Radius.sm)
+                .softButton(radius: Theme.Radius.sm)
         }
         .pressable()
         .disabled(target == nil)
@@ -769,14 +809,14 @@ struct SharhCard: View {
     @State private var expanded = false
 
     var body: some View {
-        AtharCard(padding: 16, tint: Theme.accent(for: "gold")) {
+        AtharCard(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 Button {
                     withAnimation(Motion.snappy) { expanded.toggle() }
                     Haptics.tap(enabled: store.hapticsEnabled)
                 } label: {
                     HStack(spacing: 10) {
-                        IconChip(icon: "text.book.closed.fill", tint: Theme.accent(for: "gold"), size: .sm)
+                        IconChip(icon: "text.book.closed", size: .sm)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(loc("الشرح — %1$@", SharhLibrary.attribution(for: hadithId).author))
                                 .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)

@@ -25,8 +25,12 @@ struct DhikrSessionView: View {
     @State private var walletPreview: WalletCard?
     /// ورقة الإتمام لم تكن «حاجزة» لقارئ الشاشة: التركيز يبقى على زرّ العدّ خلفها.
     @AccessibilityFocusState private var focusDone: Bool
+    /// يزيد عند تمام عدّ الذكر الحاضر فيتشرّب الحبر مرّةً عند رأس الدائرة.
+    @State private var soakToken = 0
+    /// الذكر الذي تمّ عدّه للتوّ — وحده يتحرّك حبره، وما تمّ قبلُ يُرسم أثرُه ساكنًا.
+    @State private var soakedId: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var color: Color { Theme.accent(for: category.accent) }
     private var direction: LayoutDirection {
         AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection
     }
@@ -45,7 +49,7 @@ struct DhikrSessionView: View {
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: color)
+            AtharBackground()
 
             VStack(spacing: 0) {
                 progressBar
@@ -117,7 +121,7 @@ struct DhikrSessionView: View {
         }
         .onAppear(perform: seed)
         // السحب يغيّر الصفحة دون عدّ، فنحفظ الموضع أيضًا ليعود المستخدم حيث ترك.
-        .onChange(of: index) { _, _ in saveSession(); stopSound() }   // لا يُكمل قراءة الذكر السابق على عدّ اللاحق
+        .onChange(of: index) { _, _ in saveSession(); stopSound(); soakedId = nil }   // لا يُكمل قراءة الذكر السابق على عدّ اللاحق
         .overlay { if showCompletion { completionOverlay } }
         .animation(Motion.smooth, value: showCompletion)
         .sheet(item: $designing) { phrase in
@@ -137,16 +141,8 @@ struct DhikrSessionView: View {
 
     private var progressBar: some View {
         VStack(spacing: 8) {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(color.opacity(0.15))
-                    Capsule().fill(Theme.gradient(for: category.accent))
-                        .frame(width: max(4, geo.size.width * overallProgress))
-                        .shadow(color: color.opacity(0.28), radius: 4, y: 1)
-                        .animation(Motion.smooth, value: overallProgress)
-                }
-            }
-            .frame(height: 6)
+            // ما قيل من الباب خطُّ حبرٍ رفيع: ما مضى مُشبَع، وما بقي باهت.
+            InkStroke(progress: overallProgress, weight: 1.5)
 
             // الرقمان يقيسان شيئين لا شيئًا واحدًا: الأيسرُ موضعُك من الأذكار، والأيمنُ
             // ما قلتَه من مجموع التكرار — وذكرٌ يُقال مئةً ليس كذكرٍ يُقال مرّة. فكانا
@@ -209,14 +205,8 @@ struct DhikrSessionView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    AtharCard(padding: 22, elevation: .e2, tint: color) {
+                    AtharCard(padding: 22) {
                         VStack(alignment: .leading, spacing: 18) {
-                            // خيط علوي بلون القسم — حاشية مذهّبة تحت النص لا تنافسه
-                            Capsule().fill(Theme.gradient(for: category.accent))
-                                .frame(width: 44, height: 3)
-                                .opacity(0.85)
-                                .frame(maxWidth: .infinity)
-
                             if let passage = uthmaniPassage(dhikr) {
                                 ayatText(passage)
                             } else {
@@ -229,12 +219,16 @@ struct DhikrSessionView: View {
                             }
 
                             if dhikr.hasReference {
-                                Text(Attribution.wrapped(dhikr.reference).westernDigits)
-                                    .font(Theme.display(12, weight: .medium))
-                                    .foregroundStyle(color)
-                                    .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Capsule().fill(color.opacity(0.12)))
-                                    .frame(maxWidth: .infinity)
+                                // العزو سطرٌ خافت تحت شعرةٍ قصيرة، لا رقاقةٌ ملوّنة تنافس النصّ.
+                                VStack(spacing: 10) {
+                                    Rectangle().fill(Theme.hairline)
+                                        .frame(width: 44, height: 0.75)
+                                    Text(Attribution.wrapped(dhikr.reference).westernDigits)
+                                        .font(Theme.display(12, weight: .medium))
+                                        .foregroundStyle(Theme.inkFaint)
+                                        .multilineTextAlignment(.center)
+                                }
+                                .frame(maxWidth: .infinity)
                             }
                         }
                     }
@@ -243,7 +237,8 @@ struct DhikrSessionView: View {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "sparkle")
                                 .font(.system(size: 12))
-                                .foregroundStyle(Theme.gold)
+                                .foregroundStyle(Theme.inkSoft)
+                                .accessibilityHidden(true)
                                 .padding(.top, 3)
                             Text(dhikr.virtue)
                                 .font(Theme.display(13))
@@ -266,29 +261,41 @@ struct DhikrSessionView: View {
     private var bottomBar: some View {
         VStack(spacing: 14) {
             Button(action: step) {
+                // كعدّاد المسبحة: دائرةٌ رفيعة يُحبَّر منها من أعلاها بقدر ما عُدّ، والرقم
+                // حبرٌ على الورق، وعند تمام الذكر يتشرّب الحبر عند رأسها ويبقى أثره.
                 ZStack {
-                    ProgressRing(
-                        progress: 1 - Double(left) / Double(max(1, current.count)),
-                        color: color, lineWidth: 7, gradient: true, glow: true
-                    )
+                    DhikrInkCircle(progress: 1 - Double(left) / Double(max(1, current.count)))
+                        .padding(4)
+                        .overlay {
+                            if left == 0 {
+                                InkSoak(tint: Theme.ink, origin: UnitPoint(x: 0.5, y: 0),
+                                        mark: 5, ring: 13, spread: 44,
+                                        animated: soakedId == current.id)
+                                    .id("\(current.id)-\(soakToken)")
+                            }
+                        }
                     VStack(spacing: 0) {
                         Text(left.counterText)
                             .font(Theme.display(34, weight: .bold))
-                            .foregroundStyle(left == 0 ? color : Theme.ink)
-                            .contentTransition(.numericText(countsDown: true))
+                            .foregroundStyle(Theme.ink)
+                            .monospacedDigit()
+                            .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                         if current.count > 1 {
                             Text(loc("من %1$@", current.count.counterText))
                                 .font(Theme.display(11))
                                 .foregroundStyle(Theme.inkFaint)
                         }
                     }
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
                 .frame(width: 108, height: 108)
-                .background(Circle().fill(Theme.surfaceTint(color)))
-                .overlay(Circle().stroke(color.opacity(0.18), lineWidth: 1))
+                .background(Circle().fill(Theme.surface))
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(loc("العدّ"))
+            .accessibilityValue(loc("بقي %1$@ من %2$@", left.counterText, current.count.counterText))
+            .accessibilityHint(loc("اضغط مرّتين للعدّ"))
 
             // لو تخطّى المستخدم أذكارًا بالسحب ثم فرغ عدّ الأخير، لا «تالٍ» يسحب
             // إليه — فندلّه على ما بقي بدل تلميح لا يقود إلى شيء.
@@ -308,13 +315,16 @@ struct DhikrSessionView: View {
 
     private var completionOverlay: some View {
         ZStack {
-            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
+            // ورقٌ مصمت شبه معتم بدل الضباب: لا تمويه في لغة الحبر.
+            Theme.canvas.opacity(0.94).ignoresSafeArea()
             VStack(spacing: 18) {
+                // الإتمام حبرٌ يتشرّب في الورق ويبقى أثره: حلقة جفافٍ رفيعة وعلامةٌ بالحبر.
                 ZStack {
-                    InkSoak(tint: color, mark: 0, ring: 104)
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 62))
-                        .foregroundStyle(Theme.gradient(for: category.accent))
+                    InkSoak(tint: Theme.ink, mark: 0, ring: 84, spread: 140)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 30, weight: .regular))
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityHidden(true)
                 }
                 .frame(width: 150, height: 150)
                 Text(loc("تقبّل الله منك"))
@@ -332,7 +342,7 @@ struct DhikrSessionView: View {
                     } label: {
                         Text(loc("تم"))
                             .font(Theme.display(16, weight: .semibold))
-                            .gradientButton(Theme.gradient(for: category.accent), glow: color)
+                            .gradientButton()
                     }
                     .pressable()
                     Button {
@@ -341,16 +351,16 @@ struct DhikrSessionView: View {
                     } label: {
                         Text(loc("إعادة"))
                             .font(Theme.display(15, weight: .medium))
-                            .softButton(color)
+                            .softButton()
                     }
                     .pressable()
                 }
                 .padding(.top, 6)
             }
             .padding(28)
-            .background(CardSurface(radius: Theme.Radius.xl, elevation: .e3))
+            .background(CardSurface(radius: Theme.Radius.xl))
             .padding(36)
-            .transition(.scale(scale: 0.92).combined(with: .opacity))
+            .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
         }
         // ورقة حاجزة: قارئ الشاشة يبقى داخلها ولا يصل إلى زرّ العدّ خلفها.
         .accessibilityElement(children: .contain)
@@ -442,6 +452,8 @@ struct DhikrSessionView: View {
 
         if remaining[current.id] == 0 {
             Haptics.done(enabled: store.hapticsEnabled)
+            soakedId = current.id
+            soakToken += 1
             if isCategoryComplete {
                 store.markCompleted(categoryId: category.id)
                 WidgetCenter.shared.reloadAllTimelines()
@@ -549,5 +561,43 @@ struct DhikrSessionView: View {
     /// الصباح والمساء تشترك في ألفاظ ولا تشترك في بطاقاتها.
     private var walletCard: WalletCard? {
         WalletCardLibrary.cards.first { $0.dhikrCategory == category.id && $0.dhikrId == current.id }
+    }
+}
+
+// MARK: - دائرة الحبر
+
+/// عدّ الذكر الحاضر كدائرة المسبحة: دائرةٌ باهتة رفيعة، ويُحبَّر منها من أعلاها بقدر
+/// ما عُدّ، وفي رأس الحبر نقطةٌ صغيرة. مسطّحة: لا تدرّج ولا وهج.
+private struct DhikrInkCircle: View {
+    let progress: Double
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let p = min(1, max(0, progress))
+        GeometryReader { g in
+            let side = min(g.size.width, g.size.height)
+            let r = side / 2
+            let a = (p * 2 * .pi) - .pi / 2
+            ZStack {
+                Circle()
+                    .stroke(Theme.inkFaint.opacity(0.3), lineWidth: 1)
+                Circle()
+                    .trim(from: 0, to: p)
+                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                if p > 0 {
+                    Circle().fill(Theme.ink)
+                        .frame(width: 5, height: 5)
+                        .position(x: side / 2 + r * CGFloat(cos(a)), y: side / 2 + r * CGFloat(sin(a)))
+                }
+            }
+            .frame(width: side, height: side)
+            // `position` تنقلب في العربية والقوس لا ينقلب: تُرسم الحلقة يسارًا فيلتقيان.
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .animation(reduceMotion ? nil : Motion.snappy, value: progress)
+        .accessibilityHidden(true)
     }
 }

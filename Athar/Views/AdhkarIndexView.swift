@@ -6,11 +6,19 @@ struct AdhkarIndexView: View {
     @EnvironmentObject private var store: AtharStore
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
+    /// عدّ الجلسة يُحفظ في الإعدادات مباشرةً لا في المخزن المنشور، فيُعاد حسابه عند كل ظهور.
+    @State private var appearTick = 0
 
     /// الشاشةُ العريضة — اللوحُ، والهاتفُ المطويّ حين يُفتح.
     private var wide: Bool { sizeClass == .regular }
 
     private var filtered: [DhikrCategory] { AdhkarSearch.categories(matching: query) }
+
+    /// بابا اليوم: الصباح والمساء أوّلًا، بخطّ حبرٍ لما قيل منهما.
+    private static let dailyIds: Set<String> = ["morning", "evening"]
+
+    /// بداية نصّ الصفّ: هامش السطح + الأيقونة + الفُرجة — منها تبدأ الفواصل والأسطر التابعة.
+    private static let textInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
 
     /// الذكر المطابق في كل باب — من بحث عن «الحمد لله» كان يرى قائمة الأبواب كما هي
     /// بلا خبرٍ عمّا طابق ولا عن موضعه، فيفتح البابَ فيجد أوّله لا ما بحث عنه.
@@ -18,46 +26,45 @@ struct AdhkarIndexView: View {
         AdhkarSearch.firstMatch(in: category, query: query)
     }
 
+    /// ما قيل اليوم من تكرار الباب، من صفرٍ إلى واحد — من جلسة اليوم المحفوظة نفسها
+    /// التي تستأنف بها شاشة الذكر، والمكتمل واحد.
+    private func todayProgress(_ category: DhikrCategory) -> Double {
+        _ = appearTick
+        if store.completedToday.contains(category.id) { return 1 }
+        let defaults = store.defaults
+        guard category.totalRepetitions > 0,
+              AtharStore.isDayStamp(defaults.string(forKey: "athar.session.day.\(category.id)"), for: Date()),
+              let saved = defaults.dictionary(forKey: "athar.session.\(category.id)") as? [String: Int]
+        else { return 0 }
+        let done = category.items.reduce(0) { acc, item in
+            acc + (item.count - min(max(0, saved[item.id] ?? item.count), item.count))
+        }
+        return Double(done) / Double(category.totalRepetitions)
+    }
+
     var body: some View {
         MaybeStack(embedded: embedded) {
             ZStack {
                 AtharBackground()
                 ScrollView {
-                    // الشبكة الكسولة تخبّئ صفوفها فلا تُعاد صبغتها مع الطابع وإن مُرِّر
-                    // اللون قيمةً — والمفتاح يعيد بناءها، كما في «اليوم» و«الأقسام».
-                    LazyVStack(spacing: 12) {
-                        // أحدَ عشرَ بابًا في عمودٍ واحد على اللوح المفتوح: كلُّ صفٍّ
-                        // عرضُه سبعُمئة نقطة يحمل اسمًا وسطرًا وبقيّتُه بياض. عمودان
-                        // على الشاشة العريضة يُريان الأبوابَ كلَّها بلا تمرير.
-                        LazyVGrid(columns: wide
-                                  ? [GridItem(.flexible(), spacing: 12, alignment: .top),
-                                     GridItem(.flexible(), spacing: 12, alignment: .top)]
-                                  : [GridItem(.flexible(), spacing: 12, alignment: .top)],
-                                  spacing: 12) {
-                        ForEach(Array(filtered.enumerated()), id: \.element.id) { i, category in
-                            let match = firstMatch(in: category)
-                            NavigationLink {
-                                DhikrSessionView(category: category, startAt: match?.id)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    CategoryRow(category: category,
-                                                completed: store.completedToday.contains(category.id))
-                                    // سطرٌ من الذكر المطابق: يُرى ما طابق، ويُفتح الباب عليه.
-                                    if let match {
-                                        Text(match.text)
-                                            .font(Theme.dhikrFont(size: 14, scale: store.fontScale))
-                                            .foregroundStyle(Theme.inkSoft)
-                                            .lineLimit(2)
-                                            .multilineTextAlignment(.leading)
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                            .padding(.horizontal, 16)
-                                            .padding(.bottom, 12)
-                                    }
-                                }
+                    // فهرسٌ هادئ كفهرس المصحف: الأبواب صفوفًا على سطحٍ مسطّح بفواصل شعرية،
+                    // الأيقونة حبرٌ رفيع، وما قيل اليوم خطُّ حبرٍ ونقطة. لا بلاطات ملوّنة.
+                    // والمفتاح يعيد بناء المكدّس الكسول مع الطابع، كما في «اليوم» و«الأقسام».
+                    LazyVStack(spacing: 16) {
+                        if query.isEmpty {
+                            let daily = filtered.filter { Self.dailyIds.contains($0.id) }
+                            let rest = filtered.filter { !Self.dailyIds.contains($0.id) }
+                            if !daily.isEmpty {
+                                groupTitle(loc("أذكار اليوم"))
+                                inkGroup { rows(daily, showProgress: true) }
                             }
-                            .pressable()
-                            .appearStagger(i)
-                        }
+                            if !rest.isEmpty {
+                                groupTitle(loc("الأبواب"))
+                                    .padding(.top, 6)
+                                inkGroup { rows(rest, showProgress: false) }
+                            }
+                        } else if !filtered.isEmpty {
+                            inkGroup { rows(filtered, showProgress: false) }
                         }
 
                         if filtered.isEmpty {
@@ -68,6 +75,7 @@ struct AdhkarIndexView: View {
                     }
                     .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
                     .padding(.horizontal, Theme.gutter)
+                    .padding(.top, 8)
                     .padding(.bottom, 32)
                     .readableWidth(wide ? 1000 : 680)
                 }
@@ -77,52 +85,160 @@ struct AdhkarIndexView: View {
             // كل شاشات التطبيق بعنوان مضمَّن، والمصحف يجمعه مع البحث بالشكل نفسه.
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: loc("ابحث في الأذكار"))
+            .onAppear { appearTick += 1 }
         }
+    }
+
+    /// صفوف الأبواب داخل سطحٍ واحد. وعلى الشاشة العريضة عمودان داخل السطح نفسه،
+    /// كفهرس السور: صفٌّ عرضه سبعمئة نقطة يحمل اسمًا وسطرًا وبقيّته بياض.
+    @ViewBuilder
+    private func rows(_ items: [DhikrCategory], showProgress: Bool) -> some View {
+        if wide && items.count > 1 {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 0, alignment: .top),
+                                GridItem(.flexible(), spacing: 0, alignment: .top)],
+                      spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, category in
+                    link(category, divider: i >= 2, showProgress: showProgress)
+                }
+            }
+        } else {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, category in
+                    link(category, divider: i > 0, showProgress: showProgress)
+                }
+            }
+        }
+    }
+
+    private func link(_ category: DhikrCategory, divider: Bool, showProgress: Bool) -> some View {
+        let match = firstMatch(in: category)
+        return VStack(spacing: 0) {
+            if divider { SettingsDivider(inset: Self.textInset) }
+            NavigationLink {
+                DhikrSessionView(category: category, startAt: match?.id)
+            } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    CategoryRow(category: category,
+                                completed: store.completedToday.contains(category.id),
+                                plain: true,
+                                progress: showProgress ? todayProgress(category) : nil)
+                    // سطرٌ من الذكر المطابق: يُرى ما طابق، ويُفتح الباب عليه.
+                    if let match {
+                        Text(match.text)
+                            .font(Theme.dhikrFont(size: 14, scale: store.fontScale))
+                            .foregroundStyle(Theme.inkSoft)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, Self.textInset)
+                            .padding(.trailing, Theme.Space.lg)
+                            .padding(.bottom, 12)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            // صفٌّ داخل سطحٍ مقسوم: لا ينكمش وحده بين جيرانه.
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// سطحٌ مسطّح واحد بحدٍّ شعري، بلا صبغة ولا ظلّ — كفهرس المصحف.
+    private func inkGroup<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(spacing: 0) { content() }
+            .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+    }
+
+    private func groupTitle(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.display(13, weight: .semibold))
+            .foregroundStyle(Theme.inkSoft)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
+/// صفّ باب الأذكار بلغة الحبر: أيقونةٌ بالحبر الليّن، والعنوان ووصفه، ونقطة حبرٍ
+/// تمتلئ إذا تمّ الباب اليوم. `plain` صفٌّ داخل سطحٍ مقسوم (الفهرس)، وبدونه بطاقةٌ
+/// مستقلّة بحدٍّ شعري (حيث يُعرض الباب وحده). و`progress` خطُّ حبرٍ لما قيل اليوم.
 struct CategoryRow: View {
     let category: DhikrCategory
     var completed: Bool
-    /// لون القسم يُقرأ عند الإنشاء في جسد الأب لا داخل الصف: الصف قيمةٌ متساوية قبل تبديل
-    /// الطابع وبعده، فلو قرأ اللون ساكنًا في جسده لبقيت أيقونته خضراء بعد اختيار الوردي.
-    let color: Color
+    var plain: Bool = false
+    var progress: Double? = nil
 
-    init(category: DhikrCategory, completed: Bool, color: Color? = nil) {
+    /// `color` باقٍ للتوافق مع من يمرّر لون القسم؛ الصفّ حبرٌ لا يُصبغ.
+    init(category: DhikrCategory, completed: Bool, color: Color? = nil,
+         plain: Bool = false, progress: Double? = nil) {
         self.category = category
         self.completed = completed
-        self.color = color ?? Theme.accent(for: category.accent)
+        self.plain = plain
+        self.progress = progress
+    }
+
+    private var dotState: InkDot.State {
+        if completed { return .inked }
+        if let progress, progress > 0 { return .current }
+        return .upcoming
     }
 
     var body: some View {
-        AtharCard(padding: 16) {
-            HStack(spacing: 14) {
-                IconChip(icon: category.icon, tint: color, size: .lg)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(category.title)
-                            .font(Theme.display(17, weight: .semibold))
-                            .foregroundStyle(Theme.ink)
-                        if completed {
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 13))
-                                .foregroundStyle(color)
-                        }
-                        Spacer()
-                    }
-                    Text(category.subtitle)
-                        .font(Theme.display(12))
-                        .foregroundStyle(Theme.inkSoft)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.inkFaint)
-            }
+        if plain {
+            content
+                .padding(.horizontal, Theme.Space.lg)
+                .padding(.vertical, 13)
+                .frame(minHeight: 56)
+        } else {
+            AtharCard(padding: 16) { content }
         }
+    }
+
+    private var content: some View {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            IconChip(icon: category.icon, size: .sm)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(category.title)
+                    .font(Theme.display(plain ? 15 : 17, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                Text(category.subtitle)
+                    .font(Theme.display(12))
+                    .foregroundStyle(Theme.inkFaint)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let progress {
+                    InkStroke(progress: progress, weight: 1.5)
+                        .frame(maxWidth: 180)
+                        .padding(.top, 6)
+                }
+            }
+
+            Spacer(minLength: Theme.Space.sm)
+
+            // الحالة نقطة حبر: حلقةٌ تنتظر، وقلبٌ صغير لما بدأ، وقرصٌ لما تمّ.
+            if completed || progress != nil {
+                InkDot(state: dotState, size: 9)
+            }
+
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(loc("%1$@، %2$@", category.title, category.subtitle))
+        .accessibilityValue(accessibilityState)
+    }
+
+    private var accessibilityState: String {
+        if completed { return loc("تمّ اليوم") }
+        if let progress, progress > 0 {
+            return loc("%1$@٪ من التكرار", Int(progress * 100).counterText)
+        }
+        return ""
     }
 }
 

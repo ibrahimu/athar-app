@@ -16,15 +16,13 @@ struct PhrasePagerView: View {
 
     private var safeIndex: Int { max(0, min(index, phrases.count - 1)) }
     private var current: Phrase? { phrases.isEmpty ? nil : phrases[safeIndex] }
-    private var tint: Color { Theme.accent(for: current?.category.accentKey ?? "gold") }
     private var direction: LayoutDirection {
         AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection
     }
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
-                .animation(Motion.gentle, value: current?.category)
+            AtharBackground()
 
             VStack(spacing: 0) {
                 TabView(selection: $index) {
@@ -69,14 +67,12 @@ struct PhrasePagerView: View {
     // MARK: الصفحة
 
     private func page(_ phrase: Phrase) -> some View {
-        let accent = Theme.accent(for: phrase.category.accentKey)
-        return ScrollView {
+        ScrollView {
             VStack(spacing: 22) {
+                // الصنف سطرٌ خافت فوق النصّ، لا رقاقةٌ مصبوغة.
                 Label(phrase.category.title, systemImage: phrase.category.icon)
                     .font(Theme.display(12, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 14).padding(.vertical, 7)
-                    .background(Capsule().fill(accent.opacity(0.12)))
+                    .foregroundStyle(Theme.inkFaint)
 
                 // النصّ الشرعي بحبر الصفحة — لا يُلوَّن ولا يُقصّ. الآية بخطّ المصحف إن اختير،
                 // وبلا تحديد نصّ: نصّ المجمع بترميزه لا يُنسخ، والنسخ بزرّه من نصّ التطبيق.
@@ -130,15 +126,15 @@ struct PhrasePagerView: View {
                     copied = true; copyGeneration += 1
                 } label: {
                     barLabel(copied ? loc("تم النسخ") : loc("نسخ"), icon: copied ? "checkmark" : "doc.on.doc")
-                        .foregroundStyle(copied ? Theme.success : tint)
+                        .foregroundStyle(copied ? Theme.ink : Theme.inkSoft)
                 }
                 .buttonStyle(.plain)
                 ShareLink(item: phrase.shareText) {
-                    barLabel(loc("مشاركة"), icon: "square.and.arrow.up").foregroundStyle(tint)
+                    barLabel(loc("مشاركة"), icon: "square.and.arrow.up").foregroundStyle(Theme.inkSoft)
                 }
                 .buttonStyle(.plain)
                 Button { designing = phrase } label: {
-                    barLabel(loc("بطاقة صورة"), icon: "photo").foregroundStyle(tint)
+                    barLabel(loc("بطاقة صورة"), icon: "photo").foregroundStyle(Theme.inkSoft)
                 }
                 .buttonStyle(.plain)
             }
@@ -148,7 +144,8 @@ struct PhrasePagerView: View {
         .padding(.horizontal, 14)
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(.ultraThinMaterial)
+        // ورقٌ مصمت تحت شعرة، لا ضباب.
+        .background(Theme.canvas.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 0.5) }
         .environment(\.layoutDirection, direction)
     }
@@ -166,7 +163,7 @@ struct PhrasePagerView: View {
                 .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint.opacity(0.5))
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(Theme.surface))
-                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
+                .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.75))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

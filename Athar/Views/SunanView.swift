@@ -9,12 +9,11 @@ struct SunanView: View {
     @State private var selected: SunnahPrayer?
     @State private var times: PrayerTimes?
 
-    private var tint: Color { Theme.accent(for: "dawn") }
     private let prayers: [Prayer] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint, secondary: Theme.gold)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 18) {
                     hero.appearStagger(0)
@@ -36,7 +35,7 @@ struct SunanView: View {
         .toolbar(isRootTab ? .visible : .hidden, for: .tabBar)
         .onAppear { times = store.prayerTimes(for: Date()) }
         .sheet(item: $selected) { s in
-            SunnahDetailSheet(sunnah: s, tint: tint)
+            SunnahDetailSheet(sunnah: s)
                 .presentationDetents([.medium, .large])
                 .atharSheetChrome()
         }
@@ -45,10 +44,10 @@ struct SunanView: View {
     // MARK: البطاقة العليا
 
     private var hero: some View {
-        AtharCard(padding: 18, elevation: .e2, tint: tint) {
+        AtharCard(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    IconChip(icon: AppTab.sunan.icon, tint: tint, size: .lg)
+                    IconChip(icon: AppTab.sunan.icon, size: .lg)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(loc("%1$@ ركعة في اليوم والليلة", SunanLibrary.muakkadahCount.counterText))
                             .font(Theme.display(18, weight: .bold))
@@ -58,7 +57,7 @@ struct SunanView: View {
                             .foregroundStyle(Theme.inkSoft)
                     }
                 }
-                Capsule().fill(Theme.goldGradient).frame(width: 46, height: 3).opacity(0.8)
+                Rectangle().fill(Theme.hairline).frame(width: 46, height: 0.75)
                 Text(SunanLibrary.twelveHadith.text)
                     .font(Theme.dhikrFont(size: 17, scale: store.fontScale))
                     .foregroundStyle(Theme.ink)
@@ -76,7 +75,7 @@ struct SunanView: View {
 
     private var timeline: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("يومك مع الرواتب"), tint: tint)
+            SectionHeader(title: loc("يومك مع الرواتب"))
             SettingsCard {
                 ForEach(Array(prayers.enumerated()), id: \.element) { i, p in
                     prayerRow(p)
@@ -88,18 +87,19 @@ struct SunanView: View {
 
     /// صفّ فريضة: رواتبها القبلية في البداية، ثم الفريضة ووقتها، ثم البعدية.
     private func prayerRow(_ p: Prayer) -> some View {
-        let color = Theme.accent(for: p.accentKey)
         let before = SunanLibrary.before(p)
         let after = SunanLibrary.after(p)
         return HStack(spacing: 10) {
-            pillColumn(before, label: loc("قبل"), color: color)
+            pillColumn(before, label: loc("قبل"))
                 .frame(width: 64, alignment: .center)
 
             VStack(spacing: 4) {
-                ZStack {
-                    Circle().fill(color.opacity(0.13)).frame(width: 46, height: 46)
-                    Image(systemName: p.icon).font(.system(size: 18, weight: .medium)).foregroundStyle(color)
-                }
+                // أيقونة الفريضة حبرٌ رفيع بلا دائرةٍ ملوّنة.
+                Image(systemName: p.icon)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Theme.inkSoft)
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
                 Text(p.title).font(Theme.display(14, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(times?[p].map(clock) ?? "—")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -108,34 +108,37 @@ struct SunanView: View {
             }
             .frame(maxWidth: .infinity)
 
-            pillColumn(after, label: loc("بعد"), color: color)
+            pillColumn(after, label: loc("بعد"))
                 .frame(width: 64, alignment: .center)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
     }
 
-    private func pillColumn(_ items: [SunnahPrayer], label: String, color: Color) -> some View {
+    private func pillColumn(_ items: [SunnahPrayer], label: String) -> some View {
         VStack(spacing: 5) {
             if items.isEmpty {
                 Text("—").font(Theme.display(12)).foregroundStyle(Theme.hairline)
             } else {
-                ForEach(items) { s in pill(s, color: color) }
+                ForEach(items) { s in pill(s) }
             }
             Text(label).font(Theme.display(10)).foregroundStyle(Theme.inkFaint)
         }
     }
 
-    /// رقاقة راتبة: العدد كبير، المؤكّدة ممتلئة بلون الفريضة والمستحبّة مفرَّغة.
-    private func pill(_ s: SunnahPrayer, color: Color) -> some View {
+    /// رقاقة راتبة بلغة نقطة الحبر: المؤكّدة مُحبَّرة مصمتة، والمستحبّة حلقةٌ شعرية فارغة.
+    private func pill(_ s: SunnahPrayer) -> some View {
         let strong = s.emphasis == .muakkadah
         return Button { selected = s; Haptics.tap(enabled: store.hapticsEnabled) } label: {
             Text(s.rakaat)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundStyle(strong ? Theme.onAccent : color)
+                .font(Theme.display(15, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(strong ? Theme.surface : Theme.inkSoft)
                 .frame(width: 44, height: 30)
-                .background(Capsule().fill(strong ? color : color.opacity(0.08)))
-                .overlay(Capsule().strokeBorder(color.opacity(strong ? 0 : 0.6), lineWidth: 1))
+                .background(Capsule().fill(strong ? Theme.ink : Theme.surface))
+                .overlay(Capsule().strokeBorder(strong ? Color.clear : Theme.inkFaint.opacity(0.7), lineWidth: 1))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .pressable(scale: 0.92)
         .accessibilityLabel(loc("%1$@ — %2$@ ركعة، %3$@", s.title, s.rakaat, s.emphasis.title))
@@ -153,9 +156,10 @@ struct SunanView: View {
 
     private func legendItem(filled: Bool, text: String) -> some View {
         HStack(spacing: 6) {
-            Capsule().fill(filled ? tint : tint.opacity(0.08))
-                .overlay(Capsule().strokeBorder(tint.opacity(filled ? 0 : 0.6), lineWidth: 1))
+            Capsule().fill(filled ? Theme.ink : Theme.surface)
+                .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.inkFaint.opacity(0.7), lineWidth: 1))
                 .frame(width: 22, height: 12)
+                .accessibilityHidden(true)
             Text(text).font(Theme.display(11)).foregroundStyle(Theme.inkSoft)
         }
     }
@@ -164,11 +168,11 @@ struct SunanView: View {
 
     private var othersSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("سنن أخرى للصلاة"), tint: tint)
+            SectionHeader(title: loc("سنن أخرى للصلاة"))
             SettingsCard {
                 ForEach(Array(SunanLibrary.others.enumerated()), id: \.element.id) { i, s in
                     Button { selected = s; Haptics.tap(enabled: store.hapticsEnabled) } label: {
-                        SettingsRow(icon: s.icon, tint: tint, title: s.title,
+                        SettingsRow(icon: s.icon, title: s.title,
                                     subtitle: loc("%1$@ ركعة · %2$@", s.rakaat, s.emphasis.title)) {
                             Image(systemName: "chevron.forward")
                                 .font(.system(size: 12, weight: .semibold))
@@ -201,20 +205,19 @@ struct SunanView: View {
 
 private struct SunnahDetailSheet: View {
     let sunnah: SunnahPrayer
-    let tint: Color
     @EnvironmentObject private var store: AtharStore
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack {
-            AtharBackground(tint: tint)
+            AtharBackground()
             ScrollView {
                 VStack(spacing: 16) {
                     // مقبض السحب من النظام (كسوة الأوراق) — لا مقبضٌ ثانٍ مرسوم.
-                    AtharCard(padding: 18, elevation: .e2, tint: tint) {
+                    AtharCard(padding: 18) {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 12) {
-                                IconChip(icon: sunnah.icon, tint: tint, size: .lg)
+                                IconChip(icon: sunnah.icon, size: .lg)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(sunnah.title).font(Theme.display(20, weight: .bold)).foregroundStyle(Theme.ink)
                                     Text(loc("%1$@ ركعة · %2$@", sunnah.rakaat, sunnah.emphasis.title))
@@ -231,7 +234,7 @@ private struct SunnahDetailSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        SettingsGroupTitle(text: loc("الدليل"), tint: tint)
+                        SettingsGroupTitle(text: loc("الدليل"))
                         ForEach(sunnah.evidence, id: \.self) { e in
                             AtharCard(padding: 16) {
                                 VStack(alignment: .leading, spacing: 8) {
