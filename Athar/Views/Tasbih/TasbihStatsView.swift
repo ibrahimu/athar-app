@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - إحصاء التسبيح
 //
-// صفحةٌ هادئة بلغة الحبر: «السُّبحة» — تسبيح اليوم حبّاتٌ على خيطٍ بطول الهدف ومسطرةُ
-// ساعاته — ثم اختيار الهدف، ثم سبعُ سُبَحٍ معلّقة للأيام الأخيرة. الأرقام كلها من خانات
+// صفحةٌ هادئة بلغة الحبر: «السُّبحة» — تسبيح اليوم حبّاتٌ على خيطٍ أفقيّ وشعرةُ
+// ساعاته — ثم اختيار الهدف، ثم سبعة خيوطٍ قصيرة للأيام الأخيرة. الأرقام كلها من خانات
 // الساعات التي تكتبها المسبحة والودجة والساعة، فما قبل هذه الميزة لا يظهر هنا.
 
 struct TasbihStatsView: View {
@@ -45,16 +45,17 @@ struct TasbihStatsView: View {
                         Haptics.tap(enabled: store.hapticsEnabled)
                     } label: {
                         Text(g.counterText)
-                            .font(Theme.display(14, weight: .semibold))
-                            .foregroundStyle(selected ? Theme.onAccent : Theme.inkSoft)
+                            .font(Theme.display(14, weight: selected ? .bold : .medium))
+                            .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(
                                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                    .fill(selected ? Theme.accent : Theme.surface)
+                                    .fill(Theme.surface)
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                    .strokeBorder(selected ? Color.clear : Theme.hairline, lineWidth: 0.5)
+                                    .strokeBorder(selected ? Theme.ink : Theme.hairline,
+                                                  lineWidth: selected ? 1 : 0.5)
                             )
                     }
                     .buttonStyle(.plain)
@@ -84,11 +85,11 @@ struct TasbihStatsView: View {
 
         return VStack(alignment: .leading, spacing: Theme.Space.md) {
             Text(loc("آخر سبعة أيام"))
-                .font(Theme.display(17, weight: .bold))
-                .foregroundStyle(Theme.ink)
+                .font(Theme.display(13, weight: .medium))
+                .foregroundStyle(Theme.inkFaint)
                 .accessibilityAddTraits(.isHeader)
 
-            // الأقدم في البداية (يمينًا) واليوم في النهاية، على اتجاه القراءة.
+            // سطرٌ لكل يوم، الأقدم أوّلًا واليوم آخرًا.
             TasbihWeekStrands(days: days, goal: goal)
 
             Rectangle().fill(Theme.hairline).frame(height: 0.5)
@@ -112,7 +113,7 @@ struct TasbihStatsView: View {
                 .font(Theme.display(11, weight: .medium))
                 .foregroundStyle(Theme.inkFaint)
             Text(value)
-                .font(.system(size: Theme.scaled(17), weight: .bold, design: .rounded))
+                .font(Theme.display(17, weight: .bold))
                 .foregroundStyle(Theme.ink)
         }
         .accessibilityElement(children: .combine)

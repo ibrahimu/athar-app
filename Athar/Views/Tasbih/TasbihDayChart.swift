@@ -2,18 +2,10 @@ import SwiftUI
 
 // MARK: - السُّبحة: تسبيح اليوم حبّاتٌ على خيط
 //
-// لا أعمدة ولا محاور. اليومُ خيطٌ رفيعٌ من الحبر يبدأ من جهة القراءة، تُنظَم عليه
-// الحبّات: كل ثلاثٍ وثلاثين حبّةً تُغلق حلقةً كحلقات المسبحة، فإذا تمّت الحلقة
-// عُقدت على الخيط عقدةً مصمتة صغيرة، وبقيت الحلقة الجارية مفتوحةً حبّاتٍ حول دائرة:
-// ما سُبّح منها مُحبَّر، وما بقي باهت. وبعدها حلقاتُ الهدف التي لم تُسبَّح بعد
-// حلقاتٌ فارغة باهتة، فيُرى طولُ الخيط المقصود (الهدف) وما تشرّب منه الحبر.
-// وعند نهاية الهدف «شاهدٌ» يتدلّى من الخيط كشاهد المسبحة، فإذا بُلغ ترك الحبرُ أثرَه.
-//
-// والأعداد الكبيرة تبقى مقروءة: إذا ضاق الخيط صارت كل ثلاث عقدٍ (٩٩ — مسبحةٌ تامّة)
-// عقدةً واحدةً أكبر، فإذا ضاق أيضًا جُمع أوّلها عقدةً واحدة كُتب فوقها عدد حبّاتها.
-//
-// والساعات خفيّة: مسطرةٌ رفيعة من نقط الحبر لساعات اليوم الأربع والعشرين، يُحبَّر فيها
-// ما وقعت فيه حبّاتُ الحلقة المختارة — ولمسُ عقدةٍ يختارها.
+// لا أعمدة ولا محاور. اليومُ خيطٌ أفقيٌّ رفيع من الحبر يعبر البطاقة، يبدأ من جهة القراءة
+// (اليمين). عليه في الوسط: الحلقات التامّة عُقدًا مصمتة في كلٍّ منها «33»، ثم الحلقة
+// الجارية حبّاتٍ صغيرة (المحبَّر ما سُبّح والباهت ما بقي إلى الثلاث والثلاثين)، ثم ما بقي
+// من الهدف حلقاتٍ فارغة باهتة. وتحته شعرةٌ واحدة للساعات عليها شَرطُ حبرٍ لما سُبّح فيه.
 //
 // `compact`: سطرٌ واحد للرئيسية — خيطٌ بطول الهدف، مُحبَّرٌ بقدر التسبيح، وعقدُه عليه.
 
@@ -59,208 +51,146 @@ struct TasbihDayChart: View {
 
 // MARK: - نموذج الخيط
 
-/// نموذجٌ خالص يرتّب عناصر السُّبحة على خيطٍ بعرضٍ معلوم، بإحداثيات «القراءة»:
-/// x يزيد في اتجاه القراءة، ويقلبه الرسمُ في العربية.
-struct TasbihStrandLayout {
+/// نموذجٌ خالص يرتّب السُّبحة على خيطٍ أفقيّ بعرضٍ معلوم، بإحداثيات «القراءة»
+/// (x يزيد في اتجاه القراءة، ويقلبه الرسمُ في العربية فيبدأ الخيط من اليمين).
+///
+/// ثلاث مجموعات في وسط الخيط، بينها فُرَجٌ متساوية:
+/// ١. الحلقات التامّة عُقدًا مصمتة في كلٍّ منها «33». فإن لم تتّسع صارت عقدةً واحدة
+///    مستطيلة الطرفين كُتب فيها عددُ حبّاتها كلّه.
+/// ٢. الحلقة الجارية حبّاتٍ صغيرةً على الخيط: المحبَّر ما سُبّح، والحلقة الباهتة ما بقي
+///    إلى تمام الثلاث والثلاثين.
+/// ٣. ما بقي من الهدف: حلقاتٌ فارغة باهتة، فإن لم تتّسع فخيطٌ باهتٌ قصير ينتهي بحبّة.
+struct TasbihStrand {
     static let loop = 33
 
-    enum Kind: Equatable {
-        /// حلقةٌ تامّة معقودة.
-        case knot
-        /// ثلاث حلقاتٍ تامّة (٩٩) في عقدةٍ أكبر.
-        case misbaha
-        /// عقدةٌ تجمع ما لم يتّسع له الخيط من أوّل اليوم، وفوقها عدد حبّاتها.
-        case tally(Int)
-        /// الحلقة الجارية مفتوحةً حبّاتٍ حول دائرة.
-        case ring
-        /// حلقةٌ من الهدف لم تُسبَّح بعد.
-        case pending
-        /// ثلاث حلقاتٍ من الهدف لم تُسبَّح بعد.
-        case pendingMisbaha
+    static let knot: CGFloat = 18
+    static let pendingKnot: CGFloat = 10
+    static let knotGap: CGFloat = 4
+    private static let groupGap: CGFloat = 14
+    private static let margin: CGFloat = 4
+
+    enum Done: Equatable {
+        case none
+        /// عُقدٌ مفردة بعددها.
+        case knots(Int)
+        /// عقدةٌ واحدة تجمع ما تمّ، وعرضها.
+        case tally(beads: Int, width: CGFloat)
     }
 
-    struct Item: Identifiable {
-        let id: Int
-        let kind: Kind
-        /// مدى الحبّات [lo, hi) من أوّل اليوم.
-        let lo: Int
-        let hi: Int
-        /// مركز العنصر على الخيط بإحداثيات القراءة.
-        let x: CGFloat
-        /// العرض الذي يشغله على الخيط.
-        let width: CGFloat
-
-        var isDone: Bool {
-            switch kind { case .pending, .pendingMisbaha: return false; default: return true }
-        }
+    enum Pending: Equatable {
+        case none
+        case knots(Int)
+        /// خيطٌ باهتٌ قصير ينتهي بحبّة — حين لا تتّسع الحلقات.
+        case stub
     }
 
     let count: Int
     let goal: Int
-    let items: [Item]
-    /// الحبّات المحبَّرة في الحلقة الجارية.
-    let ringFilled: Int
-    let ringDiameter: CGFloat
-    /// بداية الخيط ونهايته.
-    let threadStart: CGFloat
-    let threadEnd: CGFloat
-    /// موضع الشاهد (نهاية الهدف).
-    let tasselX: CGFloat
-    /// حبّة الهدف داخل الحلقة الجارية إن وقع الهدف في وسطها.
-    let goalBeadInRing: Int?
+    let done: Done
+    /// حبّات الحلقة الجارية المحبَّرة، و nil إن لم تُرسم (بُلغ الهدف عند تمام حلقة).
+    let current: Int?
+    let pending: Pending
+    let beadPitch: CGFloat
 
-    var ring: Item? { items.first { $0.kind == .ring } }
+    /// بدايات المجموعات ونهاية المحتوى بإحداثيات القراءة.
+    let doneStart: CGFloat
+    let beadsStart: CGFloat
+    let pendingStart: CGFloat
+    let contentEnd: CGFloat
+    /// آخر موضعٍ مُحبَّر على الخيط — إليه يمتدّ الحبر.
+    let inkEnd: CGFloat
+
     var reachedGoal: Bool { count >= goal }
 
-    init(count rawCount: Int, goal rawGoal: Int, width: CGFloat, ringDiameter: CGFloat = 56) {
+    private static let stubWidth: CGFloat = 28
+
+    init(count rawCount: Int, goal rawGoal: Int, width: CGFloat) {
+        let L = Self.loop
         let count = max(0, rawCount)
         let goal = max(1, rawGoal)
-        let L = Self.loop
         self.count = count
         self.goal = goal
-        self.ringDiameter = ringDiameter
 
-        // الحلقة الجارية: الناقصة إن وُجدت، وإلا آخر حلقةٍ تمّت تبقى مفتوحةً ليُرى تمامها.
-        let done = count / L
+        let doneLoops = count / L
         let rem = count % L
-        let ci = rem > 0 ? done : max(0, done - 1)
-        let filled = rem > 0 ? rem : (count > 0 ? L : 0)
+        let showCurrent = !(rem == 0 && count >= goal && count > 0)
         let goalLoops = (goal + L - 1) / L
-        let pendingLoops = max(0, goalLoops - ci - 1)
+        let pendingLoops = max(0, goalLoops - doneLoops - (showCurrent ? 1 : 0))
 
-        let pad: CGFloat = 8
-        let gap: CGFloat = 10
-        let tasselRoom: CGFloat = 12
-        let avail = max(40, width - 2 * pad - ringDiameter - 2 * gap - tasselRoom)
+        let avail = max(80, width - 2 * Self.margin)
+        // الحبّات لا تأخذ أكثر من نصف الخيط تقريبًا، ولا تضيق عن مسافةٍ تُقرأ.
+        let pitch = min(7, max(4.6, avail * 0.52 / CGFloat(L)))
+        let beadsW = showCurrent ? pitch * CGFloat(L) : 0
 
-        // وحدات الخيط قبل الحلقة وبعدها بأوزانها؛ العقدة الكبيرة أعرض مرّةً ونصفًا.
-        struct Unit { var kind: Kind; var lo: Int; var hi: Int; var weight: CGFloat }
+        let kStep = Self.knot + Self.knotGap
+        let pStep = Self.pendingKnot + Self.knotGap
+        func knotsW(_ n: Int, step: CGFloat, d: CGFloat) -> CGFloat { n > 0 ? CGFloat(n - 1) * step + d : 0 }
 
-        func doneUnits(grouped: Bool) -> [Unit] {
-            guard ci > 0 else { return [] }
-            if !grouped {
-                return (0..<ci).map { Unit(kind: .knot, lo: $0 * L, hi: ($0 + 1) * L, weight: 1) }
+        var groups = (doneLoops > 0 ? 1 : 0) + (showCurrent ? 1 : 0) + (pendingLoops > 0 ? 1 : 0)
+        var room = avail - beadsW - CGFloat(max(0, groups - 1)) * Self.groupGap
+
+        // ١. الحلقات التامّة.
+        var done: Done = .none
+        var doneW: CGFloat = 0
+        if doneLoops > 0 {
+            let reserve: CGFloat = pendingLoops > 0 ? Self.stubWidth : 0
+            let full = knotsW(doneLoops, step: kStep, d: Self.knot)
+            if full <= room - reserve {
+                done = .knots(doneLoops); doneW = full
+            } else {
+                let beads = doneLoops * L
+                let w = max(Self.knot + 12, CGFloat(beads.counterText.count) * 6.5 + 14)
+                done = .tally(beads: beads, width: w); doneW = w
             }
-            let groups = ci / 3
-            var u = (0..<groups).map { Unit(kind: .misbaha, lo: $0 * 3 * L, hi: ($0 + 1) * 3 * L, weight: 1.5) }
-            for k in (groups * 3)..<ci { u.append(Unit(kind: .knot, lo: k * L, hi: (k + 1) * L, weight: 1)) }
-            return u
+            room -= doneW
         }
 
-        func pendingUnits(grouped: Bool) -> [Unit] {
-            guard pendingLoops > 0 else { return [] }
-            let first = ci + 1
-            if !grouped {
-                return (0..<pendingLoops).map {
-                    Unit(kind: .pending, lo: (first + $0) * L, hi: (first + $0 + 1) * L, weight: 1)
-                }
-            }
-            // الحلقات القريبة مفردةً لتكمل الحلقة الجارية مسبحتها، ثم الباقي ثلاثًا ثلاثًا.
-            let singles = min(pendingLoops, (3 - (ci + 1) % 3) % 3)
-            var u = (0..<singles).map {
-                Unit(kind: .pending, lo: (first + $0) * L, hi: (first + $0 + 1) * L, weight: 1)
-            }
-            var k = first + singles
-            while k < first + pendingLoops {
-                let n = min(3, first + pendingLoops - k)
-                u.append(Unit(kind: n == 3 ? .pendingMisbaha : .pending,
-                              lo: k * L, hi: (k + n) * L, weight: n == 3 ? 1.5 : 1))
-                k += n
-            }
-            return u
+        // ٣. ما بقي من الهدف.
+        var pending: Pending = .none
+        var pendingW: CGFloat = 0
+        if pendingLoops > 0 {
+            let full = knotsW(pendingLoops, step: pStep, d: Self.pendingKnot)
+            if full <= room { pending = .knots(pendingLoops); pendingW = full }
+            else if room >= Self.stubWidth { pending = .stub; pendingW = Self.stubWidth }
+            else { groups -= 1 }
         }
 
-        let maxBase: CGFloat = 16
-        let minBase: CGFloat = 9
-        var before: [Unit] = []
-        var after: [Unit] = []
-        var base: CGFloat = maxBase
-        var fitted = false
-        for (gDone, gPending) in [(false, false), (true, false), (true, true)] {
-            let b = doneUnits(grouped: gDone)
-            let a = pendingUnits(grouped: gPending)
-            let w = (b + a).reduce(0) { $0 + $1.weight }
-            let fit = w > 0 ? avail / w : maxBase
-            if fit >= minBase {
-                before = b; after = a; base = min(maxBase, fit); fitted = true
-                break
-            }
-        }
-        if !fitted {
-            // ما زال أطول من الخيط: تُجمع أوائل اليوم في عقدةٍ واحدةٍ يُكتب تحتها عددها.
-            before = doneUnits(grouped: true)
-            after = pendingUnits(grouped: true)
-            base = minBase
-            let afterW = after.reduce(0) { $0 + $1.weight }
-            // ما بعد الحلقة لا يأخذ أكثر من نصف الخيط.
-            let afterRoom = min(afterW * base, avail / 2)
-            if afterW * base > afterRoom {
-                let keep = max(0, Int(afterRoom / (base * 1.5)))
-                after = Array(after.prefix(keep))
-            }
-            let room = avail - after.reduce(0) { $0 + $1.weight } * base
-            let slots = max(1, Int(room / (base * 1.5)))
-            if before.count > slots {
-                let merged = before.prefix(before.count - slots + 1)
-                let lo = merged.first?.lo ?? 0
-                let hi = merged.last?.hi ?? 0
-                before = [Unit(kind: .tally(hi - lo), lo: lo, hi: hi, weight: 1.5)]
-                    + before.suffix(slots - 1)
-            }
-        }
+        let gaps = CGFloat(max(0, groups - 1)) * Self.groupGap
+        let contentW = doneW + beadsW + pendingW + gaps
+        var x = max(Self.margin, (width - contentW) / 2)
 
-        var items: [Item] = []
-        var cursor = pad
-        var id = 0
-        for u in before {
-            let w = u.weight * base
-            items.append(Item(id: id, kind: u.kind, lo: u.lo, hi: u.hi, x: cursor + w / 2, width: w))
-            cursor += w; id += 1
-        }
-        cursor += gap
-        items.append(Item(id: id, kind: .ring, lo: ci * L, hi: (ci + 1) * L,
-                          x: cursor + ringDiameter / 2, width: ringDiameter + gap))
-        id += 1
-        cursor += ringDiameter + gap
-        for u in after {
-            let w = u.weight * base
-            items.append(Item(id: id, kind: u.kind, lo: u.lo, hi: u.hi, x: cursor + w / 2, width: w))
-            cursor += w; id += 1
-        }
+        self.doneStart = x
+        if doneW > 0 { x += doneW + Self.groupGap }
+        self.beadsStart = x
+        if beadsW > 0 { x += beadsW + (pendingW > 0 ? Self.groupGap : 0) }
+        else if doneW > 0 && pendingW == 0 { x -= Self.groupGap }
+        self.pendingStart = x
+        x += pendingW
+        self.contentEnd = x
 
-        self.items = items
-        self.ringFilled = filled
-        self.threadStart = pad
-        self.threadEnd = cursor + tasselRoom / 2
+        self.done = done
+        self.pending = pending
+        self.current = showCurrent ? rem : nil
+        self.beadPitch = pitch
 
-        // الشاهد بعد العنصر الذي يحمل حبّة الهدف الأخيرة.
-        let goalBead = goal - 1
-        let host = items.first { goalBead >= $0.lo && goalBead < $0.hi } ?? items.last
-        if let host {
-            self.tasselX = min(cursor + tasselRoom / 2, host.x + host.width / 2)
+        // الحبر يمتدّ من أوّل الخيط إلى آخر حبّةٍ مسبَّحة.
+        if count == 0 {
+            self.inkEnd = 0
+        } else if showCurrent && rem > 0 {
+            self.inkEnd = beadsStart + (CGFloat(rem) - 0.5) * pitch
+        } else if doneW > 0 {
+            self.inkEnd = doneStart + doneW
         } else {
-            self.tasselX = cursor
+            self.inkEnd = 0
         }
-        let inRing = goalBead - ci * L
-        self.goalBeadInRing = (host?.kind == .ring && inRing < L - 1) ? inRing : nil
     }
 
-    /// العنصر تحت نقطة اللمس بإحداثيات القراءة — للحلقات المسبَّحة وحدها.
-    func item(at x: CGFloat) -> Item? {
-        items.filter(\.isDone).min { abs($0.x - x) < abs($1.x - x) }
-            .flatMap { abs($0.x - x) <= max(14, $0.width / 2 + 4) ? $0 : nil }
-    }
+    /// مركز الحبّة i من الحلقة الجارية.
+    func beadX(_ i: Int) -> CGFloat { beadsStart + (CGFloat(i) + 0.5) * beadPitch }
 
-    /// الساعات التي وقعت فيها حبّاتُ مدى معلوم — الساعات مرتّبةٌ ترتيبَ اليوم، فحبّات
-    /// الساعة h هي ما بين مجموع ما قبلها ومجموعه معها.
-    static func hours(of lo: Int, _ hi: Int, in buckets: [Int]) -> [Int] {
-        var cum = 0
-        var out: [Int] = []
-        for (h, c) in buckets.enumerated() {
-            if c > 0 && cum < hi && cum + c > lo { out.append(h) }
-            cum += c
-        }
-        return out
+    /// الساعات التي وقعت فيها حبّات اليوم.
+    static func activeHours(_ buckets: [Int]) -> [Int] {
+        buckets.indices.filter { buckets[$0] > 0 }
     }
 }
 
@@ -268,27 +198,22 @@ struct TasbihStrandLayout {
 
 /// يرسم السُّبحة بإحداثيات القراءة ويقلبها في العربية — اللوحة لا تنقلب وحدها.
 private struct StrandCanvas: View {
-    let layout: TasbihStrandLayout
-    var selectedID: Int?
-    var height: CGFloat
+    let strand: TasbihStrand
 
     @Environment(\.layoutDirection) private var direction
 
-    var threadY: CGFloat { layout.ringDiameter / 2 + 4 }
+    static let height: CGFloat = 30
 
     var body: some View {
         let ink = Theme.ink
         let faint = Theme.inkFaint
         let paper = Theme.surface
         let rtl = direction == .rightToLeft
+        let s = strand
         Canvas { ctx, size in
             func X(_ x: CGFloat) -> CGFloat { rtl ? size.width - x : x }
-            let y = threadY
-            let ringItem = layout.ring
-            let ringStart = (ringItem?.x ?? 0) - layout.ringDiameter / 2
-            let ringEnd = (ringItem?.x ?? 0) + layout.ringDiameter / 2
+            let y = size.height / 2
 
-            // الخيط: مُحبَّرٌ إلى الحلقة الجارية، وباهتٌ بعدها إلى نهاية الهدف.
             func line(_ a: CGFloat, _ b: CGFloat, _ c: Color, _ w: CGFloat) {
                 guard b > a else { return }
                 var p = Path()
@@ -296,85 +221,72 @@ private struct StrandCanvas: View {
                 p.addLine(to: CGPoint(x: X(b), y: y))
                 ctx.stroke(p, with: .color(c), lineWidth: w)
             }
-            // لا تسبيح بعد: الخيط كلّه باهت، فلا يُرى طرفٌ مُحبَّر قبل الحلقة.
-            if layout.count > 0 {
-                line(layout.threadStart, ringStart, ink, 1.2)
-            } else {
-                line(layout.threadStart, ringStart, faint.opacity(0.5), 1)
+            func disc(_ cx: CGFloat, _ d: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: X(cx) - d / 2, y: y - d / 2, width: d, height: d))
             }
-            line(ringEnd, layout.threadEnd, faint.opacity(0.5), 1)
 
-            // الشاهد: خيطٌ قصير يتدلّى عند نهاية الهدف وفي طرفه حبّة.
-            let tx = X(layout.tasselX)
-            var tassel = Path()
-            tassel.move(to: CGPoint(x: tx, y: y))
-            tassel.addLine(to: CGPoint(x: tx, y: y + 14))
-            let tasselInk = layout.reachedGoal ? ink : faint.opacity(0.7)
-            ctx.stroke(tassel, with: .color(tasselInk), lineWidth: 1)
-            let tb = CGRect(x: tx - 2.5, y: y + 13, width: 5, height: 5)
-            ctx.fill(Path(ellipseIn: tb), with: .color(tasselInk))
+            // الخيط عبر البطاقة: باهتٌ كلّه، ومُحبَّرٌ من أوّله إلى آخر ما سُبّح.
+            line(0, size.width, faint.opacity(0.35), 1)
+            line(0, s.inkEnd, ink, 1.2)
 
-            for item in layout.items {
-                let cx = X(item.x)
-                switch item.kind {
-                case .knot, .misbaha, .tally:
-                    let d: CGFloat = item.kind == .knot ? 7 : 11
-                    let r = CGRect(x: cx - d / 2, y: y - d / 2, width: d, height: d)
-                    ctx.fill(Path(ellipseIn: r), with: .color(ink))
-                    if item.id == selectedID {
-                        let s = r.insetBy(dx: -4, dy: -4)
-                        ctx.stroke(Path(ellipseIn: s), with: .color(ink), lineWidth: 1)
+            // ١. الحلقات التامّة.
+            switch s.done {
+            case .none: break
+            case .knots(let n):
+                for k in 0..<n {
+                    let cx = s.doneStart + TasbihStrand.knot / 2 + CGFloat(k) * (TasbihStrand.knot + TasbihStrand.knotGap)
+                    ctx.fill(disc(cx, TasbihStrand.knot), with: .color(ink))
+                    let label = Text(verbatim: TasbihStrand.loop.counterText)
+                        .font(Theme.display(9, weight: .semibold, cap: 1))
+                        .foregroundStyle(paper)
+                    ctx.draw(label, at: CGPoint(x: X(cx), y: y))
+                }
+            case .tally(let beads, let w):
+                let h = TasbihStrand.knot
+                let mid = s.doneStart + w / 2
+                let r = CGRect(x: X(mid) - w / 2, y: y - h / 2, width: w, height: h)
+                ctx.fill(Path(roundedRect: r, cornerRadius: h / 2), with: .color(ink))
+                let label = Text(verbatim: beads.counterText)
+                    .font(Theme.display(10, weight: .semibold, cap: 1))
+                    .foregroundStyle(paper)
+                ctx.draw(label, at: CGPoint(x: X(mid), y: y))
+            }
+
+            // ٢. الحلقة الجارية: المحبَّر ما سُبّح، والحلقة الباهتة ما بقي.
+            if let filled = s.current {
+                for i in 0..<TasbihStrand.loop {
+                    let cx = s.beadX(i)
+                    if i < filled {
+                        ctx.fill(disc(cx, 4.4), with: .color(ink))
+                    } else {
+                        let p = disc(cx, 3.8)
+                        ctx.fill(p, with: .color(paper))
+                        ctx.stroke(p, with: .color(faint.opacity(0.6)), lineWidth: 0.8)
                     }
-                    if case .tally(let n) = item.kind {
-                        // فوق الخيط لا تحته، كي لا يلتقي بالشاهد إن تدلّى عندها.
-                        let label = Text(verbatim: n.counterText)
-                            .font(Theme.display(10, weight: .semibold))
-                            .foregroundStyle(faint)
-                        ctx.draw(label, at: CGPoint(x: cx, y: y - 10), anchor: .bottom)
-                    }
-                case .pending, .pendingMisbaha:
-                    let d: CGFloat = item.kind == .pending ? 7 : 10
-                    let r = CGRect(x: cx - d / 2, y: y - d / 2, width: d, height: d)
-                    ctx.fill(Path(ellipseIn: r), with: .color(paper))
-                    ctx.stroke(Path(ellipseIn: r.insetBy(dx: 0.5, dy: 0.5)),
-                               with: .color(faint.opacity(0.6)), lineWidth: 1)
-                case .ring:
-                    drawRing(ctx: ctx, center: CGPoint(x: cx, y: y), rtl: rtl,
-                             selected: selectedID == nil || selectedID == item.id,
-                             ink: ink, faint: faint)
                 }
             }
-        }
-        .frame(height: height)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
-    }
 
-    /// الحلقة الجارية: ثلاثٌ وثلاثون حبّةً حول دائرة، تبدأ من مدخل الخيط وتعلو فوقها
-    /// إلى مخرجه ثم تنزل تحتها راجعةً — المحبَّر منها ما سُبّح.
-    private func drawRing(ctx: GraphicsContext, center: CGPoint, rtl: Bool,
-                          selected: Bool, ink: Color, faint: Color) {
-        let L = TasbihStrandLayout.loop
-        let radius = layout.ringDiameter / 2 - 3
-        for i in 0..<L {
-            // في إحداثيات القراءة: المدخل عند الزاوية π، والأعلى عند 3π/2.
-            var a = Double.pi + (Double(i) + 0.5) * 2 * .pi / Double(L)
-            if rtl { a = .pi - a }
-            let p = CGPoint(x: center.x + radius * CGFloat(cos(a)), y: center.y + radius * CGFloat(sin(a)))
-            let inked = i < layout.ringFilled
-            let d: CGFloat = inked ? 4.4 : 3
-            let r = CGRect(x: p.x - d / 2, y: p.y - d / 2, width: d, height: d)
-            ctx.fill(Path(ellipseIn: r),
-                     with: .color(inked ? ink.opacity(selected ? 1 : 0.55) : faint.opacity(0.45)))
-            // حبّة الهدف إن وقع الهدف في وسط الحلقة: شرطةٌ قصيرة إلى الخارج.
-            if i == layout.goalBeadInRing {
-                var t = Path()
-                let o1 = CGPoint(x: center.x + (radius + 4) * CGFloat(cos(a)), y: center.y + (radius + 4) * CGFloat(sin(a)))
-                let o2 = CGPoint(x: center.x + (radius + 9) * CGFloat(cos(a)), y: center.y + (radius + 9) * CGFloat(sin(a)))
-                t.move(to: o1); t.addLine(to: o2)
-                ctx.stroke(t, with: .color(layout.reachedGoal ? ink : faint), lineWidth: 1)
+            // ٣. ما بقي من الهدف.
+            switch s.pending {
+            case .none: break
+            case .knots(let n):
+                let d = TasbihStrand.pendingKnot
+                for k in 0..<n {
+                    let cx = s.pendingStart + d / 2 + CGFloat(k) * (d + TasbihStrand.knotGap)
+                    let p = disc(cx, d - 1)
+                    ctx.fill(p, with: .color(paper))
+                    ctx.stroke(p, with: .color(faint.opacity(0.6)), lineWidth: 1)
+                }
+            case .stub:
+                let end = s.contentEnd - 3
+                let p = disc(end, 6)
+                ctx.fill(p, with: .color(paper))
+                ctx.stroke(p, with: .color(faint.opacity(0.7)), lineWidth: 1)
             }
         }
+        .frame(height: Self.height)
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 }
 
@@ -385,77 +297,39 @@ struct TasbihStrandFull: View {
     let count: Int
     let goal: Int
 
-    @EnvironmentObject private var store: AtharStore
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// العقدة المختارة — nil: الحلقة الجارية.
-    @State private var selectedID: Int?
     @State private var width: CGFloat = 0
     /// العدد عند ظهور الصفحة — يتحرّك أثرُ الإتمام إن بُلغ الهدف في هذه الزيارة وحدها.
     @State private var countOnAppear: Int?
 
-    private let ringDiameter: CGFloat = 56
-    private var canvasHeight: CGFloat { ringDiameter + 30 }
-
     var body: some View {
-        let layout = TasbihStrandLayout(count: count, goal: goal,
-                                        width: max(width, 120), ringDiameter: ringDiameter)
-        let selection = selection(in: layout)
-        let caption = caption(for: selection)
+        let strand = TasbihStrand(count: count, goal: goal, width: max(width, 160))
 
-        VStack(alignment: .leading, spacing: Theme.Space.md) {
+        VStack(alignment: .leading, spacing: Theme.Space.lg) {
             header
 
-            StrandCanvas(layout: layout, selectedID: selectedID, height: canvasHeight)
+            StrandCanvas(strand: strand)
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                 .overlay {
-                    // أثرُ الإتمام: يتشرّب الحبر عند الشاهد مرّةً ويبقى.
-                    if layout.reachedGoal, width > 0 {
-                        let x = direction == .rightToLeft ? width - layout.tasselX : layout.tasselX
+                    // أثرُ الإتمام: يتشرّب الحبر عند آخر الخيط المسبَّح مرّةً ويبقى.
+                    if strand.reachedGoal, width > 0 {
+                        let end = min(width - 6, strand.contentEnd + 10)
+                        let x = direction == .rightToLeft ? width - end : end
                         InkSoak(tint: Theme.ink,
-                                origin: UnitPoint(x: x / width,
-                                                  y: (ringDiameter / 2 + 4 + 15.5) / canvasHeight),
-                                mark: 0, ring: 14, spread: 44,
+                                origin: UnitPoint(x: x / width, y: 0.5),
+                                mark: 5, ring: 13, spread: 44,
                                 animated: (countOnAppear ?? count) < goal)
                     }
                 }
-                .contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { tap in
-                    let x = direction == .rightToLeft ? width - tap.location.x : tap.location.x
-                    select(layout.item(at: x))
-                })
+                .padding(.vertical, Theme.Space.xs)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(loc("السُّبحة"))
-                .accessibilityValue(loc("%1$@، %2$@", TasbihDayChart.summary(count: count, goal: goal), caption))
-                .accessibilityHint(layout.items.contains { $0.isDone && $0.kind != .ring }
-                                   ? loc("مرّر للأعلى أو للأسفل لتنتقل بين الحلقات وساعاتها") : "")
-                // VoiceOver: التمرير يتنقّل بين الحلقات المسبَّحة كما يفعل اللمس.
-                .accessibilityAdjustableAction { dir in
-                    let done = layout.items.filter(\.isDone)
-                    guard !done.isEmpty else { return }
-                    let current = done.firstIndex { $0.id == (selectedID ?? layout.ring?.id) } ?? done.count - 1
-                    let next = dir == .increment ? min(done.count - 1, current + 1)
-                             : dir == .decrement ? max(0, current - 1) : current
-                    select(done[next])
-                }
+                .accessibilityValue(loopsCaption)
 
-            Rectangle().fill(Theme.hairline).frame(height: 0.5)
-
-            // الساعات مقروءةٌ في قيمة الخيط أعلاه، فالمسطرة وتعليقها للعين وحدها.
-            HourRuler(hours: hours, highlighted: Set(selection?.hours ?? []))
-                .accessibilityHidden(true)
-
-            Text(caption)
-                .font(Theme.display(12, weight: .medium))
-                .foregroundStyle(Theme.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(true)
+            HourRuler(hours: hours)
         }
         .onAppear { if countOnAppear == nil { countOnAppear = count } }
-        .onChange(of: count) { _, _ in selectedID = nil }
-        // معرّفات العقد تتبع عرض الخيط (التجميع يتغيّر)، فلا يبقى اختيارٌ على عقدةٍ أخرى.
-        .onChange(of: width) { _, _ in selectedID = nil }
     }
 
     // MARK: الرأس
@@ -477,73 +351,30 @@ struct TasbihStrandFull: View {
                     .foregroundStyle(Theme.inkSoft)
                 Spacer(minLength: 0)
             }
-            Text(loopsCaption)
-                .font(Theme.display(12, weight: .regular))
-                .foregroundStyle(Theme.inkFaint)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isHeader)
         .accessibilityLabel(TasbihDayChart.summary(count: count, goal: goal))
-        .accessibilityValue(loopsCaption)
     }
 
     private var loopsCaption: String {
-        let L = TasbihStrandLayout.loop
+        let L = TasbihStrand.loop
         let done = count / L
         let rem = count % L
         var parts = [loc("حلقاتٌ تامّة: %1$@", done.counterText)]
         if rem > 0 { parts.append(loc("في الجارية: %1$@ من %2$@", rem.counterText, L.counterText)) }
         if count < goal { parts.append(loc("الباقي: %1$@", (goal - count).counterText)) }
         else { parts.append(loc("بلغت الهدف")) }
-        return parts.joined(separator: "  ·  ")
-    }
-
-    // MARK: الاختيار
-
-    private struct Selection {
-        let kind: TasbihStrandLayout.Kind
-        let lo: Int
-        let hi: Int
-        let hours: [Int]
-    }
-
-    private func selection(in layout: TasbihStrandLayout) -> Selection? {
-        let item = layout.items.first { $0.id == selectedID } ?? layout.ring
-        guard let item, count > 0 else { return nil }
-        let hi = min(item.hi, count)
-        guard hi > item.lo else { return nil }
-        return Selection(kind: item.kind, lo: item.lo, hi: hi,
-                         hours: TasbihStrandLayout.hours(of: item.lo, hi, in: hours))
-    }
-
-    private func select(_ item: TasbihStrandLayout.Item?) {
-        guard let item else { return }
-        let new = item.kind == .ring ? nil : item.id
-        guard new != selectedID else { return }
-        if reduceMotion { selectedID = new } else { withAnimation(Motion.snappy) { selectedID = new } }
-        Haptics.tap(enabled: store.hapticsEnabled)
-    }
-
-    private func caption(for s: Selection?) -> String {
-        guard let s else { return loc("لم يُسجَّل تسبيحٌ في هذا اليوم بعد") }
-        let L = TasbihStrandLayout.loop
-        let first = s.lo / L + 1
-        let last = (s.hi - 1) / L + 1
-        let title = first == last
-            ? loc("الحلقة %1$@", first.counterText)
-            : loc("الحلقات %1$@–%2$@", first.counterText, last.counterText)
-        let when = s.hours.map(TasbihDayChart.hourShort).joined(separator: "، ")
-        return when.isEmpty ? title : loc("%1$@ — في %2$@", title, when)
+        return parts.joined(separator: "، ")
     }
 }
 
 // MARK: - مسطرة الساعات
 
-/// شعرةٌ لساعات اليوم الأربع والعشرين، عليها نقطةُ حبرٍ لكل ساعةٍ سُبّح فيها — أكبرُ
-/// قليلًا إن كثر — ويُحبَّر منها ما وقعت فيه الحلقة المختارة ويبهت سائرها.
+/// شعرةٌ واحدة لساعات اليوم الأربع والعشرين، عليها شَرطةُ حبرٍ صغيرة لكل ساعةٍ سُبّح
+/// فيها — أطولُ قليلًا إن كثر — وتحتها أربع علاماتٍ باهتة للساعات.
 private struct HourRuler: View {
     let hours: [Int]
-    let highlighted: Set<Int>
 
     @Environment(\.layoutDirection) private var direction
 
@@ -553,34 +384,27 @@ private struct HourRuler: View {
         let hair = Theme.hairline
         let rtl = direction == .rightToLeft
         let peak = max(1, hours.max() ?? 0)
-        VStack(spacing: 4) {
+        VStack(spacing: 5) {
             Canvas { ctx, size in
                 let step = size.width / 24
                 func X(_ h: Int) -> CGFloat {
                     let x = (CGFloat(h) + 0.5) * step
                     return rtl ? size.width - x : x
                 }
-                let y = size.height / 2
+                let y = size.height - 0.5
                 var base = Path()
                 base.move(to: CGPoint(x: 0, y: y))
                 base.addLine(to: CGPoint(x: size.width, y: y))
                 ctx.stroke(base, with: .color(hair), lineWidth: 0.5)
-                for h in stride(from: 0, through: 23, by: 3) {
-                    var t = Path()
-                    let tall: CGFloat = h % 6 == 0 ? 4 : 2
-                    t.move(to: CGPoint(x: X(h), y: y - tall))
-                    t.addLine(to: CGPoint(x: X(h), y: y + tall))
-                    ctx.stroke(t, with: .color(hair), lineWidth: 0.5)
-                }
                 for (h, c) in hours.enumerated() where c > 0 {
-                    let share = Double(c) / Double(peak)
-                    let d: CGFloat = share > 0.66 ? 6 : (share > 0.33 ? 4.5 : 3.2)
-                    let on = highlighted.contains(h)
-                    let r = CGRect(x: X(h) - d / 2, y: y - d / 2, width: d, height: d)
-                    ctx.fill(Path(ellipseIn: r), with: .color(on ? ink : faint.opacity(0.45)))
+                    let share = CGFloat(c) / CGFloat(peak)
+                    var t = Path()
+                    t.move(to: CGPoint(x: X(h), y: y))
+                    t.addLine(to: CGPoint(x: X(h), y: y - (3 + 5 * share)))
+                    ctx.stroke(t, with: .color(ink), lineWidth: 1.2)
                 }
             }
-            .frame(height: 12)
+            .frame(height: 9)
 
             GeometryReader { g in
                 ForEach([0, 6, 12, 18], id: \.self) { h in
@@ -592,9 +416,12 @@ private struct HourRuler: View {
                         .position(x: rtl ? g.size.width - x : x, y: g.size.height / 2)
                 }
             }
-            .frame(height: 14)
+            .frame(height: 13)
         }
         .environment(\.layoutDirection, .leftToRight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(loc("ساعات التسبيح"))
+        .accessibilityValue(TasbihStrand.activeHours(hours).map(TasbihDayChart.hourShort).joined(separator: "، "))
     }
 }
 
@@ -661,7 +488,7 @@ private struct StrandLine: View {
             if count > 0 { seg(0, Double(count), ink, 1.5) }
 
             // العقد: كل حلقة، أو كل مسبحةٍ إن تقاربت العقد، ولا عقد إن تقاربت أيضًا.
-            let L = Double(TasbihStrandLayout.loop)
+            let L = Double(TasbihStrand.loop)
             let perLoop = len * CGFloat(L / domain)
             let step: Double? = perLoop >= 7 ? L : (perLoop * 3 >= 7 ? L * 3 : nil)
             if let step {
@@ -697,10 +524,10 @@ private struct StrandLine: View {
     }
 }
 
-// MARK: - الأيام السبعة: سبع سُبَحٍ معلّقة
+// MARK: - الأيام السبعة: سبعة خيوطٍ قصيرة
 
-/// سبعُ سُبَحٍ تتدلّى من قضيبٍ رفيع، الأقدم في جهة البداية واليوم في آخرها. طول كل
-/// خيطٍ الباهت هو الهدف، والمحبَّر منه تسبيح يومه، وعقدُه حلقاتُه التامّة.
+/// سبعة أسطر، لكل يومٍ خيطٌ قصير: اسم اليوم، ثم خيطٌ باهتٌ بطول الهدف مُحبَّرٌ منه
+/// بقدر تسبيح اليوم وعليه عقدةٌ عند كل حلقةٍ تامّة، ثم المجموع. لا أعمدة.
 struct TasbihWeekStrands: View {
     struct Day: Identifiable {
         let date: Date
@@ -714,21 +541,14 @@ struct TasbihWeekStrands: View {
 
     /// أسماء الأيام من نظام التاريخ العربي لا من نصٍّ مكتوب — بمنطقة الوقت نفسها التي
     /// حُسبت بها بدايات الأيام.
-    private static func weekdayFormatter(_ format: String) -> DateFormatter {
+    private static let nameFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar_SA@numbers=latn")
         f.calendar = Calendar(identifier: .gregorian)
-        f.timeZone = Calendar.current.timeZone
-        f.dateFormat = format
+        f.dateFormat = "EEEE"
         return f
-    }
-    private static let initialFormatter = weekdayFormatter("EEEEE")
-    private static let nameFormatter = weekdayFormatter("EEEE")
+    }()
 
-    private func initial(_ d: Date) -> String {
-        Self.initialFormatter.timeZone = Calendar.current.timeZone
-        return Self.initialFormatter.string(from: d)
-    }
     private func name(_ d: Date) -> String {
         Self.nameFormatter.timeZone = Calendar.current.timeZone
         return Self.nameFormatter.string(from: d)
@@ -736,84 +556,94 @@ struct TasbihWeekStrands: View {
 
     var body: some View {
         let domain = max(goal, days.map(\.total).max() ?? 0, 1)
-        VStack(spacing: 0) {
-            // القضيب الذي تتدلّى منه السُّبَح.
-            Rectangle().fill(Theme.inkFaint.opacity(0.6)).frame(height: 1)
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(days) { d in
-                    VStack(spacing: 6) {
-                        HangingStrand(total: d.total, goal: goal, domain: domain, emphasized: d.isToday)
-                            .frame(width: 22, height: 96)
-                        Text(d.total.counterText)
-                            .font(Theme.display(11, weight: d.isToday ? .bold : .semibold))
-                            .foregroundStyle(d.total > 0 ? Theme.ink : Theme.inkFaint)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        Text(verbatim: initial(d.date))
-                            .font(Theme.display(12, weight: d.isToday ? .bold : .regular))
-                            .foregroundStyle(d.isToday ? Theme.ink : Theme.inkFaint)
-                        Circle().fill(d.isToday ? Theme.ink : .clear).frame(width: 3, height: 3)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(d.isToday ? loc("اليوم") : name(d.date))
-                    .accessibilityValue(d.total >= goal
-                        ? loc("%1$@ تسبيحة، بلغ الهدف", d.total.counterText)
-                        : loc("%1$@ تسبيحة", d.total.counterText))
+        VStack(spacing: Theme.Space.sm) {
+            ForEach(days) { d in
+                HStack(spacing: Theme.Space.md) {
+                    Text(d.isToday ? loc("اليوم") : name(d.date))
+                        .font(Theme.display(13, weight: d.isToday ? .bold : .regular))
+                        .foregroundStyle(d.isToday ? Theme.ink : Theme.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: 58, alignment: .leading)
+                    MiniStrand(total: d.total, goal: goal, domain: domain, emphasized: d.isToday)
+                        .frame(height: 14)
+                    Text(d.total.counterText)
+                        .font(Theme.display(13, weight: d.total > 0 ? .semibold : .regular))
+                        .foregroundStyle(d.total > 0 ? Theme.ink : Theme.inkFaint)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: 44, alignment: .trailing)
                 }
+                .frame(minHeight: 22)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(d.isToday ? loc("اليوم") : name(d.date))
+                .accessibilityValue(d.total >= goal
+                    ? loc("%1$@ تسبيحة، بلغ الهدف", d.total.counterText)
+                    : loc("%1$@ تسبيحة", d.total.counterText))
             }
         }
     }
 }
 
-/// خيطٌ واحد معلّق: باهتٌ بطول الهدف، ومُحبَّر من أعلاه بقدر التسبيح، وعليه عقدُه،
-/// وفي طرف الهدف شاهدٌ صغير يترك أثرًا إن بُلغ.
-private struct HangingStrand: View {
+/// خيطٌ أفقيٌّ قصير: باهتٌ بطول الهدف، ومُحبَّرٌ من أوّله بقدر التسبيح، وعليه عقدةٌ
+/// مصمتة عند كل حلقةٍ تامّة (أو كل ٩٩ إن تقاربت)، وفي طرف الهدف حبّةٌ تمتلئ إن بُلغ.
+private struct MiniStrand: View {
     let total: Int
     let goal: Int
     let domain: Int
     let emphasized: Bool
 
+    @Environment(\.layoutDirection) private var direction
+
     var body: some View {
         let ink = Theme.ink
         let faint = Theme.inkFaint
+        let paper = Theme.surface
+        let rtl = direction == .rightToLeft
         Canvas { ctx, size in
-            let cx = size.width / 2
-            let len = size.height - 10
-            func Y(_ beads: Double) -> CGFloat { len * CGFloat(beads / Double(domain)) }
+            let pad: CGFloat = 4
+            let len = size.width - 2 * pad
+            func X(_ beads: Double) -> CGFloat {
+                let x = pad + len * CGFloat(beads / Double(domain))
+                return rtl ? size.width - x : x
+            }
+            let y = size.height / 2
             func seg(_ a: Double, _ b: Double, _ c: Color, _ w: CGFloat) {
                 guard b > a else { return }
                 var p = Path()
-                p.move(to: CGPoint(x: cx, y: Y(a))); p.addLine(to: CGPoint(x: cx, y: Y(b)))
+                p.move(to: CGPoint(x: X(a), y: y)); p.addLine(to: CGPoint(x: X(b), y: y))
                 ctx.stroke(p, with: .color(c), lineWidth: w)
             }
-            let strandInk = emphasized ? ink : ink.opacity(0.8)
-            seg(0, Double(goal), faint.opacity(0.45), 1)
+            let strandInk = emphasized ? ink : ink.opacity(0.85)
+            seg(0, Double(goal), faint.opacity(0.35), 1)
             seg(0, Double(total), strandInk, emphasized ? 1.6 : 1.3)
 
-            let L = Double(TasbihStrandLayout.loop)
-            let perLoop = Y(L)
-            let step: Double? = perLoop >= 5 ? L : (perLoop * 3 >= 5 ? L * 3 : nil)
+            let L = Double(TasbihStrand.loop)
+            let perLoop = len * CGFloat(L / Double(domain))
+            let step: Double? = perLoop >= 7 ? L : (perLoop * 3 >= 7 ? L * 3 : nil)
             if let step, total > 0 {
-                let d: CGFloat = step > L ? 5.5 : 4.5
+                let d: CGFloat = step > L ? 6 : 5
                 var k = step
                 while k <= Double(total) {
-                    let r = CGRect(x: cx - d / 2, y: Y(k) - d / 2, width: d, height: d)
+                    let r = CGRect(x: X(k) - d / 2, y: y - d / 2, width: d, height: d)
                     ctx.fill(Path(ellipseIn: r), with: .color(strandInk))
                     k += step
                 }
             }
 
-            // الشاهد في طرف الهدف.
-            let gy = Y(Double(goal))
-            let reached = total >= goal
-            let b = CGRect(x: cx - 2.5, y: gy + 1, width: 5, height: 5)
-            ctx.fill(Path(ellipseIn: b), with: .color(reached ? strandInk : faint.opacity(0.6)))
-            if reached {
-                let ring = CGRect(x: cx - 6, y: gy - 2.5, width: 12, height: 12)
-                ctx.stroke(Path(ellipseIn: ring), with: .color(ink.opacity(0.35)), lineWidth: 1)
+            // طرف الهدف: حبّةٌ فارغة تمتلئ إن بُلغ.
+            let gx = X(Double(goal))
+            let r = CGRect(x: gx - 3, y: y - 3, width: 6, height: 6)
+            if total >= goal {
+                ctx.fill(Path(ellipseIn: r), with: .color(strandInk))
+            } else {
+                ctx.fill(Path(ellipseIn: r), with: .color(paper))
+                ctx.stroke(Path(ellipseIn: r.insetBy(dx: 0.5, dy: 0.5)),
+                           with: .color(faint.opacity(0.6)), lineWidth: 1)
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
     }
 }
