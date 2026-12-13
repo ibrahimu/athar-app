@@ -111,25 +111,6 @@ struct SectionsView: View {
     }
 }
 
-// MARK: - رقاقة القسم
-
-/// رقاقة أيقونة القسم: كـ`IconChip` تمامًا (دائرةٌ مصمتة خفيفة بلون القسم والرمز بلونه)،
-/// غير أنها ترسم رمز التبويب نفسه — فالصلاة سجّادة والحج كعبة كما في الشريط السفلي.
-struct TabChip: View {
-    let tab: AppTab
-    var tint: Color = Theme.mark
-    var size: IconChip.Size = .lg
-
-    var body: some View {
-        let c = Theme.iconTint(tint)
-        TabGlyph(tab: tab, size: size.rawValue * 0.42)
-            .foregroundStyle(c)
-            .frame(width: size.rawValue, height: size.rawValue)
-            .background(Circle().fill(Theme.chipFill(c)))
-            .accessibilityHidden(true)
-    }
-}
-
 /// شارة «في الشريط»: كلمةٌ صغيرة بلون العلامة على صبغةٍ خفيفة منه — بلا حدّ ولا ظلّ.
 struct InBarBadge: View {
     var body: some View {

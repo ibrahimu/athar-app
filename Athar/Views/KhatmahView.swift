@@ -441,7 +441,7 @@ struct KhatmahView: View {
                         .padding(.horizontal, 14).padding(.vertical, 10)
                         // الفاصل بين الصفوف الظاهرة فعلًا لا بعدد الأسماء — وكان يُرسم
                         // تحت آخر صفٍّ معلّقًا لا شيء بعده.
-                        if i != shown.last?.offset { SettingsDivider() }
+                        if i != shown.last?.offset { SettingsDivider(inset: 14 + 9 + 10) }
                     }
                 }
             }

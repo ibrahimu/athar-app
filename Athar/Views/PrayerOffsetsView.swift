@@ -13,7 +13,7 @@ struct PrayerOffsetsView: View {
             VStack(spacing: 18) {
                 // ملاحظةٌ بنسيج ملاحظات شاشة الصلاة: رقاقةٌ ملوّنة على ورقٍ بحدٍّ شعري.
                 HStack(alignment: .top, spacing: 12) {
-                    IconChip(icon: "info.circle", size: .sm)
+                    IconChip(icon: "info.circle", size: .md)
                     Text(loc("الحساب الفلكي قد يختلف دقائق عن تقويم مسجدك. اضبط كل صلاة بالدقائق، والوقت المعروض هو النتيجة بعد التعديل."))
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)

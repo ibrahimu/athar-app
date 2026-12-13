@@ -410,7 +410,7 @@ struct PrayerView: View {
         AtharCard(padding: 16, elevation: .e0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    IconChip(icon: "airplane", size: .sm)
+                    IconChip(icon: "airplane", size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(loc("وضع السفر"))
                             .font(Theme.display(15, weight: .semibold))
@@ -496,7 +496,7 @@ struct PrayerView: View {
         AtharCard(padding: 14, elevation: .e0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    IconChip(icon: "airplane", size: .sm)
+                    IconChip(icon: "airplane", size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(loc("يبدو أنك في بلد آخر")).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
                         Text(loc("تغيّرت المنطقة الزمنية. هل تريد تحديث موقعك لضبط المواقيت؟")).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)

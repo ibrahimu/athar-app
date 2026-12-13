@@ -84,7 +84,7 @@ struct RecitationView: View {
                     SettingsCard {
                         ForEach(Array(surahs.enumerated()), id: \.element.id) { i, su in
                             surahRow(su)
-                            if i < surahs.count - 1 { SettingsDivider() }
+                            if i < surahs.count - 1 { SettingsDivider(inset: 14 + 34 + 12) }
                         }
                     }
                     if surahs.isEmpty { emptyList }
@@ -825,7 +825,7 @@ struct PlayerView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    SettingsDivider()
+                    SettingsDivider(inset: 10 + IconChip.Size.sm.rawValue + 12)
                 }
                 // القارئ هنا مدفوعٌ داخل صفحة المشغّل نفسها: نعلّم شريطه المصغّر كي يرجع
                 // إليها بدل أن يفتح صفحةً ثانيةً فوقها فتتداخل الأوراق بلا نهاية.

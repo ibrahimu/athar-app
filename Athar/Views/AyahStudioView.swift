@@ -1003,7 +1003,7 @@ struct StudioPassagePicker: View {
                             SettingsCard {
                                 ForEach(Array(filtered.enumerated()), id: \.element.id) { i, surah in
                                     surahRow(surah)
-                                    if i < filtered.count - 1 { SettingsDivider() }
+                                    if i < filtered.count - 1 { SettingsDivider(inset: 14 + 36 + 12) }
                                 }
                             }
                         }

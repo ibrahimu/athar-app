@@ -218,22 +218,38 @@ enum Theme {
 
     // MARK: Category accents — لوحة الأقسام القانونية الوحيدة
 
-    static func accent(for key: String) -> Color {
+    /// لون القسم في الوضع المتعدّد. اللون الخام لا يُرسم كما هو: الفاتحُ منه على الورق
+    /// (الظهر والفجر والذهبيّ الزخرفيّ ~٢٫٥–٣٫٣:١) يُعمَّق من لونه نفسه بـ`markHex`
+    /// حتى يبلغ `minimum` على سطح البطاقة — ٣:١ للرموز والخطوط والنقاط (WCAG 1.4.11)،
+    /// ومن يرسم به نصًّا دون ١٨ نقطة يمرّر ٤٫٥. الألوان التي تبلغه أصلًا تبقى كما هي.
+    static func accent(for key: String, minimum: Double = 3) -> Color {
         // الوضع الموحّد: كل الأيقونات بلون العلامة (لون الطابع).
         if unifyIcons { return mark }
+        return sectionColor(key, minimum: minimum)
+    }
+
+    /// لون القسم كما يُرسم في الوضع المتعدّد، أيًّا كان اختيار «موحّد/متعدّد» الحاضر —
+    /// لمعاينة الوضع المتعدّد في «المظهر» دون نسخ أرقامه هناك.
+    static func sectionColor(_ key: String, minimum: Double = 3) -> Color {
+        guard let pair = sectionHex(key) else { return mark }
+        return .adaptive(light: Color(hex: markHex(pair.light, on: current.surface.light, minimum: minimum)),
+                         dark: Color(hex: markHex(pair.dark, on: current.surface.dark, minimum: minimum)))
+    }
+
+    /// لوحة الأقسام القانونية الوحيدة (فاتح، داكن) قبل التعميق. nil: لون العلامة.
+    private static func sectionHex(_ key: String) -> (light: UInt32, dark: UInt32)? {
         switch key {
-        case "dawn", "fajr":  return Color.adaptive(light: Color(hex: 0xC77B36), dark: Color(hex: 0xE0A063))
-        case "noon", "dhuhr": return Color.adaptive(light: Color(hex: 0xC79A2E), dark: Color(hex: 0xE6C468))
-        case "asr":           return Color.adaptive(light: Color(hex: 0xB77A33), dark: Color(hex: 0xDDA766))
-        case "maghrib":       return Color.adaptive(light: Color(hex: 0xB5556A), dark: Color(hex: 0xE08CA0))
-        case "dusk":          return Color.adaptive(light: Color(hex: 0x5B5390), dark: Color(hex: 0x9A91D6))
-        case "night", "isha": return Color.adaptive(light: Color(hex: 0x2F4A73), dark: Color(hex: 0x7FA3D8))
-        case "green":         return mark
-        case "gold":          return ornament
-        case "sea", "hifz":   return Color.adaptive(light: Color(hex: 0x1F6473), dark: Color(hex: 0x5FB7CB))
-        case "calm":          return Color.adaptive(light: Color(hex: 0xA0466A), dark: Color(hex: 0xDD8CAA))
-        case "success":       return success
-        default:              return mark
+        case "dawn", "fajr":  return (0xC77B36, 0xE0A063)
+        case "noon", "dhuhr": return (0xC79A2E, 0xE6C468)
+        case "asr":           return (0xB77A33, 0xDDA766)
+        case "maghrib":       return (0xB5556A, 0xE08CA0)
+        case "dusk":          return (0x5B5390, 0x9A91D6)
+        case "night", "isha": return (0x2F4A73, 0x7FA3D8)
+        case "gold":          return (current.ornament.light, current.ornament.dark)
+        case "sea", "hifz":   return (0x1F6473, 0x5FB7CB)
+        case "calm":          return (0xA0466A, 0xDD8CAA)
+        case "success":       return (0x3FA37A, 0x5FBF97)
+        default:              return nil   // "green" وما لا يُعرف: لون العلامة
         }
     }
 

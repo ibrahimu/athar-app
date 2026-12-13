@@ -230,7 +230,8 @@ struct InkChip: View {
             .contentShape(shape)
             .frame(minHeight: 44)
         }
-        .buttonStyle(.plain)
+        // تصغيرٌ خفيف عند الضغط كسائر أزرار التطبيق (ويسكن مع «تقليل الحركة»).
+        .pressable()
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

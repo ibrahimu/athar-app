@@ -395,6 +395,26 @@ struct IconChip: View {
     }
 }
 
+// MARK: - رقاقة التبويب
+
+/// رقاقة أيقونة القسم: كـ`IconChip` تمامًا (دائرةٌ مصمتة خفيفة بلون القسم والرمز بلونه)،
+/// غير أنها ترسم رمز التبويب نفسه — فالصلاة سجّادة والحج كعبة كما في الشريط السفلي.
+/// رقاقةٌ واحدة للتبويب في «الأقسام» والبحث و«المظهر».
+struct TabChip: View {
+    let tab: AppTab
+    var tint: Color = Theme.mark
+    var size: IconChip.Size = .lg
+
+    var body: some View {
+        let c = Theme.iconTint(tint)
+        TabGlyph(tab: tab, size: size.rawValue * 0.42)
+            .foregroundStyle(c)
+            .frame(width: size.rawValue, height: size.rawValue)
+            .background(Circle().fill(Theme.chipFill(c)))
+            .accessibilityHidden(true)
+    }
+}
+
 /// صف رابط بارز داخل بطاقة: رقاقة كبيرة، عنوان ووصف، وسهم — بدل أربع نسخ يدوية.
 struct AtharLinkRow: View {
     let icon: String

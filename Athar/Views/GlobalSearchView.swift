@@ -161,8 +161,8 @@ struct GlobalSearchView: View {
 
     // MARK: قالب المجموعة
 
-    /// بداية نصّ الصفّ الذي له عمودُ رمزٍ أو رقم (٢٤ نقطة) — كفواصل فهرس المصحف.
-    private static let iconInset: CGFloat = Theme.Space.lg + 24 + Theme.Space.md
+    /// بداية نصّ صفّ السورة المسطّح (رقمه في خانةٍ بمقاس الرقاقة) — كفواصل فهرس المصحف.
+    private static let iconInset: CGFloat = InkRow<EmptyView>.textInset
     /// بداية نصّ صفّ القسم: هامش الصفّ + رقاقة القسم (٣٨) + الفُرجة.
     private static let chipInset: CGFloat = Theme.Space.lg + IconChip.Size.md.rawValue + 12
 
