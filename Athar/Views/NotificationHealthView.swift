@@ -61,10 +61,10 @@ struct NotificationHealthView: View {
         VStack(spacing: 8) {
             SettingsGroupTitle(text: loc("الإذن"), tint: tint)
             SettingsCard {
-                SettingsRow(icon: "bell.badge.fill", tint: authorizationBadge.tint,
+                SettingsRow(icon: "bell.badge.fill", tint: tint,
                             title: loc("إذن الإشعارات"),
                             subtitle: authorizationNote) {
-                    badge(authorizationBadge.text, authorizationBadge.tint)
+                    badge(authorizationBadge.text, authorizationBadge.tone)
                 }
                 .accessibilityElement(children: .combine)
 
@@ -98,15 +98,15 @@ struct NotificationHealthView: View {
         }
     }
 
-    private var authorizationBadge: (text: String, tint: Color) {
-        guard let health else { return (loc("جارٍ القراءة"), Theme.inkFaint) }
+    private var authorizationBadge: (text: String, tone: BadgeTone) {
+        guard let health else { return (loc("جارٍ القراءة"), .unknown) }
         switch health.authorization {
-        case .authorized:   return (loc("مسموح"), Theme.success)
-        case .provisional:  return (loc("مبدئيّ"), Theme.gold)
-        case .ephemeral:    return (loc("مؤقّت"), Theme.gold)
-        case .denied:       return (loc("متوقف"), Theme.danger)
-        case .notDetermined: return (loc("لم يُطلب"), Theme.inkFaint)
-        @unknown default:   return (loc("غير معروف"), Theme.inkFaint)
+        case .authorized:   return (loc("مسموح"), .ok)
+        case .provisional:  return (loc("مبدئيّ"), .partial)
+        case .ephemeral:    return (loc("مؤقّت"), .partial)
+        case .denied:       return (loc("متوقف"), .off)
+        case .notDetermined: return (loc("لم يُطلب"), .unknown)
+        @unknown default:   return (loc("غير معروف"), .unknown)
         }
     }
 
@@ -159,7 +159,7 @@ struct NotificationHealthView: View {
                     SettingsRow(icon: "tray.full.fill", tint: Theme.gold,
                                 title: loc("الملخّص المجدول"),
                                 subtitle: loc("يؤخّر الإشعارات إلى موعد الملخّص، والحسّاسة للوقت تتخطّاه")) {
-                        badge(loc("مفعّل"), Theme.gold)
+                        badge(loc("مفعّل"), .partial)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -221,7 +221,7 @@ struct NotificationHealthView: View {
                     SettingsRow(icon: "exclamationmark.triangle.fill", tint: Theme.danger,
                                 title: loc("تنبيهات رفضها النظام"),
                                 subtitle: loc("قد يكون الحد الأقصى امتلأ أو أُلغي الإذن. راجع ما سبق ثم افتح أثر مرة أخرى")) {
-                        badge(failures.counterText, Theme.danger)
+                        badge(failures.counterText, .off)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -237,7 +237,7 @@ struct NotificationHealthView: View {
                                 // يومًا لبقي النصّ يقول غيره.
                                 subtitle: loc("حدّ النظام %1$@ تنبيهًا مجدولًا، والأبعد موعدًا يُحذف أولًا. أوقف ما لا تحتاجه ليتّسع المجال لغيره",
                                               Reminders.systemLimit.counterText)) {
-                        badge(dropped.counterText, Theme.gold)
+                        badge(dropped.counterText, .partial)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -291,7 +291,7 @@ struct NotificationHealthView: View {
                     Text(loc("جرّب تنبيهًا الآن"))
                 }
                 .font(Theme.display(16, weight: .semibold))
-                .gradientButton(Theme.gradient(for: "sea"), glow: tint)
+                .gradientButton()
             }
             .pressable()
             .disabled(!canTest)
@@ -320,14 +320,25 @@ struct NotificationHealthView: View {
 
     // MARK: لبنات صغيرة
 
-    /// شارة الحال: نقطة ملوّنة ثم كلمة. النقطة زينةٌ تُخفى عن قارئ الشاشة، فاللون
-    /// وحده لا يحمل معنًى — الكلمة تقوله كاملًا لمن لا يفرّق بين الأخضر والأحمر.
-    private func badge(_ text: String, _ color: Color) -> some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(color)
-                .frame(width: 7, height: 7)
-                .accessibilityHidden(true)
+    /// درجة الحال، تُرسم نقطةَ حبرٍ (InkDot) لا لونًا: مسموحٌ قرصٌ مُحبَّر، ومبدئيٌّ
+    /// حلقةٌ بقلب، وما لم يُعرف حلقةٌ باهتة. والمتوقّف وحده بلون الخطر لأنه عطلٌ يُصلَح.
+    enum BadgeTone { case ok, partial, off, unknown }
+
+    /// شارة الحال: نقطة حبر ثم كلمة. النقطة زينةٌ تُخفى عن قارئ الشاشة، فالشكل
+    /// وحده لا يحمل معنًى — الكلمة تقوله كاملًا.
+    private func badge(_ text: String, _ tone: BadgeTone) -> some View {
+        let state: InkDot.State = switch tone {
+        case .ok, .off: .inked
+        case .partial:  .current
+        case .unknown:  .upcoming
+        }
+        let color: Color = switch tone {
+        case .off:     Theme.danger
+        case .unknown: Theme.inkFaint
+        default:       Theme.ink
+        }
+        return HStack(spacing: 6) {
+            InkDot(state: state, size: 8, ink: tone == .off ? Theme.danger : Theme.ink)
             Text(text)
                 .font(Theme.display(14, weight: .medium))
                 .foregroundStyle(color)
@@ -339,13 +350,13 @@ struct NotificationHealthView: View {
     private func settingBadge(_ setting: UNNotificationSetting?) -> some View {
         if let setting {
             switch setting {
-            case .enabled:      badge(loc("مسموح"), Theme.success)
-            case .disabled:     badge(loc("متوقف"), Theme.danger)
-            case .notSupported: badge(loc("غير متاح"), Theme.inkFaint)
-            @unknown default:   badge(loc("غير معروف"), Theme.inkFaint)
+            case .enabled:      badge(loc("مسموح"), .ok)
+            case .disabled:     badge(loc("متوقف"), .off)
+            case .notSupported: badge(loc("غير متاح"), .unknown)
+            @unknown default:   badge(loc("غير معروف"), .unknown)
             }
         } else {
-            badge(loc("جارٍ القراءة"), Theme.inkFaint)
+            badge(loc("جارٍ القراءة"), .unknown)
         }
     }
 

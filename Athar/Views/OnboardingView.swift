@@ -103,11 +103,15 @@ struct OnboardingView: View {
 
     private var chrome: some View {
         ZStack {
-            HStack(spacing: 6) {
-                ForEach(Step.allCases, id: \.rawValue) { s in
-                    Capsule()
-                        .fill(s == step ? Theme.accent : Theme.accent.opacity(0.22))
-                        .frame(width: s == step ? 22 : 7, height: 7)
+            // الخطوات نقاط حبرٍ على خطٍّ شعريّ كخطّ اليوم: ما مضى مُحبَّر، والحاضرة حلقةٌ بقلب،
+            // والقادمة حلقةٌ باهتة — لا كبسولات ملوّنة.
+            ZStack {
+                Rectangle().fill(Theme.hairline).frame(width: CGFloat(Step.allCases.count - 1) * 18, height: 0.5)
+                HStack(spacing: 10) {
+                    ForEach(Step.allCases, id: \.rawValue) { s in
+                        InkDot(state: s == step ? .current : (s.rawValue < step.rawValue ? .inked : .upcoming),
+                               size: 8, paper: Theme.canvas)
+                    }
                 }
             }
             .animation(reduceMotion ? nil : Motion.snappy, value: step)
@@ -161,13 +165,9 @@ struct OnboardingView: View {
         VStack(spacing: 22) {
             VStack(spacing: 10) {
                 ZStack {
-                    // نجمة ثمانية ذهبية خافتة خلف الاسم — زخرفة لا تنافس
+                    // نجمة ثمانية مخطوطة بالحبر الخافت خلف الاسم — زخرفة لا تنافس، بلا تعبئة ذهب.
                     EightPointStar()
-                        .fill(Theme.goldGradient)
-                        .opacity(0.14)
-                        .frame(width: 104, height: 104)
-                    EightPointStar()
-                        .stroke(Theme.gold.opacity(0.45), lineWidth: 1)
+                        .stroke(Theme.inkFaint.opacity(0.6), lineWidth: 0.75)
                         .frame(width: 104, height: 104)
                     Text("أثر")
                         .font(Theme.display(34, weight: .bold))
@@ -278,7 +278,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous).fill(Theme.surfaceAlt))
+        .settingsInkChoice(false)
     }
 
     // MARK: ٤ — الأذان
@@ -357,7 +357,7 @@ struct OnboardingView: View {
                     HStack(alignment: .center, spacing: 10) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 18))
-                            .foregroundStyle(selected ? Theme.accent : Theme.inkFaint)   // hairline يكاد يختفي
+                            .foregroundStyle(selected ? Theme.ink : Theme.inkFaint)   // بالحبر؛ وhairline يكاد يختفي
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text(sound.title)
@@ -383,9 +383,10 @@ struct OnboardingView: View {
                 // نغمة النظام لا ملفّ لها فلا زرّ استماع.
                 if sound != .system {
                     Button { preview.toggle(sound) } label: {
-                        Image(systemName: isPlaying ? "stop.circle.fill" : "play.circle.fill")
-                            .font(.system(size: 26))
-                            .foregroundStyle(isPlaying ? athanTint : Theme.accent)
+                        // رمزٌ مخطوط بالحبر لا قرصٌ ملوّن — كمنتقي صوت الأذان في الإعدادات.
+                        Image(systemName: isPlaying ? "stop.circle" : "play.circle")
+                            .font(.system(size: 24, weight: .light))
+                            .foregroundStyle(isPlaying ? Theme.ink : Theme.inkSoft)
                             .frame(width: 40, height: 36)
                             .contentShape(Rectangle())
                     }
@@ -398,7 +399,7 @@ struct OnboardingView: View {
             if isPlaying {
                 Text(loc("يُشغَّل التسجيل الكامل — التنبيه يستخدم أوّل 30 ثانية"))
                     .font(Theme.display(11))
-                    .foregroundStyle(athanTint)
+                    .foregroundStyle(Theme.inkSoft)
                     .padding(.top, 6)
                     .padding(.leading, 28)
                     .transition(.opacity)
@@ -498,16 +499,16 @@ struct OnboardingView: View {
                     if on {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.ink)
                             .background(Circle().fill(Theme.surface).padding(2))
                     }
                 }
                 .frame(width: 76, height: 60)
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(on ? Theme.accent : Theme.hairline.opacity(0.6), lineWidth: on ? 2.5 : 1))
+                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.5 : 0.5))
                 Text(pattern.title)
                     .font(Theme.display(12, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
             }
         }
         .buttonStyle(.plain)
@@ -572,12 +573,12 @@ struct OnboardingView: View {
                 .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .strokeBorder(Theme.hairline.opacity(0.7), lineWidth: 0.5))
                 .overlay(RoundedRectangle(cornerRadius: corner + 5, style: .continuous)
-                    .strokeBorder(Theme.accent, lineWidth: 2.5)
+                    .strokeBorder(Theme.ink, lineWidth: 1.5)
                     .padding(-5)
                     .opacity(on ? 1 : 0))
                 Text(choice.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
                     .lineLimit(1)
             }
         }
@@ -601,28 +602,14 @@ struct OnboardingView: View {
                     .frame(height: Theme.scaled(48))
                 Text(font.title)
                     .font(font.font(size: Theme.scaled(13), weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.accent : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .frame(height: Theme.scaled(22))
             }
             .frame(maxWidth: .infinity, minHeight: Theme.scaled(76))
             .padding(.vertical, 14)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .fill(Theme.surfaceGradient)
-                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                        .strokeBorder(on ? Theme.accent : Theme.hairline.opacity(0.6), lineWidth: on ? 2.5 : 1))
-            )
-            .overlay(alignment: .topTrailing) {
-                if on {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.accent)
-                        .padding(7)
-                }
-            }
-            .shadow(color: on ? Theme.accent.opacity(0.22) : .clear, radius: 8, y: 3)
+            .settingsInkChoice(on, radius: Theme.Radius.md)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(font.title)
@@ -633,7 +620,6 @@ struct OnboardingView: View {
     private func themeDot(_ theme: AppTheme) -> some View {
         let on = store.appTheme == theme
         let accent  = Color.adaptive(light: Color(hex: theme.accent.light),  dark: Color(hex: theme.accent.dark))
-        let accent2 = Color.adaptive(light: Color(hex: theme.accent2.light), dark: Color(hex: theme.accent2.dark))
         let canvas  = Color.adaptive(light: Color(hex: theme.canvas.light),  dark: Color(hex: theme.canvas.dark))
         return Button {
             withAnimation(Motion.gentle) { store.appTheme = theme }
@@ -642,12 +628,11 @@ struct OnboardingView: View {
             VStack(spacing: 6) {
                 ZStack {
                     // الكرة تأخذ عرض عمودها حتى 44 نقطة: ستّة أعمدة على شاشة 320 تضيق عن 44.
+                    // اللون هنا هو المحتوى، لكنه قرصٌ مصمت مسطّح بلا تدرّج ولا ظلّ.
                     Circle()
-                        .fill(LinearGradient(colors: [accent, accent2],
-                                             startPoint: .topTrailing, endPoint: .bottomLeading))
+                        .fill(accent)
                         .aspectRatio(1, contentMode: .fit)
                         .frame(maxWidth: 44)
-                        .shadow(color: accent.opacity(0.35), radius: 4, y: 2)
                     if on {
                         // لون الورق لا الأبيض: بعض الطوابع لها لون فاتح في الوضع الداكن،
                         // فالأبيض عليه يختفي. الورق دائمًا نقيض اللون.
@@ -656,16 +641,16 @@ struct OnboardingView: View {
                             .foregroundStyle(canvas)
                     }
                 }
-                .overlay(Circle().strokeBorder(on ? accent : .clear, lineWidth: 2).padding(-4))
+                // حلقة الاختيار بالحبر لا بلون الطابع.
+                .overlay(Circle().strokeBorder(on ? Theme.ink : .clear, lineWidth: 1.5).padding(-4))
                 .padding(.horizontal, 5)   // متّسعٌ لحلقة الاختيار فلا تمسّ الكرة المجاورة
                 Text(theme.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? accent : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity)
-            .scaleEffect(on ? 1.05 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(theme.title)
@@ -684,17 +669,10 @@ struct OnboardingView: View {
                     .font(.system(size: 17))
                 Text(mode.title).font(Theme.display(12, weight: on ? .semibold : .regular))
             }
-            .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+            .foregroundStyle(Theme.choiceInk(on))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surface))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .stroke(on ? .clear : Theme.hairline)
-            )
+            .settingsInkChoice(on)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -727,9 +705,10 @@ struct OnboardingView: View {
         .padding(.bottom, 18)
         .padding(.top, 14)
         .readableWidth(520)
+        // ورقٌ مصمت بخطٍّ شعريّ فوقه، لا تلاشٍ متدرّج.
         .background(
-            LinearGradient(colors: [Theme.canvas.opacity(0), Theme.canvas, Theme.canvas],
-                           startPoint: .top, endPoint: .bottom)
+            Theme.canvas
+                .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 0.5) }
                 .ignoresSafeArea()
         )
     }
@@ -741,7 +720,7 @@ struct OnboardingView: View {
                 Text(title)
             }
             .font(Theme.display(16, weight: .semibold))
-            // الزر الأساسي الموحّد: التدرّج باتجاه العربية والتوهّج نفسه في كل الشاشات.
+            // الزر الأساسي الموحّد: حبرٌ مصمت كما في كل الشاشات.
             .gradientButton()
         }
         .pressable()
@@ -948,15 +927,15 @@ private struct OnboardingLocationStep: View {
         return loc("الافتراضي حتى تحدّد موقعك")
     }
 
-    /// تركيب دوائر بسيط بدل صورة: يتبع الطابع ويبقى واضحًا في الوضعين.
+    /// تركيب دوائر بسيط بدل صورة: حلقاتٌ شعريّة بالحبر حول رمزٍ مخطوط — بلا تعبئة ولا تدرّج.
     private var illustration: some View {
         ZStack {
-            Circle().stroke(Theme.accent.opacity(0.10), lineWidth: 1).frame(width: 184, height: 184)
-            Circle().stroke(Theme.accent.opacity(0.22), lineWidth: 1).frame(width: 156, height: 156)
-            Circle().fill(Theme.accentSoft).frame(width: 128, height: 128)
-            Image(systemName: "location.fill")
-                .font(.system(size: 52, weight: .medium))
-                .foregroundStyle(Theme.accentGradient)
+            Circle().stroke(Theme.hairline, lineWidth: 0.5).frame(width: 184, height: 184)
+            Circle().stroke(Theme.hairline, lineWidth: 0.75).frame(width: 156, height: 156)
+            Circle().stroke(Theme.inkFaint.opacity(0.6), lineWidth: 0.75).frame(width: 128, height: 128)
+            Image(systemName: "location")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(Theme.ink)
         }
         .frame(height: 190)
         .accessibilityHidden(true)

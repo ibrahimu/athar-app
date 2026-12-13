@@ -158,24 +158,17 @@ struct SettingsView: View {
                 // ولكل خطٍّ ارتفاعُ سطره، فيُثبَّت إطار العيّنة والرقاقة حتى تستوي الثلاث.
                 Text("أثر")
                     .font(font.font(size: Theme.scaled(19), weight: .medium))
-                    .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                    .foregroundStyle(Theme.ink)
                     .frame(height: Theme.scaled(32))
                 Text(font.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.onAccent.opacity(0.85) : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
                     .lineLimit(1)
                     .frame(height: Theme.scaled(16))
             }
             .frame(maxWidth: .infinity, minHeight: Theme.scaled(64))
             .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceAlt))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(on ? .clear : Theme.hairline.opacity(0.6), lineWidth: 0.5)
-            )
+            .settingsInkChoice(on)
         }
         .pressable()
         .accessibilityLabel(font.title)
@@ -225,28 +218,21 @@ struct SettingsView: View {
                             .font(Theme.dhikrFont(fixed: Theme.scaled(15)))
                     }
                 }
-                .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(height: Theme.scaled(34))
                 .accessibilityHidden(true)
                 Text(font.title)
                     .font(Theme.display(11, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.onAccent.opacity(0.85) : Theme.inkSoft)
+                    .foregroundStyle(Theme.choiceInk(on))
                     .lineLimit(1)
                     .frame(height: Theme.scaled(16))
             }
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: Theme.scaled(64))
             .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceAlt))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(on ? .clear : Theme.hairline.opacity(0.6), lineWidth: 0.5)
-            )
+            .settingsInkChoice(on)
         }
         .pressable()
         .accessibilityLabel(loc("%1$@ — %2$@", font.title, font.detail))
@@ -270,7 +256,7 @@ struct SettingsView: View {
                     value: Binding(get: { store.fontScale }, set: { store.fontScale = $0 }),
                     in: 0.85...1.6, step: 0.05
                 )
-                .tint(Theme.accent)
+                .tint(Theme.ink)
                 .accessibilityLabel(loc("rowFont"))
                 .accessibilityValue(String(format: "%.0f٪", store.fontScale * 100))
                 Text("أ").font(.system(size: 21)).foregroundStyle(Theme.inkFaint)
@@ -324,19 +310,12 @@ struct SettingsView: View {
                     .font(.system(size: 13))
                 Text(mode.title).font(Theme.display(13, weight: on ? .semibold : .regular))
             }
-            .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+            .foregroundStyle(Theme.choiceInk(on))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceAlt))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(on ? .clear : Theme.hairline.opacity(0.6), lineWidth: 0.5)
-            )
+            .settingsInkChoice(on)
         }
         .pressable()
         .accessibilityLabel(mode.title)
@@ -514,17 +493,17 @@ struct SettingsView: View {
     /// صفّ إحسان: كصفّ الإعداد نفسه، لكن الرقاقة تحمل شعار المنصة بدل رمز النظام —
     /// بألوانه الأصلية، وقالبًا بلون واحد حين تُوحَّد الأيقونات.
     private var sadaqahRow: some View {
-        let gold = Theme.accent(for: "gold")
+        // الشعار في إطار الأيقونة نفسه بلا دائرة ملوّنة — كبقية الصفوف؛ وقالبًا بالحبر
+        // الخفيف حين تُوحَّد الأيقونات، وبألوانه الأصلية شعارًا لمن لم يوحّدها.
         let chip = IconChip.Size.sm.rawValue
         return HStack(spacing: 13) {
             Image("EhsanLogo")
                 .renderingMode(store.unifyIcons ? .template : .original)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Theme.accent)
-                .frame(width: chip * 0.55, height: chip * 0.55)
+                .foregroundStyle(Theme.inkSoft)
+                .frame(width: chip * 0.7, height: chip * 0.7)
                 .frame(width: chip, height: chip)
-                .background(Circle().fill(gold.opacity(0.13)))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -560,18 +539,13 @@ struct SettingsView: View {
 
     private var blessing: some View {
         VStack(spacing: 12) {
+            // فاصلٌ شعريّ بالحبر ونجمةٌ مخطوطة في وسطه، لا تدرّج ولا ذهب.
             HStack(spacing: 12) {
-                Rectangle()
-                    .fill(LinearGradient(colors: [.clear, Theme.gold.opacity(0.45)],
-                                         startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 1)
+                Rectangle().fill(Theme.hairline).frame(height: 0.5)
                 EightPointStar()
-                    .fill(Theme.goldGradient)
-                    .frame(width: 15, height: 15)
-                Rectangle()
-                    .fill(LinearGradient(colors: [Theme.gold.opacity(0.45), .clear],
-                                         startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 1)
+                    .stroke(Theme.inkFaint, lineWidth: 0.75)
+                    .frame(width: 13, height: 13)
+                Rectangle().fill(Theme.hairline).frame(height: 0.5)
             }
             .frame(maxWidth: 240)
             // ما بين الوقفين من البقرة 110 مقروءًا من بيانات المصحف لا مكتوبًا باليد، ومعه مرجعه.

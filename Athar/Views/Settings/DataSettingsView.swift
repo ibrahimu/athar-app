@@ -169,11 +169,11 @@ struct DataSettingsView: View {
             SettingsGroupTitle(text: loc("grpStats"), tint: Theme.accent(for: "dawn"))
             SettingsCard {
                 HStack(spacing: 0) {
-                    statPill("flame.fill", Theme.gold, store.displayStreak.counterText, loc("statStreak"))
-                    Rectangle().fill(Theme.hairline).frame(width: 1, height: 44)
-                    statPill("trophy.fill", Theme.accent(for: "dawn"), store.bestStreak.counterText, loc("statBest"))
-                    Rectangle().fill(Theme.hairline).frame(width: 1, height: 44)
-                    statPill("infinity", Theme.accent, store.totalDhikrCount.counterText, loc("statTotal"))
+                    statPill("flame", Theme.ink, store.displayStreak.counterText, loc("statStreak"))
+                    Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 44)
+                    statPill("trophy", Theme.ink, store.bestStreak.counterText, loc("statBest"))
+                    Rectangle().fill(Theme.hairline).frame(width: 0.5, height: 44)
+                    statPill("infinity", Theme.ink, store.totalDhikrCount.counterText, loc("statTotal"))
                 }
                 .padding(.vertical, 16)
                 Text("يُحسب اليوم عند استخدام المسبحة أو تسجيل ذكر، وليس بمجرد فتح التطبيق. تزيد السلسلة مرة واحدة في اليوم؛ وإذا مرّ يوم كامل بلا تسجيل تبدأ سلسلة جديدة. مجموع الأذكار لا يُصفّر.")
@@ -201,16 +201,13 @@ struct DataSettingsView: View {
 
     private func statPill(_ icon: String, _ tint: Color, _ value: String, _ label: String) -> some View {
         VStack(spacing: 5) {
+            // رمزٌ بالحبر الخفيف ورقمٌ بالحبر، بلا هالة ولا تدرّج — كأرقام المسبحة.
             Image(systemName: icon)
                 .font(.system(size: 13))
-                .foregroundStyle(tint)
-                .background(
-                    Circle().fill(tint.opacity(0.22)).frame(width: 26, height: 26).blur(radius: 7)
-                )
+                .foregroundStyle(Theme.inkSoft)
             Text(value)
-                .font(.system(size: 21, weight: .bold, design: .rounded))
-                .foregroundStyle(LinearGradient(colors: [tint, tint.opacity(0.7)],
-                                                startPoint: .top, endPoint: .bottom))
+                .font(.system(size: 21, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
             Text(label)
                 .font(Theme.display(11))
@@ -354,9 +351,12 @@ private struct ImportConfirmSheet: View {
                     Text(loc("استيراد واستبدال"))
                 }
                 .font(Theme.display(16, weight: .semibold))
-                .gradientButton(LinearGradient(colors: [Theme.danger, Theme.danger.opacity(0.78)],
-                                               startPoint: .topTrailing, endPoint: .bottomLeading),
-                                glow: Theme.danger)
+                .foregroundStyle(Theme.onAccent)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                // لون الخطر مصمتًا بلا تدرّج — استبدالٌ لا رجعة فيه يستحقّ لونه وحده.
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                    .fill(Theme.danger))
             }
             .pressable()
             .accessibilityHint(loc("يستبدل بياناتك الحالية بما في الملف"))

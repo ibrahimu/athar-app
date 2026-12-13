@@ -83,7 +83,7 @@ struct WhatsNewView: View {
                         Text(loc("ابدأ"))
                             .font(Theme.display(16, weight: .semibold))
                             .frame(maxWidth: .infinity)
-                            .gradientButton(Theme.goldButtonGradient, glow: Theme.gold)
+                            .gradientButton()
                     }
                     .pressable()
                     .padding(.top, 4)

@@ -156,13 +156,12 @@ struct ReadingSettingsView: View {
                 Image(systemName: icon).font(.system(size: 13))
                 Text(title).font(Theme.display(13, weight: on ? .semibold : .regular))
             }
-            .foregroundStyle(on ? Theme.onAccent : Theme.inkSoft)
+            .foregroundStyle(Theme.choiceInk(on))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .fill(on ? Theme.accent : Theme.surfaceAlt))
+            .settingsInkChoice(on)
         }
         .pressable()
         .accessibilityAddTraits(on ? .isSelected : [])
