@@ -78,7 +78,7 @@ let G = "store_final/2.1/green/"
 let MU = "store_final/2.1/multi/"   // الرئيسية بالأخضر فاتحًا وداكنًا: 01-home و10-home-dark وhome-sea في green/ ليست لقطات الرئيسية
 
 let pages: [PageSpec] = [
-    .init(tone: .forest, title: "يومك",           layout: .phone(shot: MU + "01-home.png")),
+    .init(tone: .forest, title: "يومك",           layout: .phone(shot: G + "01-home.png")),
     .init(tone: .paper,  title: "صفحة المصحف",    layout: .phone(shot: G + "02-mushaf.png")),
     .init(tone: .night,  title: "استوديو الآيات", layout: .phone(shot: G + "03-studio.png")),
     .init(tone: .forest, title: "مواقيت الصلاة",  layout: .phone(shot: G + "04-prayer.png")),
@@ -95,8 +95,8 @@ let pages: [PageSpec] = [
             .init(title: "المسبحة", image: G + "06-tasbih.png", focus: CGPoint(x: 0.5, y: 0.47)),
           ])),
     .init(tone: .paper,  title: "اثنا عشر لونًا",
-          layout: .fan(center: MU + "01-home.png", sides: [G + "home-rose.png", G + "home-amber.png"])),
-    .init(tone: .night,  title: "بلا إعلانات", brand: true, layout: .phone(shot: MU + "10-home-dark.png")),
+          layout: .fan(center: G + "home-sea.png", sides: [G + "home-rose.png", G + "home-amber.png"])),
+    .init(tone: .night,  title: "بلا إعلانات", brand: true, layout: .phone(shot: G + "10-home-dark.png")),
 ]
 let N = pages.count
 
@@ -206,18 +206,17 @@ struct PageView: View {
             Bento(tone: t, cards: cards).position(x: W / 2, y: top + Bento.height / 2)
 
         case let .fan(center, sides):
-            let cw: CGFloat = 860, sw: CGFloat = 760
+            // ثلاثة هواتف كاملة متجاورة بلا ميل — كلٌّ بطابع، فتظهر الألوان ظاهرةً لا أطرافًا.
+            let order = [sides.count > 0 ? sides[0] : center, center, sides.count > 1 ? sides[1] : center]
+            let pw: CGFloat = 392, gap: CGFloat = 34
             ZStack {
-                ForEach(Array(sides.enumerated()), id: \.offset) { k, p in
+                ForEach(Array(order.enumerated()), id: \.offset) { k, p in
                     if let img = shot(p) {
-                        let dir: CGFloat = k == 0 ? 1 : -1           // الأول يمينًا (RTL)
-                        Phone(img: img, width: sw, tone: t)
-                            .rotationEffect(.degrees(Double(6 * dir)))
-                            .position(x: W / 2 + dir * 380, y: top + 300 + sw * aspect(img) / 2)
+                        let x = W / 2 + CGFloat(1 - k) * (pw + gap)
+                        let lift: CGFloat = k == 1 ? 0 : 140
+                        Phone(img: img, width: pw, tone: t)
+                            .position(x: x, y: top + 330 + lift + pw * aspect(img) / 2)
                     }
-                }
-                if let img = shot(center) {
-                    Phone(img: img, width: cw, tone: t).position(x: W / 2, y: top + 100 + cw * aspect(img) / 2)
                 }
             }
             .frame(width: W, height: H)
