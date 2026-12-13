@@ -3,22 +3,31 @@ import Foundation
 import ActivityKit
 #endif
 
-/// النشاط الحيّ للصلاة القادمة (Dynamic Island وشاشة القفل).
-/// يُزامَن عند كل عودة إلى التطبيق: يُنهي ما انقضى موعده أو تبدّلت حالته، ويطلب
-/// نشاطًا واحدًا للصلاة القادمة إن كان أذانها قريبًا. لا يرمي خطأً أبدًا — تعطيل
-/// المستخدم للأنشطة أو رفض النظام (حدّ الأنشطة، أو إيقافها في الإعدادات) يُسكَتان بصمت.
-/// هدف النشر iOS 17، فلا حاجة لحراسة #available(iOS 16.2) على واجهات ActivityKit.
+/// النشاط الحيّ للصلاة (Dynamic Island وشاشة القفل وCarPlay).
+/// نوعان من الأنشطة يمرّان من هنا:
+/// - **العدّ التنازلي** (كل الإصدارات): يُطلب عند تنشيط التطبيق إن كان الأذان القادم خلال
+///   نصف ساعة، ويعدّ إليه.
+/// - **«حان الآن»** (iOS 26 فما فوق): يُجدوَل بالبدء المجدول ليبدأ عند الأذان نفسه — للأذان
+///   القادم والذي بعده — فيظهر «حان الآن أذان المغرب · 5:12» ولو كان التطبيق مغلقًا.
+/// يُزامَن عند كل عودة إلى التطبيق ومن كل موضعٍ يتبدّل فيه المكان أو الطابع. لا يرمي خطأً
+/// أبدًا — تعطيل المستخدم للأنشطة أو رفض النظام (حدّ الأنشطة، أو إيقافها) يُسكَتان بصمت.
+/// هدف النشر iOS 17، فلا حاجة لحراسة #available(iOS 16.2) على واجهات ActivityKit؛
+/// والبدء المجدول وحده يُحرس بـ#available(iOS 26.0).
 @MainActor
 enum LiveActivityManager {
 
-    /// لا يُطلب النشاط إلا إذا كان الأذان القادم خلال هذه المهلة أو أقل: طلبه لصلاةٍ بعد
+    /// لا يُطلب العدّ التنازلي إلا إذا كان الأذان القادم خلال هذه المهلة أو أقل: طلبه لصلاةٍ بعد
     /// خمس ساعات يُبقي عدًّا على شاشة القفل والجزيرة طوال اليوم، فيبدو للمستخدم أن
-    /// التطبيق لا يهدأ. خارج النافذة تُنهى الأنشطة القائمة ويُنتظر تنشيطٌ لاحق.
+    /// التطبيق لا يهدأ. خارج النافذة تُنهى أنشطة العدّ القائمة ويُنتظر تنشيطٌ لاحق.
     /// نصف ساعة لا أكثر: النشاط لا يُنهى آليًّا بعد الأذان (انظر staleDate أدناه)، فكلّما
     /// ضاقت النافذة قلّت المدة التي قد يبقى فيها يتيمًا على شاشة القفل.
     static let requestWindow: TimeInterval = 30 * 60
 
-    /// تاريخ القِدَم (staleDate) هو الأذان نفسه. لا يُنهي النظامُ النشاطَ عنده ولا يطويه:
+    /// عمر نشاط «حان الآن» بعد الأذان: عنده يُعلَّم قديمًا فيهدأ عرضه، وعند التنشيط التالي
+    /// للتطبيق يُنهى. لا واجهة في ActivityKit لإنهاءٍ مجدول بلا تطبيقٍ يعمل أو دفعٍ من خادم.
+    static let arrivalLifetime: TimeInterval = 20 * 60
+
+    /// تاريخ القِدَم (staleDate) للعدّ هو الأذان نفسه. لا يُنهي النظامُ النشاطَ عنده ولا يطويه:
     /// يعلّمه قديمًا (activityState = .stale، وisStale في الامتداد) فيعرض الامتداد
     /// «حان وقت …» بدل عدٍّ صفري وشريطٍ ممتلئ. ولا مؤقّتات خلفية عندنا، فلا يُنهى إلا عند
     /// التنشيط التالي للتطبيق (refresh يُنهي ما ليس .active) أو ببلوغ حدّ النظام.
@@ -26,11 +35,12 @@ enum LiveActivityManager {
     /// يُستدعى عند تنشيط المشهد ما دام المستخدم مفعّلًا للميزة.
     static func sync(store: AtharStore) {
         #if canImport(ActivityKit)
+        observeStarts()
         Task { await refresh(store: store) }
         #endif
     }
 
-    /// يُنهي كل الأنشطة القائمة — عند تعطيل الميزة من الإعدادات.
+    /// يُنهي كل الأنشطة القائمة والمجدولة — عند تعطيل الميزة من الإعدادات.
     static func endAll() {
         #if canImport(ActivityKit)
         Task { await end(Activity<NextPrayerAttributes>.activities) }
@@ -38,14 +48,37 @@ enum LiveActivityManager {
     }
 
     #if canImport(ActivityKit)
+    private typealias PrayerActivity = Activity<NextPrayerAttributes>
+
     private static func refresh(store: AtharStore) async {
-        let running = Activity<NextPrayerAttributes>.activities
+        let running = PrayerActivity.activities
         let now = Date()
         guard store.liveActivityEnabled,
               ActivityAuthorizationInfo().areActivitiesEnabled,
-              let up = store.upcomingPrayer(after: now),
-              up.date.timeIntervalSince(now) <= requestWindow
+              let up = store.upcomingPrayer(after: now)
         else {
+            await end(running)
+            return
+        }
+
+        let countdowns = running.filter { !$0.content.state.isArrival }
+        let arrivals = running.filter { $0.content.state.isArrival }
+
+        await syncCountdown(store: store, up: up, now: now, running: countdowns)
+
+        if #available(iOS 26.0, *) {
+            await syncArrivals(store: store, up: up, now: now, running: arrivals)
+        } else {
+            // لا بدء مجدول قبل iOS 26؛ وما وُجد من «حان الآن» (ترقيةٌ ثم رجوع؟) يُنهى.
+            await end(arrivals)
+        }
+    }
+
+    // MARK: العدّ التنازلي
+
+    private static func syncCountdown(store: AtharStore, up: (prayer: Prayer, date: Date),
+                                      now: Date, running: [PrayerActivity]) async {
+        guard up.date.timeIntervalSince(now) <= requestWindow else {
             await end(running)
             return
         }
@@ -62,7 +95,7 @@ enum LiveActivityManager {
         // نشاطٌ قائم بالحالة نفسها يبقى كما هو (لا نعيد طلبه فيومض)، وما سواه —
         // انقضى موعده، أو تبدّل المكان أو طريقة الحساب — يُنهى فورًا.
         var kept = false
-        var stale: [Activity<NextPrayerAttributes>] = []
+        var stale: [PrayerActivity] = []
         for activity in running {
             if !kept, activity.activityState == .active, activity.content.state == state {
                 kept = true
@@ -83,6 +116,153 @@ enum LiveActivityManager {
         }
     }
 
+    // MARK: «حان الآن» بالبدء المجدول (iOS 26)
+
+    /// يُجدوِل الأذان القادم والذي بعده، ويُبقي ما بدأ منها حتى انقضاء عمره، ويُنهي ما سوى ذلك:
+    /// كل إعادة جدولة تستبدل المجدول القديم فلا يتراكم، وتكرارُ الصلاة الواحدة يُطوى إلى نشاطٍ واحد.
+    @available(iOS 26.0, *)
+    private static func syncArrivals(store: AtharStore, up: (prayer: Prayer, date: Date),
+                                     now: Date, running: [PrayerActivity]) async {
+        var wanted = [up]
+        if let after = store.upcomingPrayer(after: up.date.addingTimeInterval(1)) { wanted.append(after) }
+        let states = wanted.map { arrivalState(store: store, prayer: $0.prayer, date: $0.date) }
+
+        var keep: Set<String> = []          // مفتاح الصلاة واللحظة — واحدٌ لكلٍّ منهما
+        var finished: [PrayerActivity] = []
+        // ما بدأ أولًا يُقدَّم: النشاط الظاهر أولى بالبقاء من مجدولٍ مكرَّر لم يبدأ بعد.
+        let ordered = running.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
+        for activity in ordered {
+            let s = activity.content.state
+            let key = arrivalKey(s)
+            let started = activity.activityState == .active || activity.activityState == .stale
+            let alive = s.time.addingTimeInterval(arrivalLifetime) > now
+            let matchesPlan = states.contains(s) && activity.activityState == .pending
+            // بدأ ولم ينقضِ عمره (أذانٌ دخل قبل دقائق) أو مجدولٌ مطابقٌ للخطة يبقى — مرّةً واحدة.
+            if !keep.contains(key), (started && alive && s.time <= now) || matchesPlan {
+                keep.insert(key)
+            } else {
+                finished.append(activity)
+            }
+        }
+        await end(finished)
+
+        for state in states where !keep.contains(arrivalKey(state)) {
+            schedule(store: store, state: state)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private static func rank(_ activity: PrayerActivity) -> Int {
+        switch activity.activityState {
+        case .active:  return 0
+        case .stale:   return 1
+        case .pending: return 2
+        default:       return 3
+        }
+    }
+
+    private static func arrivalKey(_ s: NextPrayerAttributes.ContentState) -> String {
+        "\(s.prayerKey)@\(Int(s.time.timeIntervalSince1970))"
+    }
+
+    private static func arrivalState(store: AtharStore, prayer: Prayer, date: Date) -> NextPrayerAttributes.ContentState {
+        // لوحة اللحظة عند الأذان لا الآن: نشاط المغرب المجدول ظهرًا يلبس لون الغروب.
+        let moment = AtharStyle.Moment.resolved(at: date, times: store.prayerTimes(for: date))
+        return NextPrayerAttributes.ContentState(prayerTitle: prayer.title,
+                                                 prayerKey: prayer.rawValue,
+                                                 time: date,
+                                                 place: store.placeName,
+                                                 momentKey: moment.activityKey,
+                                                 arrival: true)
+    }
+
+    @available(iOS 26.0, *)
+    private static func schedule(store: AtharStore, state: NextPrayerAttributes.ContentState) {
+        let title = loc("حان الآن أذان %1$@", state.prayerTitle)
+        let body = loc("%1$@ · %2$@", clock(state.time, store: store), state.place)
+        let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: title),
+                                       body: LocalizedStringResource(stringLiteral: body),
+                                       sound: alertSound(store: store, prayer: Prayer(rawValue: state.prayerKey)))
+        let content = ActivityContent(state: state, staleDate: state.time.addingTimeInterval(arrivalLifetime))
+        do {
+            _ = try Activity.request(attributes: NextPrayerAttributes(startedAt: state.time),
+                                     content: content,
+                                     pushType: nil,
+                                     style: .standard,
+                                     alertConfiguration: alert,
+                                     start: state.time)
+        } catch {
+            // كالعدّ: الرفض يُسكت، ويُعاد المحاولة عند التنشيط التالي.
+        }
+    }
+
+    /// صوت تنبيه البدء. تنبيه الأذان المعتاد يحمل صوته، فإن كان مفعّلًا لهذه الصلاة صمت النشاط
+    /// كي لا يُسمع الأذان مرّتين. وإلا تبع اختيار المستخدم: صوت الأذان المختار، أو نغمة
+    /// النظام، أو الصمت لمن جعل الصلاة صامتة. ولا «صامت» في AlertSound، فالصمت مقطعٌ فارغ مضمَّن.
+    @available(iOS 26.0, *)
+    private static func alertSound(store: AtharStore, prayer: Prayer?) -> AlertConfiguration.AlertSound {
+        let silent = AlertConfiguration.AlertSound.named("athar-silent.caf")
+        guard let prayer else { return silent }
+        let prefs = store.prayerPrefs(prayer)
+        if store.athanAlerts && prefs.enabled { return silent }
+        switch prefs.soundMode {
+        case .silent: return silent
+        case .system: return .default
+        case .athan:
+            guard let name = store.athanSound.fileName else { return .default }
+            return .named(name + ".caf")
+        }
+    }
+
+    private static func clock(_ date: Date, store: AtharStore) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_SA@numbers=latn")
+        f.dateFormat = "h:mm"
+        f.timeZone = store.placeTimeZone
+        return f.string(from: date)
+    }
+
+    // MARK: طيّ التكرار عند البدء
+
+    private static var observing = false
+
+    /// يراقب الأنشطة ما دام التطبيق يعمل: إذا بدأ «حان الآن» طُوي ما يكرّره — نسخةٌ ثانية
+    /// للصلاة نفسها (علّةٌ معروفة في البدء المجدول تُنشئ نشاطين) والعدُّ التنازلي الذي سبقه،
+    /// فلا يبقى في الجزيرة وشاشة القفل إلا «حان الآن». وفي الخلفية يتولّى ذلك التنشيطُ التالي.
+    private static func observeStarts() {
+        guard !observing else { return }
+        observing = true
+        guard #available(iOS 26.0, *) else { return }
+        Task {
+            for await activity in PrayerActivity.activityUpdates {
+                Task {
+                    for await state in activity.activityStateUpdates {
+                        if state == .active, activity.content.state.isArrival {
+                            await collapse(around: activity)
+                        }
+                        if state == .ended || state == .dismissed { break }
+                    }
+                }
+            }
+        }
+    }
+
+    /// يُبقي نشاطًا واحدًا لصلاته: يُنهي كل نشاطٍ آخر بالصلاة واللحظة نفسيهما، عدًّا كان أو
+    /// «حان الآن» مكرَّرًا. الباقي يُختار اختيارًا ثابتًا (أصغر معرّف بين ما بدأ) لا «الذي نادى»:
+    /// إذا بدأ التوأمان معًا نادى كلٌّ منهما، ولو أبقى كلٌّ نفسه لأنهى كلٌّ منهما الآخر.
+    @available(iOS 26.0, *)
+    private static func collapse(around started: PrayerActivity) async {
+        let key = arrivalKey(started.content.state)
+        let same = PrayerActivity.activities.filter { arrivalKey($0.content.state) == key }
+        guard let survivor = same
+            .filter({ $0.content.state.isArrival && $0.activityState == .active })
+            .min(by: { $0.id < $1.id })
+        else { return }
+        await end(same.filter { $0.id != survivor.id })
+    }
+    #endif
+
+    #if canImport(ActivityKit)
     private static func end(_ activities: [Activity<NextPrayerAttributes>]) async {
         for activity in activities {
             await activity.end(ActivityContent(state: activity.content.state, staleDate: nil),

@@ -237,9 +237,11 @@ struct PrayerSettingsView: View {
                 // الأخيرة قبل الأذان. إيقافه يُنهي ما هو قائم فورًا؛ وتشغيله يطلبه إن كان الأذان قريبًا.
                 // مطفأ افتراضيًا: النشاط الحيّ لا يُسكته وضعُ التركيز، فمن وضع «عدم الإزعاج»
                 // كان يرى «حان الوقت» على الجزيرة رغمًا عنه. فلا يُوضع فيهما شيء حتى يُطلب.
-                SettingsRow(icon: "timer", tint: Theme.accent(for: "sea"),
-                            title: loc("النشاط الحيّ"),
-                            subtitle: loc("عدّ تنازلي للصلاة القادمة على شاشة القفل والجزيرة التفاعلية قبل الأذان بنصف ساعة. متوقف حتى تشغّله")) {
+                // ومن iOS 26 يُجدوَل أيضًا «حان الآن أذان …» ليبدأ عند الأذان نفسه ولو كان التطبيق
+                // مغلقًا؛ صوته من منتقي صوت الأذان أعلاه، ويصمت إن كان تنبيه الأذان يحمل الصوت.
+                SettingsRow(icon: "bell.badge.fill", tint: Theme.accent(for: "sea"),
+                            title: loc("أيقونة الأذان في الجزيرة الديناميكية وشاشة القفل"),
+                            subtitle: liveActivitySubtitle) {
                     Toggle("", isOn: Binding(
                         get: { store.liveActivityEnabled },
                         set: { enabled in
@@ -248,7 +250,7 @@ struct PrayerSettingsView: View {
                         }
                     ))
                     .labelsHidden()
-                    .accessibilityLabel(loc("النشاط الحيّ"))
+                    .accessibilityLabel(loc("أيقونة الأذان في الجزيرة الديناميكية وشاشة القفل"))
                 }
 
                 // الجاهزية تُعرض ولو كان الأذان موقوفًا: الأذكار والورد والختمة تمرّ
@@ -266,6 +268,14 @@ struct PrayerSettingsView: View {
             if store.athanAlerts { coverage }
         }
         .animation(Motion.smooth, value: store.athanAlerts)
+    }
+
+    /// وصف «أيقونة الأذان»: ما يظهر ومتى. «حان الآن» بالبدء المجدول لا يكون قبل iOS 26.
+    private var liveActivitySubtitle: String {
+        if #available(iOS 26.0, *) {
+            return loc("عدّ تنازلي قبل الأذان بنصف ساعة، و«حان الآن» عند دخول الوقت ولو كان التطبيق مغلقًا — وفي CarPlay أيضًا. الصوت يتبع صوت الأذان. متوقف حتى تشغّله")
+        }
+        return loc("عدّ تنازلي للصلاة القادمة قبل الأذان بنصف ساعة. متوقف حتى تشغّله")
     }
 
     /// مدى التغطية في سطر الصفّ نفسه: الرقم الذي يسأل عنه الناس أوّلًا يُرى بلا فتح صفحة.
