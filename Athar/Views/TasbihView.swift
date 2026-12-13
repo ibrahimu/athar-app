@@ -45,6 +45,16 @@ struct TasbihView: View {
             .onTapGesture { if store.countTapArea == .screen { increment() } }
             .navigationTitle(loc("المسبحة"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        TasbihStatsView()
+                    } label: {
+                        Image(systemName: "chart.bar.xaxis")
+                    }
+                    .accessibilityLabel(loc("إحصاء التسبيح"))
+                }
+            }
         }
     }
 
@@ -225,7 +235,7 @@ struct TasbihView: View {
     }
 
     private func increment() {
-        store.tasbihCount += 1; store.noteDhikr()
+        store.tasbihCount += 1; store.noteDhikr(); store.noteTasbihHour()
         store.totalDhikrCount += 1
         store.touchStreak()
 
