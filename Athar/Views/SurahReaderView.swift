@@ -112,22 +112,17 @@ struct SurahReaderView: View {
     private var effectiveTheme: ReadingTheme { store.readingThemeAuto && store.isNightNow() ? .night : store.readingTheme }
     private var palette: ReadingPalette { .of(effectiveTheme) }
 
-    /// ارتفاعات الشريط السفلي: شريط الموضع (سطرٌ واحد بهدف لمسٍ ٤٤ نقطة — ثابتُ
-    /// الارتفاع لتصحّ ملاءمة الصفحة؛ التقليب صار على «حافة المصحف»)، وبطاقة المشغّل المصغّر، وشريط التلاوة آيةً آية فوقها
+    /// ارتفاعات الشريط السفلي: شريط الموضع (سطرٌ وتحته خطّ التقليب، وكلّه منطقة سحب —
+    /// ثابتُ الارتفاع لتصحّ ملاءمة الصفحة)، وبطاقة المشغّل المصغّر، وشريط التلاوة آيةً آية فوقها
     /// (مع فجوة ٦). تُحجز أسفل كل أوضاع القراءة، لأن البطاقة معتمة تغطّي آخر سطرٍ
     /// من الصفحة ورقمَها وزرَّ «سورة التالية». المشغّل وشريط الآية يتبعان حجم خطّ
     /// النظام، فثابتاهما احتياطٌ أوّلي فقط حتى يُقاس الشريط فعلًا.
-    static let positionBarHeight: CGFloat = 44
+    static let positionBarHeight: CGFloat = ReaderPositionLine.height
     static let miniPlayerHeight: CGFloat = 86
     static let ayahBarHeight: CGFloat = 62
     /// ارتفاع الشريط السفلي كما قِيس أثناء التلاوة (المشغّل مع شريط الآية إن كان)؛
     /// صفرٌ قبل أوّل قياس فتُستعمل الثوابت أعلاه.
     @State private var measuredReserve: CGFloat = 0
-    /// ارتفاع الشريط السفلي كما رُسم الآن، تلاوةً أو لا (شريط الموضع، و«القراءة
-    /// المريحة» متوقّفةً فوقه): به تقف «حافة المصحف» فوقه فلا يُخفي أسفلَها.
-    @State private var measuredBottomBar: CGFloat = 0
-    /// الصفحة تحت الإبهام أثناء سحب «حافة المصحف» — يعرضها سطر الموضع مكان نصّه.
-    @State private var scrubPreview: Int? = nil
     /// حجز المشغّل: صفرٌ حين لا تلاوة، فلا تتغيّر الصفحة.
     private var bottomReserve: CGFloat {
         guard audio.surah != nil || ayahAudio.isActive else { return 0 }
@@ -253,7 +248,6 @@ struct SurahReaderView: View {
         // مقسوم إلى أجزاء صغيرة: تعبير واحد كبير كان يُعجز المُحلِّل عن تحديد نوعه.
         HStack(spacing: 0) {
             readerCore
-                .overlay { foreEdgeLayer }
             if sidePanel, let w = tafsirWidth { tafsirPanel(width: w) }
         }
         // يُقاس العرض المتاح كما يُقاس الشريط السفلي وارتفاعُ الصفحة: القارئ يملأ
@@ -292,8 +286,7 @@ struct SurahReaderView: View {
                 // «القراءة المريحة»: شريطُها يبقى مع تلاوة السورة (يسمع ويقرأ)، ويغيب
                 // مع تلاوة الآية بالآية لأنّ الصوتَ هناك هو الذي يقود الموضع.
                 if isComfort, !ayahAudio.isActive { ComfortBar(scroller: comfort, palette: palette) }
-                // وشريطُ الموضع يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
-                // والحافة لا تظهر إلا معه، فالمعاينة دائمًا في مكانه.
+                // وشريطُ الموضع (وخطّ التقليب فيه) يُطوى والآياتُ تتحرّك: الشاشةُ للنصّ.
                 if showsPosition { positionBar }
             }
             // يُقاس الشريط كما رُسم فعلًا ويصعد ارتفاعه ليُحجز أسفل الصفحة — بالنمط
@@ -316,7 +309,6 @@ struct SurahReaderView: View {
             }
         }
         .onPreferenceChange(BottomBarHeightKey.self) { h in
-            measuredBottomBar = h
             // يُسجَّل أثناء التلاوة فقط: بلا تلاوة يُقاس شريط الموضع وهو ثابتٌ أصلًا.
             if audio.surah != nil || ayahAudio.isActive { measuredReserve = h }
         }
@@ -682,7 +674,7 @@ struct SurahReaderView: View {
         }
     }
 
-    /// شريط الموضع وحافة المصحف يظهران معًا ويُطويان معًا: مع التلاوة (المشغّل
+    /// شريط الموضع وخطّ التقليب فيه يُطويان: مع التلاوة (المشغّل
     /// يقود الموضع) ومع حركة القراءة المريحة (الشاشة للنصّ).
     private var showsPosition: Bool {
         audio.surah == nil && !ayahAudio.isActive && !(isComfort && comfort.isRunning)
@@ -690,41 +682,17 @@ struct SurahReaderView: View {
 
     private var readerPage: Int { Quran.page(of: currentRef ?? AyahRef(surah: surahId, ayah: 1)) }
 
-    /// شريط الموضع: سطرٌ هادئ بالجزء والصفحة يُنقر لفتح «اذهب إلى موضع».
+    /// شريط الموضع: سطرٌ هادئ بالجزء والصفحة يُنقر لفتح «اذهب إلى موضع»، وتحته خطّ
+    /// التقليب يُسحب أفقيًّا. القفز بالآلية نفسها (jumpPage) التي يقفز بها «اذهب إلى
+    /// موضع»، فيعمل في كل أوضاع القراءة.
     private var positionBar: some View {
         ReaderPositionLine(
             page: readerPage,
             palette: palette,
             hapticsEnabled: store.hapticsEnabled,
-            height: Self.positionBarHeight,
-            preview: scrubPreview,
-            onTap: { showGoToPage = true }
+            onTap: { showGoToPage = true },
+            onJump: { jumpPage = $0 }
         )
-    }
-
-    /// «حافة المصحف» على الطرف الأيسر فعلًا (حيث الأوراق التي لم تُقرأ في مصحفٍ
-    /// مفتوح — انظر MushafForeEdge). تُسحب لتقليب المصحف كله، والقفز بالآلية نفسها
-    /// (jumpPage) التي يقفز بها «اذهب إلى موضع»، فتعمل في كل أوضاع القراءة.
-    @ViewBuilder private var foreEdgeLayer: some View {
-        if showsPosition {
-            HStack(spacing: 0) {
-                MushafForeEdge(
-                    page: readerPage,
-                    palette: palette,
-                    hapticsEnabled: store.hapticsEnabled,
-                    // أوضاع القائمة تُمرَّر عموديًّا: ضغطٌ قصير قبل التقليب.
-                    requiresHold: store.readingMode == .ayah || store.readingMode == .comfort,
-                    onTap: { showGoToPage = true },
-                    onJump: { jumpPage = $0 },
-                    onPreview: { scrubPreview = $0 }
-                )
-                Spacer(minLength: 0)
-            }
-            .padding(.top, Theme.Space.md)
-            .padding(.bottom, max(Self.positionBarHeight, measuredBottomBar) + Theme.Space.md)
-            .environment(\.layoutDirection, .leftToRight)
-            .transition(.opacity)
-        }
     }
 
     private var header: some View {
@@ -1840,7 +1808,7 @@ struct GoToPageSheet: View {
             switch self {
             case .page: return p
             // بقاعدة المسطرة نفسها ليتّفق الجزء والحزب في كل صفحة.
-            case .juz: return MushafForeEdge.juz(ofPage: p)
+            case .juz: return MushafPosition.juz(ofPage: p)
             case .hizb: return Quran.hizb(ofPage: p).hizb
             }
         }
