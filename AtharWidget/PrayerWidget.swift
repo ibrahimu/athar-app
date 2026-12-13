@@ -16,6 +16,18 @@ struct PrayerEntry: TimelineEntry {
     var shown: (prayer: Prayer, date: Date)? { due ?? upcoming }
     var isDue: Bool { due != nil }
     let moment: AtharStyle.Moment
+    /// حال نقطة كل صلاة على خطّ اليوم: مُحبَّرة متى سُجّلت في سجل الصلاة.
+    let dots: [Prayer: InkDot.State]
+    /// سطر التاريخ تحت الصلوات في الوسطى: الهجريّ في البداية والميلاديّ في الطرف المقابل.
+    let hijri: String
+    let gregorian: String
+
+    /// خطّ اليوم بمنطقة المكان — بالتوزيع المتساوي تحت أعمدة الصلوات، أو بمقياس الساعة
+    /// لقوس الشمس في وجه اللمحة.
+    func line(_ spacing: DayLine.Spacing) -> DayLine? {
+        DayLine(times: Dictionary(today.map { ($0.prayer, $0.date) }, uniquingKeysWith: { a, _ in a }),
+                zone: zone, spacing: spacing)
+    }
 }
 
 struct PrayerProvider: TimelineProvider {
@@ -28,13 +40,26 @@ struct PrayerProvider: TimelineProvider {
            let t = store.prayerTimes(for: tomorrow), let fajr = t[.fajr] {
             upcoming = (.fajr, fajr)
         }
+        let due = store.athanInProgress(at: date)
+        let ordered = today?.ordered ?? []
+        let prayers = ordered.filter(\.prayer.isPrayer)
+        // الحاضرة: ما في فترة أذانه، وإلا آخر صلاةٍ دخل وقتها.
+        let current = due?.prayer ?? prayers.last { $0.date <= date }?.prayer
+        var dots: [Prayer: InkDot.State] = [:]
+        for item in prayers {
+            dots[item.prayer] = WidgetInkState.dot(for: item.prayer, at: item.date, now: date,
+                                                   current: current, store: store)
+        }
         return PrayerEntry(date: date,
                            place: store.placeName,
                            zone: store.placeTimeZone,
                            upcoming: upcoming,
-                           due: store.athanInProgress(at: date),
-                           today: today?.ordered ?? [],
-                           moment: .resolved(at: date, times: today))
+                           due: due,
+                           today: ordered,
+                           moment: .resolved(at: date, times: today),
+                           dots: dots,
+                           hijri: WidgetDates.hijri(date),
+                           gregorian: WidgetDates.gregorian(date, zone: store.placeTimeZone))
     }
 
     func placeholder(in context: Context) -> PrayerEntry {
@@ -54,9 +79,16 @@ struct PrayerProvider: TimelineProvider {
         // أذانه، والشروق (يبدّل لحظةَ اليوم ونقطةَ «الآن» على القوس). كان الخطُّ مدخلين
         // فقط ويُعوَّل على أن يعيد النظامُ التحميلَ عند كل صلاة — فإن أخّره (وهو يؤخّره
         // حين تُستنفد حصّةُ الودجة) بقيت على صلاةٍ فاتت وعدّادٍ يصعد بدل أن ينزل.
+        // ومنتصف الليل بمنطقة المكان: عنده يتبدّل سطر التاريخ وخطّ اليوم كلّه.
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = store.placeTimeZone
+        var moments = Set(store.prayerTransitions(from: now, hours: 36).map { $0.addingTimeInterval(1) })
+        if let midnight = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) {
+            moments.insert(midnight.addingTimeInterval(1))
+        }
         var entries = [first]
-        for moment in store.prayerTransitions(from: now, hours: 36) {
-            entries.append(entry(at: moment.addingTimeInterval(1), store: store))
+        for moment in moments.sorted() where moment > now {
+            entries.append(entry(at: moment, store: store))
         }
         // ويُعاد البناءُ كل ستّ ساعاتٍ على الأكثر، فيبقى في الخطّ يومٌ كاملٌ دائمًا.
         completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
@@ -135,22 +167,44 @@ struct PrayerWidgetView: View {
         }
     }
 
-    /// وجه اللمحة في CarPlay وStandBy: اسم الصلاة، ووقتها كبيرًا، وما بقي لها.
+    /// وجه اللمحة في CarPlay وStandBy: قوس اليوم وعليه الشمس حيث اليوم الآن، ثم اسم
+    /// الصلاة كبيرًا ووقتها — يُقرأ بنظرةٍ من مقعد السائق. بلا خلفية، بألوانه كاملةً،
+    /// والقوس بلا ورقٍ تحت الشمس فيصلح على أي لوحة، فاتحةً كانت أو داكنة.
     @ViewBuilder
     private func glance(_ ink: GlanceInk) -> some View {
         if let up = entry.shown {
-            GlanceCard(ink: ink, icon: up.prayer.icon, label: up.prayer.title) {
-                glanceHeadline(time(up.date), size: 36)
-            } detail: {
-                if entry.isDue {
-                    glanceDetail(loc("حان وقتها الآن"))
-                } else {
-                    Text(up.date, style: .timer)
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                if let line = entry.line(.clock) {
+                    InkDayArc(line: line, now: entry.date,
+                              ink: ink.ink, paper: ink.hairline, sun: ink.tint,
+                              weight: 2.5, sunSize: 15)
+                        .frame(height: 36)
                 }
+                Spacer(minLength: 4)
+                HStack(spacing: 8) {
+                    if entry.isDue {
+                        // دخل الوقت: نقطةٌ مُحبَّرة قبل الاسم.
+                        InkDot(state: .inked, size: 11, ink: ink.tint, paper: .clear)
+                            .widgetAccentable()
+                    }
+                    Text(up.prayer.title)
+                        .font(.system(size: 38, weight: .bold))
+                        .foregroundStyle(ink.ink)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
+                Text(entry.isDue ? loc("حان الآن · %1$@", time(up.date)) : time(up.date))
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ink.soft)
+                    .monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, WidgetClock.locale)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(entry.isDue
+                ? loc("حان الآن وقت %1$@، %2$@", up.prayer.title, time(up.date))
+                : loc("الصلاة القادمة %1$@، الساعة %2$@", up.prayer.title, time(up.date)))
         } else {
             GlanceCard(ink: ink, icon: "moon.stars.fill", label: loc("أوقات الصلاة")) {
                 glanceHeadline(entry.place, size: 22)
@@ -158,13 +212,26 @@ struct PrayerWidgetView: View {
         }
     }
 
+    /// خطّ اليوم بالحبر تحت الصلاة القادمة أو فوق أعمدة الصلوات.
+    @ViewBuilder
+    private func dayLine(dot: CGFloat) -> some View {
+        if let line = entry.line(.even) {
+            InkDayLineView(line: line, now: entry.date, states: entry.dots,
+                           ink: entry.moment.ink, paper: entry.moment.hairline,
+                           ground: entry.moment.background, faint: entry.moment.inkSoft,
+                           sun: entry.moment.tint, dot: dot)
+        }
+    }
+
     private var smallCard: some View {
             ZStack {
                 if let up = entry.shown {
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 5) {
-                            Image(systemName: up.prayer.icon)
-                                .font(.system(size: 12, weight: .medium))
+                        HStack(spacing: 6) {
+                            if entry.isDue {
+                                InkDot(state: .inked, size: 8, ink: entry.moment.tint,
+                                       paper: entry.moment.background)
+                            }
                             Text(up.prayer.title)
                                 .font(.system(size: 17, weight: .bold))
                         }
@@ -190,13 +257,14 @@ struct PrayerWidgetView: View {
 
                         Spacer(minLength: 0)
 
-                        DayArc(entry: entry).frame(height: 22)
+                        dayLine(dot: 8)
+                            .frame(height: 14)
 
                         Text(entry.place)
                             .font(.system(size: 10))
                             .foregroundStyle(entry.moment.inkSoft)
                             .lineLimit(1)
-                            .padding(.top, 5)
+                            .padding(.top, 6)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -205,13 +273,17 @@ struct PrayerWidgetView: View {
             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
     }
 
+    /// الوسطى: الصلاة القادمة، فخطّ اليوم بنقاطه، فأعمدة الصلوات الخمس تحت نقاطها تمامًا
+    /// (التوزيع المتساوي: مركز العمود i عند (i+½)/5)، فسطر التاريخ — الهجريّ في البداية
+    /// والميلاديّ في الطرف المقابل. والشروق شرطةٌ على الخطّ، ووقته في ودجته.
     private var mediumCard: some View {
-            VStack(spacing: 9) {
+            VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     if let up = entry.shown {
-                        Image(systemName: up.prayer.icon)
-                            .font(.system(size: 13))
-                            .foregroundStyle(entry.moment.tint)
+                        if entry.isDue {
+                            InkDot(state: .inked, size: 8, ink: entry.moment.tint,
+                                   paper: entry.moment.background)
+                        }
                         // الصفّ أعرض من الودجة على الشاشات الصغيرة، فيُضغط ما فيه: و«المغرب»
                         // كلمةٌ لا فرصةَ كسرٍ فيها فتنكسر حرفًا حرفًا، و«م»/«ص» تهبط سطرًا.
                         // فحدُّ السطر على كلٍّ منها، والأولويةُ لاسم الصلاة ووقتها.
@@ -245,73 +317,47 @@ struct PrayerWidgetView: View {
                         .lineLimit(1)
                 }
 
-                DayArc(entry: entry).frame(height: 26)
+                Spacer(minLength: 6)
 
-                HStack(spacing: 5) {
-                    ForEach(entry.today, id: \.prayer) { item in
+                dayLine(dot: 9)
+                    .frame(height: 14)
+
+                HStack(spacing: 0) {
+                    ForEach(entry.today.filter(\.prayer.isPrayer), id: \.prayer) { item in
                         let isNext = entry.shown?.prayer == item.prayer
-                        VStack(spacing: 3) {
+                        VStack(spacing: 2) {
                             Text(item.prayer.title)
                                 .font(.system(size: 10, weight: isNext ? .bold : .regular))
                                 .foregroundStyle(isNext ? entry.moment.tint : entry.moment.inkSoft)
-                                .lineLimit(1).minimumScaleFactor(0.75)
                             Text(time(item.date))
                                 .font(.system(size: 11, weight: isNext ? .bold : .medium, design: .rounded))
                                 .foregroundStyle(isNext ? entry.moment.ink : entry.moment.inkSoft)
-                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .monospacedDigit()
                         }
+                        .lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(isNext ? entry.moment.tint.opacity(0.16) : .clear)
-                        )
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(loc("%1$@ %2$@", item.prayer.title, time(item.date)))
                     }
                 }
+                .padding(.top, 5)
+
+                Spacer(minLength: 6)
+
+                Rectangle().fill(entry.moment.hairline).frame(height: 1)
+                HStack(spacing: 8) {
+                    Text(entry.hijri)
+                    Spacer(minLength: 4)
+                    Text(entry.gregorian)
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(entry.moment.inkSoft)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.top, 6)
+                .accessibilityElement(children: .combine)
             }
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))   // عدّادات الوقت بأرقام لاتينية
-    }
-}
-
-/// قوس اليوم: خط الأوقات من الفجر إلى العشاء مع موضعك الآن عليه.
-private struct DayArc: View {
-    let entry: PrayerEntry
-
-    private var fraction: Double {
-        let pts = entry.today.filter(\.prayer.isPrayer)
-        guard let first = pts.first?.date, let last = pts.last?.date, last > first else { return 0 }
-        return min(1, max(0, entry.date.timeIntervalSince(first) / last.timeIntervalSince(first)))
-    }
-
-    var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            ZStack(alignment: .leading) {
-                Capsule().fill(entry.moment.ink.opacity(0.13)).frame(height: 3)
-                Capsule().fill(entry.moment.tint.opacity(0.85))
-                    .frame(width: max(3, w * fraction), height: 3)
-
-                // نقاط الصلوات على الخط
-                ForEach(Array(entry.today.filter(\.prayer.isPrayer).enumerated()), id: \.element.prayer) { i, item in
-                    let pts = entry.today.filter(\.prayer.isPrayer)
-                    let f = pts.count > 1 ? Double(i) / Double(pts.count - 1) : 0
-                    let passed = item.date <= entry.date
-                    Circle()
-                        .fill(passed ? entry.moment.tint : entry.moment.ink.opacity(0.28))
-                        .frame(width: 5, height: 5)
-                        .position(x: w * f, y: h / 2)
-                }
-
-                // موضع الآن
-                Circle()
-                    .fill(entry.moment.ink)
-                    .frame(width: 8, height: 8)
-                    .overlay(Circle().stroke(entry.moment.tint, lineWidth: 2))
-                    .position(x: w * fraction, y: h / 2)
-            }
-            .frame(height: h)
-        }
     }
 }
 
