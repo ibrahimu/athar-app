@@ -17,13 +17,6 @@ struct HomeView: View {
         AdhkarLibrary.category(id: DhikrCategory.suggestedNow(date: now))
     }
 
-    private var dailyDhikr: Dhikr? {
-        let pool = AdhkarLibrary.shortItems
-        guard !pool.isEmpty else { return nil }
-        let day = Calendar.current.ordinality(of: .day, in: .era, for: now) ?? 0
-        return pool[day % pool.count]
-    }
-
     var body: some View {
         MaybeStack(embedded: embedded) {
             ZStack {
@@ -142,12 +135,14 @@ struct HomeView: View {
     private func homeCard(_ card: HomeCard) -> some View {
         switch card {
         case .prayer:      prayerStrip
+        case .checkin:     HomeCheckInCard(now: now, tint: dayTint)
+        case .day:         HomeDayCard(now: now, tint: dayTint)
         case .radio:       radioStrip
         case .continueReading: continueReadingCard
         case .stats:       statsRow
         case .suggestion:  if let suggested { suggestionCard(suggested) }
-        case .dailyDhikr:  if let dailyDhikr { dailyCard(dailyDhikr) }
-        case .dailyHadith: if let h = HadithLibrary.daily(for: now) { hadithCard(h) }
+        // «يومك»: آية اليوم وحديثه ودعاؤه في بطاقةٍ واحدة (Home/HomeDailyCard).
+        case .dailyDhikr:  HomeDailyCard(now: now, tint: Theme.accent(for: "gold"))
         case .occasion:    if let next = Occasions.upcoming(from: now, limit: 1).first { occasionCard(next) }
         case .friday:      if Calendar.current.component(.weekday, from: now) == 6 { fridayCard }
         case .ramadan:     if store.isRamadanDay(now) { ramadanCard }
@@ -186,39 +181,6 @@ struct HomeView: View {
                         Image(systemName: "chevron.forward")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.inkFaint)
-                    }
-                }
-            }
-            .pressable()
-        }
-    }
-
-    /// حديث اليوم — من الصحيحين فقط، بعزو النووي، ويفتح تمامه في قسم الحديث.
-    private func hadithCard(_ h: Hadith) -> some View {
-        let color = Theme.accent(for: "sea")
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("حديث اليوم"), tint: color)
-            NavigationLink { HadithDetailView(hadith: h) } label: {
-                AtharCard(padding: 18, elevation: .e2, tint: color) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Capsule().fill(color.opacity(0.7)).frame(width: 40, height: 3)
-                        Text(h.text)
-                            .font(Theme.dhikrFont(size: 17))
-                            .foregroundStyle(Theme.ink)
-                            .lineSpacing(7)
-                            .lineLimit(6)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        HStack {
-                            Text(h.citation)
-                                .font(Theme.display(11))
-                                .foregroundStyle(Theme.inkFaint)
-                                .lineLimit(1)
-                            Spacer(minLength: 6)
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(color)
-                        }
                     }
                 }
             }
@@ -271,7 +233,7 @@ struct HomeView: View {
                 AtharCard(padding: 16, elevation: .e2, tint: color) {
                     HStack(spacing: 14) {
                         ZStack {
-                            ProgressRing(progress: p.fraction, color: color, lineWidth: 3, gradient: true)
+                            ProgressRing(progress: p.fraction, color: color, lineWidth: 3, gradient: false)
                                 .frame(width: 46, height: 46)
                             Image(systemName: p.isComplete ? "checkmark" : "sun.max.fill")
                                 .font(.system(size: 17, weight: .semibold))
@@ -396,18 +358,20 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(greeting)
                 .font(Theme.display(28, weight: .bold))
-                .foregroundStyle(LinearGradient(colors: [Theme.ink, Theme.inkSoft],
-                                                startPoint: .top, endPoint: .bottom))
-            HStack(spacing: 6) {
-                Image(systemName: timeSymbol)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(dayTint)
-                Text(hijriDate)
-                    .font(Theme.display(12, weight: .medium))
-                    .foregroundStyle(Theme.inkSoft)
+                .foregroundStyle(Theme.ink)
+            // بطاقة اليوم تحمل التاريخين، فلا يُكرَّر الهجريّ في الرأس ما دامت ظاهرة.
+            if !store.homeCards.contains(.day) {
+                HStack(spacing: 6) {
+                    Image(systemName: timeSymbol)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(dayTint)
+                    Text(hijriDate)
+                        .font(Theme.display(12, weight: .medium))
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .padding(.horizontal, 11).padding(.vertical, 6)
+                .background(Capsule().fill(Theme.surfaceAlt))
             }
-            .padding(.horizontal, 11).padding(.vertical, 6)
-            .background(Capsule().fill(Theme.surfaceAlt))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 10)
@@ -488,7 +452,7 @@ struct HomeView: View {
         return AtharCard(padding: 14, elevation: .e2, tint: pcolor) {
             HStack(spacing: 12) {
                 ZStack {
-                    ProgressRing(progress: due ? 1 : prayerArc, color: pcolor, lineWidth: 3, gradient: true)
+                    ProgressRing(progress: due ? 1 : prayerArc, color: pcolor, lineWidth: 3, gradient: false)
                         .frame(width: 46, height: 46)
                     Image(systemName: upcoming.prayer.icon)
                         .font(.system(size: 18))
@@ -509,8 +473,8 @@ struct HomeView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(PrayerView.time(upcoming.date, in: store.placeTimeZone))
                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: [pcolor, pcolor.opacity(0.7)],
-                                                        startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(pcolor)
+                        .monospacedDigit()
                     Text(due ? PrayerView.elapsedText(since: upcoming.date, now: now) : countdown(to: upcoming.date))
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.inkFaint)
@@ -538,17 +502,22 @@ struct HomeView: View {
 
     // MARK: Stats
 
+    /// الإحصاءات تُفتح إلى صفحتها كاملة.
     private var statsRow: some View {
-        HStack(spacing: 12) {
-            statTile(value: store.displayStreak.counterText,
-                     label: loc("statStreak"),
-                     icon: "flame.fill",
-                     color: Theme.accent2)
-            statTile(value: store.totalDhikrCount.counterText,
-                     label: loc("statTotal"),
-                     icon: "infinity",
-                     color: Theme.accent)
+        NavigationLink { StatsView() } label: {
+            HStack(spacing: 12) {
+                statTile(value: store.displayStreak.counterText,
+                         label: loc("statStreak"),
+                         icon: "flame.fill",
+                         color: Theme.accent2)
+                statTile(value: store.totalDhikrCount.counterText,
+                         label: loc("statTotal"),
+                         icon: "infinity",
+                         color: Theme.accent)
+            }
         }
+        .pressable()
+        .accessibilityHint(loc("يفتح الإحصاءات"))
     }
 
     private func statTile(value: String, label: String, icon: String, color: Color) -> some View {
@@ -558,9 +527,6 @@ struct HomeView: View {
                 HStack(spacing: 6) {
                     Image(systemName: icon)
                         .font(.system(size: 13, weight: .semibold))
-                        .background(
-                            Circle().fill(color.opacity(0.2)).frame(width: 26, height: 26).blur(radius: 7)
-                        )
                     Text(label).font(Theme.display(12, weight: .medium))
                     Spacer()
                 }
@@ -568,8 +534,7 @@ struct HomeView: View {
 
                 Text(value)
                     .font(Theme.display(30, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: [color, color.opacity(0.7)],
-                                                    startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(color)
                     .contentTransition(.numericText())
             }
         }
@@ -593,7 +558,7 @@ struct HomeView: View {
                                 .font(Theme.display(12, weight: .bold))
                                 .foregroundStyle(Theme.onAccent)
                                 .padding(.horizontal, 11).padding(.vertical, 5)
-                                .background(Capsule().fill(Theme.gradient(for: "gold")))
+                                .background(Capsule().fill(Theme.accent(for: "gold")))
                         } else {
                             Text(loc("وقتها الآن"))
                                 .font(Theme.display(12, weight: .bold))
@@ -627,44 +592,6 @@ struct HomeView: View {
             }
         }
         .pressable()
-    }
-
-    // MARK: Daily dhikr
-
-    private func dailyCard(_ dhikr: Dhikr) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: loc("dhikrOfDay"), tint: Theme.accent(for: "gold"))
-            AtharCard {
-                VStack(alignment: .leading, spacing: 12) {
-                    // خيط ذهبي علوي — كحاشية المصحف المذهّبة
-                    Capsule().fill(Theme.goldGradient)
-                        .frame(width: 46, height: 3)
-                        .opacity(0.7)
-
-                    Text(dhikr.text)
-                        .font(Theme.dhikrFont(size: 20, scale: store.fontScale))
-                        .foregroundStyle(Theme.ink)
-                        .lineSpacing(10)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    if dhikr.hasReference {
-                        Text(Attribution.wrapped(dhikr.reference))
-                            .font(Theme.display(12))
-                            .foregroundStyle(Theme.inkFaint)
-                    }
-
-                    ShareLink(item: dhikr.text + (dhikr.hasReference ? "\n\n\(Attribution.wrapped(dhikr.reference))" : "") + "\n\nمن تطبيق أثر") {
-                        Label(loc("انشر الأجر"), systemImage: "square.and.arrow.up")
-                            .font(Theme.display(13, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
-                            .padding(.horizontal, 14).padding(.vertical, 9)
-                            .background(Capsule().fill(Theme.accent.opacity(0.13)))
-                    }
-                    .pressable()
-                }
-            }
-        }
     }
 
     // MARK: Quick grid
@@ -890,10 +817,7 @@ private struct HomeRadioCard: View {
         } label: {
             ZStack {
                 if playing {
-                    Circle()
-                        .fill(LinearGradient(colors: [tint, tint.opacity(0.82)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: tint.opacity(0.3), radius: 8, y: 4)
+                    Circle().fill(tint)
                 } else {
                     Circle()
                         .fill(tint.opacity(0.14))
