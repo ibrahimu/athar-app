@@ -436,7 +436,8 @@ struct HomeView: View {
         return (.fajr, fajr)
     }
 
-    /// نسبة انقضاء الوقت بين الصلاة السابقة والقادمة — تملأ حلقة حيّة.
+    /// نسبة انقضاء الوقت بين الصلاة السابقة والقادمة — تملأ خطَّ الحبر في بطاقة الصلاة.
+    /// بين منتصف الليل والفجر لا صلاةَ مضت من اليوم، فالسابقةُ عشاءُ الأمس.
     private var prayerArc: Double {
         guard let up = upcomingPrayer else { return 0 }
         let next = up.date
@@ -445,6 +446,9 @@ struct HomeView: View {
            let earlier = Prayer.allCases.filter({ $0.isPrayer })
                .compactMap({ times[$0] }).filter({ $0 <= now }).max() {
             prev = earlier
+        } else if let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now),
+                  let isha = store.prayerTimes(for: yesterday)?[.isha], isha < next {
+            prev = isha
         } else {
             prev = next.addingTimeInterval(-6 * 3600)
         }

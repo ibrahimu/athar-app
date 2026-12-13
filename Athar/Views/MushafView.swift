@@ -71,35 +71,36 @@ struct MushafView: View {
                         if let n = pageJump { pageJumpCard(n) }
                         if let j = juzJump { juzJumpCard(j) }
                         if let s = surahJump, let su = Quran.surah(s) {
-                            NavigationLink { SurahReaderView(surahId: s) } label: {
-                                SurahRow(surah: su)
+                            inkGroup {
+                                NavigationLink { SurahReaderView(surahId: s) } label: {
+                                    SurahRow(surah: su, plain: true)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .pressable()
                         }
 
-                        // أربعَ عشرةَ ومئةُ سورةٍ في عمودٍ واحد على اللوح المفتوح:
-                        // صفٌّ عرضُه سبعُمئة نقطة يحمل اسمًا وسطرًا، وبقيّتُه بياض،
-                        // والفهرسُ يطول حتى يُملّ التمرير. عمودان على الشاشة العريضة
-                        // يختصران الطريق إلى النصف ويملآن الصفَّ.
-                        if wide {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 16, alignment: .top),
-                                                GridItem(.flexible(), spacing: 16, alignment: .top)],
-                                      spacing: 16) {
-                                ForEach(Array(filtered.enumerated()), id: \.element.id) { i, surah in
-                                    NavigationLink { SurahReaderView(surahId: surah.id) } label: {
-                                        SurahRow(surah: surah)
+                        // السور صفوفًا مسطّحة على سطحٍ واحد بفواصل شعرية، كأبواب الفهرس فوقها:
+                        // رقمٌ بالحبر لا نجمة، والاسم، ووصفٌ خافت. والمكدّس الداخليّ كسولٌ
+                        // كالخارجيّ فلا تُبنى ١١٤ صفًّا دفعةً واحدة.
+                        // وعلى الشاشة العريضة عمودان داخل السطح نفسه: صفٌّ عرضُه سبعُمئة نقطة
+                        // يحمل اسمًا وسطرًا وبقيّتُه بياض، والفهرسُ يطول حتى يُملّ التمرير.
+                        if !filtered.isEmpty {
+                            inkGroup {
+                                if wide {
+                                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 0, alignment: .top),
+                                                        GridItem(.flexible(), spacing: 0, alignment: .top)],
+                                              spacing: 0) {
+                                        ForEach(Array(filtered.enumerated()), id: \.element.id) { i, surah in
+                                            surahLink(surah, divider: i >= 2)
+                                        }
                                     }
-                                    .pressable()
-                                    .appearStagger(i)
+                                } else {
+                                    LazyVStack(spacing: 0) {
+                                        ForEach(Array(filtered.enumerated()), id: \.element.id) { i, surah in
+                                            surahLink(surah, divider: i > 0)
+                                        }
+                                    }
                                 }
-                            }
-                        } else {
-                            ForEach(Array(filtered.enumerated()), id: \.element.id) { i, surah in
-                                NavigationLink { SurahReaderView(surahId: surah.id) } label: {
-                                    SurahRow(surah: surah)
-                                }
-                                .pressable()
-                                .appearStagger(i)
                             }
                         }
 
@@ -302,7 +303,6 @@ struct MushafView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("%1$@، سورة %2$@، %3$@", loc("continueReading"), su.name, meta))
-        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: الأبواب
@@ -382,6 +382,18 @@ struct MushafView: View {
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
     }
 
+    /// صفّ سورةٍ في مجموعة السور، وفوقه فاصلٌ شعري إلا في أوّل صفّ.
+    private func surahLink(_ surah: Surah, divider: Bool) -> some View {
+        VStack(spacing: 0) {
+            if divider { inkDivider }
+            NavigationLink { SurahReaderView(surahId: surah.id) } label: {
+                SurahRow(surah: surah, plain: true)
+            }
+            // صفٌّ داخل سطحٍ مقسوم: لا ينكمش وحده بين جيرانه.
+            .buttonStyle(.plain)
+        }
+    }
+
     /// فاصلٌ شعري يبدأ حيث يبدأ نصّ الصفّ.
     private var inkDivider: some View {
         Rectangle()
@@ -445,7 +457,6 @@ struct MushafView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("%1$@، %2$@", title, subtitle))
         .accessibilityValue(badge ? loc("بانتظارك") : "")
-        .accessibilityAddTraits(.isButton)
     }
 
     /// عنوان بلاطة الحفظ: المستحقّ اليوم أولًا، وإلا المحفوظ. يُفرَد ويُثنّى هنا لأن
@@ -502,9 +513,10 @@ struct MushafView: View {
                 // بعدها يُبلَغ من صفّ «كل العلامات» بعددها، فلا تضيع علامةٌ في جزء عمّ.
                 ForEach(Array(shown.enumerated()), id: \.element) { i, ref in
                     NavigationLink { SurahReaderView(surahId: ref.surah, scrollTo: ref) } label: {
-                        BookmarkRow(ref: ref)
-                            .padding(.horizontal, 14)
+                        BookmarkRow(ref: ref, plain: true)
+                            .padding(.horizontal, Theme.Space.lg)
                             .padding(.vertical, 11)
+                            .frame(minHeight: 56)
                             .contentShape(Rectangle())
                     }
                     // صفٌّ داخل بطاقة مقسومة: لا ينكمش وحده بين جيرانه.
@@ -513,11 +525,12 @@ struct MushafView: View {
                 }
                 if more {
                     NavigationLink { BookmarksListView() } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: Theme.Space.md) {
                             Image(systemName: "list.bullet")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 16, weight: .regular))
                                 .foregroundStyle(Theme.inkSoft)
-                                .frame(width: 28)
+                                .frame(width: 24)
+                                .accessibilityHidden(true)
                             Text(loc("كل العلامات"))
                                 .font(Theme.display(15, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
@@ -526,12 +539,11 @@ struct MushafView: View {
                                 .font(Theme.display(13, weight: .medium))
                                 .foregroundStyle(Theme.inkFaint)
                                 .monospacedDigit()
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Theme.inkFaint)
+                            chevron
                         }
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, Theme.Space.lg)
                         .padding(.vertical, 11)
+                        .frame(minHeight: 56)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -553,7 +565,48 @@ struct SurahRow: View {
     /// تثبّت اتجاه القراءة مهما كان مسار Text.
     private var meta: String { "\u{200F}\(surah.revelation) · \(surah.ayahCount.ayahCountText)" }
 
+    /// صفٌّ مسطّح داخل مجموعةٍ واحدة (فهرس المصحف): رقمٌ صغير بالحبر بلا نجمة، والاسم،
+    /// ووصفٌ خافت — والفواصلُ الشعرية والسطحُ يرسمهما المُضيف. الافتراضيّ البطاقة كما كانت
+    /// (نتائج البحث الشامل).
+    var plain = false
+
     var body: some View {
+        if plain { plainBody } else { cardBody }
+    }
+
+    private var plainBody: some View {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            Text(surah.id.counterText)
+                .font(Theme.display(13, weight: .medium))
+                .foregroundStyle(Theme.ink)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(loc("سورة %1$@", surah.name))
+                    .font(Theme.display(15, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                Text(meta)
+                    .font(Theme.display(12))
+                    .foregroundStyle(Theme.inkFaint)
+            }
+            Spacer(minLength: Theme.Space.sm)
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, 11)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(loc("%1$@، %2$@", loc("سورة %1$@", surah.name), meta))
+    }
+
+    private var cardBody: some View {
         AtharCard(padding: 14) {
             HStack(spacing: 14) {
                 SurahMedallion(number: surah.id, size: 46, tint: accent)

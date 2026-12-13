@@ -5,13 +5,17 @@ import SwiftUI
 /// صفّ علامةٍ واحد — يشترك فيه بطاقة «علاماتي» في المصحف وقائمتها الكاملة، فلا يختلف شكلاهما.
 struct BookmarkRow: View {
     let ref: AyahRef
+    /// صفٌّ داخل مجموعةٍ أحاديّة اللون (فهرس المصحف): الرمز بحبرٍ خافت لا بالذهب، وإطاره
+    /// ومسافاته كإطار صفوف المجموعة (٢٤ نقطة · Theme.Space.md) فتصطفّ النصوص والفواصل.
+    var plain = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "bookmark.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.gold)
-                .frame(width: 28)
+        HStack(spacing: plain ? Theme.Space.md : 12) {
+            Image(systemName: plain ? "bookmark" : "bookmark.fill")
+                .font(.system(size: plain ? 16 : 13, weight: .regular))
+                .foregroundStyle(plain ? Theme.inkSoft : Theme.gold)
+                .frame(width: plain ? 24 : 28)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "\(Quran.surah(ref.surah)?.name ?? "") · \(ref.ayah.counterText)")
                     .font(Theme.display(15))
@@ -22,8 +26,9 @@ struct BookmarkRow: View {
             }
             Spacer()
             Image(systemName: "chevron.forward")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: plain ? 12 : 11, weight: .semibold))
                 .foregroundStyle(Theme.inkFaint)
+                .accessibilityHidden(true)
         }
     }
 }
