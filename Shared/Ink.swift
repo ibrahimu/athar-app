@@ -3,7 +3,9 @@ import SwiftUI
 // MARK: - الحبر: لغة «أثر» البصرية
 //
 // الاسمُ نفسه هو الفكرة: كلُّ عملٍ يترك أثرًا. فالشاشات كلّها تُرسم بلغةٍ واحدة —
-// خطٌّ رفيعٌ من الحبر على الورق، ونُقطُ حبرٍ عليه. ما مضى من الخطّ مُشبَعٌ بالحبر
+// خطٌّ رفيعٌ من الحبر على الورق، ونُقطُ حبرٍ عليه. و«الحبر الملوّن»: المتنُ بالحبر،
+// والعلامات كلّها (النقطة، وما بلغه الخطّ، والحاضر، والقوس) بلون الطابع `Theme.mark`
+// فتتبع اختيار المستخدم من الطوابع الاثني عشر. والمسار الباهت يبقى محايدًا. ما مضى من الخطّ مُشبَعٌ بالحبر
 // وما بقي باهت، والنقطة حلقةٌ فارغة تنتظر ثم تمتلئ، والإتمامُ حبرٌ ينتشر في الورق
 // ثم يجفّ علامةً صغيرةً تبقى. مسطّحٌ كلّه: تعبئاتٌ مصمتة، ولا تدرّج ولا وهج ولا
 // ظلّ، والحركة شفافيةٌ وتحجيمٌ فقط، وتسقط إلى الحال الأخيرة مع «تقليل الحركة».
@@ -148,7 +150,8 @@ struct InkStroke: View {
     /// ما بلغه الحبر من صفرٍ إلى واحد.
     var progress: Double = 0
     var weight: CGFloat = 1.5
-    var ink: Color = Theme.ink
+    /// ما بلغه الحبر — لون العلامة. ومن مرّر `Theme.ink` صراحةً أخذ لون العلامة كذلك.
+    var ink: Color = Theme.mark
     var paper: Color = Theme.hairline
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -158,7 +161,7 @@ struct InkStroke: View {
         GeometryReader { g in
             ZStack(alignment: axis == .horizontal ? .leading : .top) {
                 Rectangle().fill(paper)
-                Rectangle().fill(ink)
+                Rectangle().fill(Theme.marked(ink))
                     .frame(width: axis == .horizontal ? g.size.width * p : nil,
                            height: axis == .vertical ? g.size.height * p : nil)
             }
@@ -189,7 +192,8 @@ struct InkDot: View {
 
     var state: State
     var size: CGFloat = 10
-    var ink: Color = Theme.ink
+    /// لون الحلقة المُحبَّرة والقلب — لون العلامة (والحبر الصريح يصير إليه).
+    var ink: Color = Theme.mark
     var paper: Color = Theme.surface
     var faint: Color = Theme.inkFaint
 
@@ -197,6 +201,7 @@ struct InkDot: View {
 
     var body: some View {
         let line = max(1, size * 0.14)
+        let ink = Theme.marked(self.ink)
         ZStack {
             Circle().fill(paper)
             // الحلقة: باهتة للقادمة، مُحبَّرة للحاضرة والممتلئة.
@@ -224,11 +229,12 @@ struct InkDot: View {
 /// كرمز الشمس القديم ☉. يُوضَع فوق الخطّ عند `DayLine.fraction(of: now)`.
 struct InkSunMark: View {
     var size: CGFloat = 12
-    var ink: Color = Theme.ink
+    var ink: Color = Theme.mark
     var paper: Color = Theme.surface
 
     var body: some View {
-        ZStack {
+        let ink = Theme.marked(self.ink)
+        return ZStack {
             Circle().fill(paper)
             Circle().strokeBorder(ink, lineWidth: max(1, size * 0.11))
             Circle().fill(ink).frame(width: size * 0.36, height: size * 0.36)
@@ -246,7 +252,8 @@ struct InkSunMark: View {
 /// ما لم يُحدَّد `spread`. يتحرّك مرّةً عند الظهور، ومع «تقليل الحركة» يظهر الأثرُ
 /// الباقي فورًا بلا انتشار. لا يأخذ اللمس ويخفى عن VoiceOver — يعلن المضيفُ الإتمام.
 struct InkSoak: View {
-    var tint: Color = Theme.ink
+    /// لون الحبر المنتشر والأثر الباقي — لون العلامة (والحبر الصريح يصير إليه).
+    var tint: Color = Theme.mark
     /// نقطة وقوع القطرة داخل الإطار.
     var origin: UnitPoint = .center
     /// قطر النقطة الباقية — صفرٌ: لا نقطة (حين يحمل المضيف علامته في المركز).
@@ -268,6 +275,7 @@ struct InkSoak: View {
             let pt = CGPoint(x: g.size.width * origin.x, y: g.size.height * origin.y)
             let s = spread ?? min(g.size.width, g.size.height)
             let r = ring ?? mark * 2.5
+            let tint = Theme.marked(self.tint)
             ZStack {
                 // الانتشار: قرصٌ مصمت باهت يتّسع ويغيب في الورق.
                 Circle().fill(tint.opacity(0.16))
@@ -315,7 +323,7 @@ extension View {
     /// يضع `InkSoak` فوق المضيف متى صار `isOn` صحيحًا — يتشرّب الحبر مرّةً ويبقى أثره
     /// ما دام صحيحًا. انظر `InkSoak` للمعاملات.
     func inkSoak(_ isOn: Bool,
-                 tint: Color = Theme.ink,
+                 tint: Color = Theme.mark,
                  origin: UnitPoint = .center,
                  mark: CGFloat = 8,
                  ring: CGFloat? = nil,
@@ -325,5 +333,51 @@ extension View {
                 InkSoak(tint: tint, origin: origin, mark: mark, ring: ring, spread: spread)
             }
         }
+    }
+}
+
+// MARK: - دائرة الحبر (العدّاد)
+
+/// حلقة العدّ: مسارٌ شعريٌّ باهت، وما بلغه العدّ قوسٌ بلون العلامة، وعلى رأس القوس
+/// نقطةٌ صغيرة كرأس القلم. تملأ ما يقترحه المضيف (مربّعًا بأصغر بُعدَيه)، والقوس يبدأ
+/// من الثانية عشرة ويدور مع عقارب الساعة في كلّ اتجاه للواجهة. مع «تقليل الحركة»
+/// يقفز إلى موضعه بلا حركة، ويخفى عن VoiceOver — يعلن المضيفُ العدد.
+struct InkCircle: View {
+    let progress: Double
+    /// قطر نقطة رأس القوس.
+    var dotSize: CGFloat = 6
+    var lineWidth: CGFloat = 2
+    var tint: Color = Theme.mark
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let p = min(1, max(0, progress))
+        let tint = Theme.marked(self.tint)
+        GeometryReader { g in
+            let side = min(g.size.width, g.size.height)
+            let r = side / 2
+            let a = (p * 2 * .pi) - .pi / 2
+            ZStack {
+                Circle()
+                    .stroke(Theme.inkFaint.opacity(0.3), lineWidth: 1)
+                Circle()
+                    .trim(from: 0, to: p)
+                    .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                if p > 0 {
+                    Circle().fill(tint)
+                        .frame(width: dotSize, height: dotSize)
+                        .position(x: side / 2 + r * CGFloat(cos(a)), y: side / 2 + r * CGFloat(sin(a)))
+                }
+            }
+            .frame(width: side, height: side)
+            // `position` تنقلب في العربية والقوس لا ينقلب، فتقع النقطة في غير رأس الحبر.
+            // الحلقة كلّها تُرسم يسارًا فيلتقيان، والتقدّم مع عقارب الساعة على حاله.
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .animation(reduceMotion ? nil : Motion.snappy, value: progress)
+        .accessibilityHidden(true)
     }
 }

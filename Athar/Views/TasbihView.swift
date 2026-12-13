@@ -249,41 +249,4 @@ struct TasbihView: View {
     }
 }
 
-// MARK: - دائرة الحبر
-
-/// التقدّم نحو الهدف: دائرةٌ باهتة رفيعة، ويُحبَّر منها من أعلاها بقدر ما عُدّ، وفي
-/// رأس الحبر نقطةٌ صغيرة. مسطّحة: لا تدرّج ولا وهج.
-private struct InkCircle: View {
-    let progress: Double
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let p = min(1, max(0, progress))
-        GeometryReader { g in
-            let side = min(g.size.width, g.size.height)
-            let r = side / 2
-            let a = (p * 2 * .pi) - .pi / 2
-            ZStack {
-                Circle()
-                    .stroke(Theme.inkFaint.opacity(0.3), lineWidth: 1)
-                Circle()
-                    .trim(from: 0, to: p)
-                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                if p > 0 {
-                    Circle().fill(Theme.ink)
-                        .frame(width: 6, height: 6)
-                        .position(x: side / 2 + r * CGFloat(cos(a)), y: side / 2 + r * CGFloat(sin(a)))
-                }
-            }
-            .frame(width: side, height: side)
-            // `position` تنقلب في العربية والقوس لا ينقلب، فتقع النقطة في غير رأس الحبر.
-            // الحلقة كلّها تُرسم يسارًا فيلتقيان، والتقدّم مع عقارب الساعة على حاله.
-            .environment(\.layoutDirection, .leftToRight)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .animation(reduceMotion ? nil : Motion.snappy, value: progress)
-        .accessibilityHidden(true)
-    }
-}
+// دائرة الحبر (InkCircle) في Shared/Ink.swift — مشتركةٌ بين العدّادات.

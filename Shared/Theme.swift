@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Visual language for أثر — a calm, paper-and-ink palette with a single
-/// green accent, tuned so Arabic text stays the loudest thing on screen.
+/// Visual language for أثر — «حبرٌ ملوّن»: paper and ink for the text, and the
+/// chosen theme's colour (`mark`) for every mark — dots, strokes, rings, icons.
 enum Theme {
 
     /// الطابع الفعّال. يُحدَّث من AtharStore عند التغيير، وتقرأه الألوان أدناه.
@@ -30,6 +30,100 @@ enum Theme {
     /// كانت صبغةً من اللون المميّز؛ صارت ورقًا ثانويًا محايدًا — لغة الحبر لا تصبغ الأسطح،
     /// واللون المميّز للتأكيد الصغير وحده (كلمة رابط، العنصر الحاضر)، لا تعبئةً.
     static var accentSoft: Color { surfaceAlt }
+
+    // MARK: Mark — «حبرٌ ملوّن»: لون العلامات الواحد
+
+    /// لون العلامات في لغة الحبر — النقطة المُحبَّرة، وما بلغه الخطّ، وأقواس الحلقات،
+    /// والحاضرُ الآن، والمختار، والزرّ الأساسي، وأيقونات الوضع الموحّد. هو لون الطابع
+    /// نفسه فيتبع اختيار المستخدم في الطوابع الاثني عشر فاتحًا وداكنًا؛ والمتنُ يبقى حبرًا.
+    ///
+    /// وحيث يقصر لون الطابع عن تباين ٤٫٥:١ على سطح البطاقة (العسليّ والنعناعيّ
+    /// والزيتونيّ في الفاتح) يُعمَّق من لونه نفسه حتى يبلغه — لا يسقط إلى الحبر الأسود —
+    /// فيُقرأ خطًّا رفيعًا بسُمك ١٫٥ ونصًّا صغيرًا على رقاقةٍ مختارة.
+    static var mark: Color {
+        .adaptive(light: Color(hex: markHex(current.accent.light, on: current.surface.light)),
+                  dark: Color(hex: markHex(current.accent.dark, on: current.surface.dark)))
+    }
+
+    /// صبغة رقاقة الأيقونة: دائرةٌ مصمتة خفيفة من لون العلامة (أو لون القسم) —
+    /// ١٣٪ في الفاتح و٢٢٪ في الداكن حيث يغيب اللون الخفيف في الورق الداكن.
+    static func chipFill(_ tint: Color) -> Color {
+        .adaptive(light: tint.opacity(0.13), dark: tint.opacity(0.22))
+    }
+
+    /// يُعمَّق `hex` بخطواتٍ من لونه حتى يبلغ `minimum` تباينًا على `surface`.
+    /// والألوان الداكنة على الورق الداكن تُرفع نحو الأبيض بالطريقة نفسها إن قصرت.
+    static func markHex(_ hex: UInt32, on surface: UInt32, minimum: Double = 4.5) -> UInt32 {
+        var c = hex
+        let darkPaper = luminance(surface) < 0.2
+        var step = 0
+        while contrast(c, surface) < minimum && step < 20 {
+            c = darkPaper ? lifted(c, 0.08) : shaded(c, 0.94)
+            step += 1
+        }
+        return c
+    }
+
+    /// النصوع النسبيّ (WCAG) للون سداسيّ.
+    static func luminance(_ hex: UInt32) -> Double {
+        func lin(_ shift: UInt32) -> Double {
+            let v = Double((hex >> shift) & 0xFF) / 255
+            return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * lin(16) + 0.7152 * lin(8) + 0.0722 * lin(0)
+    }
+
+    /// نسبة التباين (WCAG) بين لونين.
+    static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+        let la = luminance(a), lb = luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    /// اللون نفسه أفتح: كل قناةٍ تقترب من الأبيض بمقدار `amount`.
+    static func lifted(_ hex: UInt32, _ amount: Double) -> UInt32 {
+        func channel(_ shift: UInt32) -> UInt32 {
+            let v = Double((hex >> shift) & 0xFF)
+            return UInt32((v + (255 - v) * amount).rounded()) << shift
+        }
+        return channel(16) | channel(8) | channel(0)
+    }
+
+    /// هل `c` هو الحبر نفسه (Theme.ink) فاتحًا وداكنًا؟ — لتتحوّل العلامات التي كانت
+    /// تُمرِّر الحبرَ صراحةً إلى لون العلامة دون أن تُمسّ مواضع استدعائها.
+    static func isInk(_ c: Color) -> Bool { same(c, ink) }
+
+    /// هل اللونان واحدٌ فاتحًا وداكنًا؟
+    static func same(_ c: Color, _ other: Color) -> Bool {
+        #if canImport(UIKit) && !os(watchOS)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let t = UITraitCollection(userInterfaceStyle: style)
+            let a = UIColor(c).resolvedColor(with: t), b = UIColor(other).resolvedColor(with: t)
+            var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            guard a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1),
+                  b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return false }
+            if abs(r1 - r2) > 0.004 || abs(g1 - g2) > 0.004 || abs(b1 - b2) > 0.004 || abs(a1 - a2) > 0.004 {
+                return false
+            }
+        }
+        return true
+        #else
+        let env = EnvironmentValues()
+        return c.resolve(in: env) == other.resolve(in: env)
+        #endif
+    }
+
+    /// لون العلامة من لونٍ مُمرَّر: الحبرُ ولونُ الطابع الخام يصيران لون العلامة (`mark`)،
+    /// وما سواهما (لون قسمٍ في الوضع المتعدّد، أو لون الخطر) يبقى كما هو.
+    static func marked(_ c: Color) -> Color { (isInk(c) || same(c, accent)) ? mark : c }
+
+    /// لون الأيقونة ورأس القسم من لونٍ مُمرَّر، باختيار المستخدم في «المظهر»:
+    /// الموحّد — لون العلامة لكلّ شيء؛ المتعدّد — لون القسم المُمرَّر كما هو.
+    /// ولون الخطر يبقى في الحالين: تحذيرٌ لا زينة.
+    static func iconTint(_ c: Color) -> Color {
+        if same(c, danger) { return danger }
+        return unifyIcons ? mark : marked(c)
+    }
     /// اللون الزخرفي — يتبع الطابع المختار.
     /// لون النص فوق الأزرار الملوّنة — أبيض في الفاتح، خلفية داكنة في الداكن،
     /// لتجاوز فشل التباين (أبيض على لون فاتح ~٢:١).
@@ -50,16 +144,20 @@ enum Theme {
     /// لون الخطر الوحيد في التطبيق — للحذف والتصفير وتعذّر التشغيل، بدل أحمر النظام بدرجات متفرّقة.
     static var danger: Color { .adaptive(light: Color(hex: 0xB9483C), dark: Color(hex: 0xE57A6C)) }
 
-    /// الذهبي الزخرفي — يصبح لون الطابع في وضع الأيقونات الموحّد (كله لون واحد).
-    static var gold: Color {
-        unifyIcons ? accent : .adaptive(light: Color(hex: current.ornament.light), dark: Color(hex: current.ornament.dark))
+    /// كان الذهبيّ الزخرفيّ صبغةً للأيقونات والرقائق والخلفيات؛ صار لون العلامة نفسه
+    /// فيتبع الطابع. الذهبيّ الحقّ باقٍ في `ornament` لزخرفة المصحف وحدها.
+    static var gold: Color { mark }
+
+    /// ذهبيّ زخرفة المصحف — ميدالية الآية وإطار الصفحة. يصير لون العلامة في الوضع الموحّد.
+    static var ornament: Color {
+        unifyIcons ? mark : .adaptive(light: Color(hex: current.ornament.light), dark: Color(hex: current.ornament.dark))
     }
 
-    /// اسمه «تدرّج» للتوافق مع ما سبق، وهو لونٌ مصمت. لغة الحبر: الزخرفة والميداليات بالحبر نفسه، لا بذهبيٍّ ملوّن.
-    static var goldGradient: LinearGradient { flat(ink) }
+    /// اسمه «تدرّج» للتوافق مع ما سبق، وهو لونٌ مصمت بلون العلامة.
+    static var goldGradient: LinearGradient { flat(mark) }
 
-    /// لغة الحبر: الزرّ الأساسي حبرٌ مصمت ونصّه بلون الورق (onAccent) — زرٌّ واحد للتطبيق كلّه.
-    static var goldButtonGradient: LinearGradient { flat(ink) }
+    /// الزرّ الأساسي: لون العلامة مصمتًا ونصّه onAccent — زرٌّ واحد للتطبيق كلّه.
+    static var goldButtonGradient: LinearGradient { flat(mark) }
 
     /// لونٌ واحد في هيئة `LinearGradient` بوقفتين متطابقتين — يبقي توقيعات الرموز القديمة
     /// (التي تنتظر LinearGradient) تعمل، والناتج تعبئة مسطّحة لا تدرّج فيها.
@@ -99,29 +197,30 @@ enum Theme {
 
     // MARK: Fills — تعبئات مسطّحة (أسماء «Gradient» باقية للتوافق، والقيم ألوانٌ مصمتة)
     //
-    // لغة الحبر (Shared/Ink.swift) هي هويّة التطبيق الواحدة: ورقٌ وحبر. فكلّ رموز التعبئة
-    // هنا تعود حبرًا أو ورقًا، فترث الشاشات القديمة الهويّة نفسها من مصدرها دون أن تُمسّ:
-    // الأزرار والرقائق المختارة وأقواس الحلقات حبرٌ مصمت ونصّها onAccent (بلون الورق)،
-    // ولا ألوان أقسامٍ في التعبئات.
+    // لغة «الحبر الملوّن» (Shared/Ink.swift): ورقٌ وحبرٌ للمتن، ولون العلامة (`mark`) لما
+    // يُعلَّم. فرموز التعبئة هنا تعود ورقًا أو لون العلامة، فترث الشاشات القديمة الهويّة
+    // نفسها من مصدرها: الأزرار والرقائق المختارة وأقواس الحلقات بلون العلامة مصمتًا
+    // ونصّها onAccent، والأسطح ورقٌ لا صبغة فيه.
 
     /// تعبئة البطاقة الافتراضية: سطحٌ مصمت.
     static var surfaceGradient: LinearGradient { flat(surface) }
-    /// تعبئة الأزرار والرقائق المختارة وأقواس الحلقات — حبرٌ مصمت.
-    static var accentGradient: LinearGradient { flat(ink) }
+    /// تعبئة الأزرار والرقائق المختارة وأقواس الحلقات — لون العلامة مصمتًا.
+    static var accentGradient: LinearGradient { flat(mark) }
     /// كانت غسالةً علوية متدرّجة؛ صارت شفّافة — الخلفيات مسطّحة.
     static var accentSheen: LinearGradient { flat(.clear) }
     /// كان سطحًا مصبوغًا بلون القسم؛ صار الورق نفسه — لا أسطح ملوّنة في لغة الحبر.
     /// `c` باقٍ في التوقيع للتوافق ولا يُرسم.
     static func surfaceTint(_ c: Color) -> LinearGradient { flat(surface) }
-    /// كان لونَ كلّ قسمٍ تعبئةً؛ صار حبرًا واحدًا لكلّ الأقسام (أزرار، أشرطة تقدّم، رقائق).
+    /// تعبئة الأزرار وأشرطة التقدّم: لون العلامة مصمتًا لكلّ الأقسام — فنصّ onAccent فوقه
+    /// يبلغ تباينه دائمًا (ألوان الأقسام الفاتحة كالظهر لا تحمل نصًّا أبيض).
     /// `key` باقٍ في التوقيع للتوافق.
-    static func gradient(for key: String) -> LinearGradient { flat(ink) }
+    static func gradient(for key: String) -> LinearGradient { flat(mark) }
 
     // MARK: Category accents — لوحة الأقسام القانونية الوحيدة
 
     static func accent(for key: String) -> Color {
-        // الوضع الموحّد: كل الأيقونات بلون الطابع.
-        if unifyIcons { return accent }
+        // الوضع الموحّد: كل الأيقونات بلون العلامة (لون الطابع).
+        if unifyIcons { return mark }
         switch key {
         case "dawn", "fajr":  return Color.adaptive(light: Color(hex: 0xC77B36), dark: Color(hex: 0xE0A063))
         case "noon", "dhuhr": return Color.adaptive(light: Color(hex: 0xC79A2E), dark: Color(hex: 0xE6C468))
@@ -129,12 +228,12 @@ enum Theme {
         case "maghrib":       return Color.adaptive(light: Color(hex: 0xB5556A), dark: Color(hex: 0xE08CA0))
         case "dusk":          return Color.adaptive(light: Color(hex: 0x5B5390), dark: Color(hex: 0x9A91D6))
         case "night", "isha": return Color.adaptive(light: Color(hex: 0x2F4A73), dark: Color(hex: 0x7FA3D8))
-        case "green":         return accent
-        case "gold":          return gold
+        case "green":         return mark
+        case "gold":          return ornament
         case "sea", "hifz":   return Color.adaptive(light: Color(hex: 0x1F6473), dark: Color(hex: 0x5FB7CB))
         case "calm":          return Color.adaptive(light: Color(hex: 0xA0466A), dark: Color(hex: 0xDD8CAA))
         case "success":       return success
-        default:              return accent
+        default:              return mark
         }
     }
 
