@@ -112,12 +112,12 @@ struct SurahReaderView: View {
     private var effectiveTheme: ReadingTheme { store.readingThemeAuto && store.isNightNow() ? .night : store.readingTheme }
     private var palette: ReadingPalette { .of(effectiveTheme) }
 
-    /// ارتفاعات الشريط السفلي: شريط الموضع (صار زرًّا يفتح «اذهب إلى صفحة»، فهدف
-    /// لمسه ٤٤ نقطة وتحته ٨)، وبطاقة المشغّل المصغّر، وشريط التلاوة آيةً آية فوقها
+    /// ارتفاعات الشريط السفلي: شريط الموضع (مسطرة المصحف: سطر حواشٍ ومسطرة ١٨ نقطة
+    /// وفسحاتها — ثابتُ الارتفاع لتصحّ ملاءمة الصفحة)، وبطاقة المشغّل المصغّر، وشريط التلاوة آيةً آية فوقها
     /// (مع فجوة ٦). تُحجز أسفل كل أوضاع القراءة، لأن البطاقة معتمة تغطّي آخر سطرٍ
     /// من الصفحة ورقمَها وزرَّ «سورة التالية». المشغّل وشريط الآية يتبعان حجم خطّ
     /// النظام، فثابتاهما احتياطٌ أوّلي فقط حتى يُقاس الشريط فعلًا.
-    static let positionBarHeight: CGFloat = 52
+    static let positionBarHeight: CGFloat = 64
     static let miniPlayerHeight: CGFloat = 86
     static let ayahBarHeight: CGFloat = 62
     /// ارتفاع الشريط السفلي كما قِيس أثناء التلاوة (المشغّل مع شريط الآية إن كان)؛
@@ -298,11 +298,12 @@ struct SurahReaderView: View {
             )
             .background(alignment: .bottom) {
                 // شريط التبويب مخفيّ هنا، فلا شيء يغطّي شريط مؤشّر الرئيسية: كانت
-                // الآيات تمرّ تحت المشغّل ثم تعود ظاهرةً أسفله. تدرّجٌ بلون الورق
-                // يذيبها تحت الشريط ويمتدّ إلى حافة الشاشة.
-                LinearGradient(colors: [palette.paper.opacity(0), palette.paper],
-                               startPoint: .top, endPoint: .bottom)
-                    .padding(.top, -28)
+                // الآيات تمرّ تحت المشغّل ثم تعود ظاهرةً أسفله. ورقٌ مصمَت بخطٍّ شعريّ
+                // في أعلاه يمتدّ إلى حافة الشاشة — بلا تدرّج.
+                palette.paper
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(palette.hairline).frame(height: 1)
+                    }
                     .ignoresSafeArea(edges: .bottom)
                     .allowsHitTesting(false)
             }
@@ -673,50 +674,19 @@ struct SurahReaderView: View {
         }
     }
 
-    /// شريط الموضع: الصفحة والجزء ونسبة التقدّم في المصحف كله — وزرٌّ يفتح
-    /// «اذهب إلى صفحة»، فالموضع المعروض هو نفسه الموضع الذي يُقصد تبديله.
+    /// شريط الموضع: مسطرة المصحف (ReaderScrubber) — الجزء والصفحة وسورتها والحزب،
+    /// تُسحب لتقليب الصفحات وتُنقر لفتح «اذهب إلى موضع». القفز بالآلية نفسها
+    /// (jumpPage) التي يقفز بها «اذهب إلى موضع»، فتعمل في كل أوضاع القراءة.
     private var positionBar: some View {
         let ref = currentRef ?? AyahRef(surah: surahId, ayah: 1)
-        let page = Quran.page(of: ref)
-        let juz = Quran.juz(of: ref)
-        let pct = Int((Double(page) / Double(Quran.pageCount) * 100).rounded())
-        return Button {
-            Haptics.tap(enabled: store.hapticsEnabled)
-            showGoToPage = true
-        } label: {
-            HStack(spacing: Theme.Space.sm) {
-                Text(loc("الجزء %1$@", juz.counterText))
-                    .foregroundStyle(palette.accent)
-                posDivider
-                Text(loc("صفحة %1$@ من %2$@", page.counterText, Quran.pageCount.counterText))
-                posDivider
-                Text(verbatim: "\(pct.counterText)٪")
-            }
-            .font(.system(size: 12, weight: .medium, design: .rounded))
-            // الحبر الثاني لا الخافت: هذا موضع القارئ لا زخرفة، فلا بدّ أن يُقرأ.
-            .foregroundStyle(palette.secondary)
-            .monospacedDigit()
-            .padding(.horizontal, Theme.Space.lg).padding(.vertical, 9)
-            .background(
-                Capsule().fill(
-                    LinearGradient(colors: [palette.paper.opacity(0.98), palette.paper.opacity(0.9)],
-                                   startPoint: .top, endPoint: .bottom))
-            )
-            .overlay(Capsule().strokeBorder(palette.hairline, lineWidth: 1))
-            .atharElevation(.e1)
-            // الكبسولة ٣٠ نقطة رسمًا؛ يُوسَّع هدف اللمس إلى ٤٤ دون تكبيرها.
-            .tapTarget()
-        }
-        .pressable()
-        .accessibilityLabel(loc("الجزء %1$@ · صفحة %2$@ من %3$@", juz.counterText, page.counterText, Quran.pageCount.counterText))
-        .accessibilityHint(loc("يفتح الانتقال إلى صفحة"))
-        .padding(.bottom, 8)
-        .animation(Motion.snappy, value: page)
-    }
-
-    /// نقطة فاصلة ناعمة بين حقول شريط الموضع.
-    private var posDivider: some View {
-        Circle().fill(palette.faint.opacity(0.4)).frame(width: 3, height: 3)
+        return ReaderScrubber(
+            page: Quran.page(of: ref),
+            palette: palette,
+            hapticsEnabled: store.hapticsEnabled,
+            height: Self.positionBarHeight,
+            onTap: { showGoToPage = true },
+            onJump: { jumpPage = $0 }
+        )
     }
 
     private var header: some View {
@@ -1793,15 +1763,50 @@ struct GoToPageSheet: View {
     @FocusState private var typing: Bool
     @State private var mode: JumpMode = .page
 
-    /// بأيّهما يذكر القارئ موضعه: بالصفحة أو بالجزء. وكلاهما ينتهي إلى صفحة،
-    /// فالقارئ لا يعرف إلا الصفحات.
+    /// بأيّها يذكر القارئ موضعه: بالصفحة أو بالجزء أو بالحزب. وكلّها تنتهي إلى
+    /// صفحة، فالقارئ لا يعرف إلا الصفحات.
     enum JumpMode: String, CaseIterable, Identifiable {
-        case page, juz
+        case page, juz, hizb
         var id: String { rawValue }
-        var title: String { self == .page ? loc("صفحة") : loc("جزء") }
-        var bound: Int { self == .page ? Quran.pageCount : Quran.juzCount }
-        /// الصفحة المقصودة من الرقم المكتوب — وأوّل الجزء صفحةٌ كسائرها.
-        func page(_ n: Int) -> Int { self == .page ? n : Quran.page(of: Quran.firstAyah(ofJuz: n)) }
+        /// الحزب لا يُعرض إن غابت بياناته، بدل أن يقفز إلى غير موضعه.
+        static var available: [JumpMode] { Quran.hasHizbData ? allCases : [.page, .juz] }
+        var title: String {
+            switch self {
+            case .page: return loc("صفحة")
+            case .juz: return loc("جزء")
+            case .hizb: return loc("حزب")
+            }
+        }
+        var fieldLabel: String {
+            switch self {
+            case .page: return loc("رقم الصفحة")
+            case .juz: return loc("رقم الجزء")
+            case .hizb: return loc("رقم الحزب")
+            }
+        }
+        var bound: Int {
+            switch self {
+            case .page: return Quran.pageCount
+            case .juz: return Quran.juzCount
+            case .hizb: return Quran.hizbCount
+            }
+        }
+        /// الصفحة المقصودة من الرقم المكتوب — وأوّل الجزء أو الحزب صفحةٌ كسائرها.
+        func page(_ n: Int) -> Int {
+            switch self {
+            case .page: return n
+            case .juz: return Quran.page(of: Quran.firstAyah(ofJuz: n))
+            case .hizb: return Quran.firstPage(ofHizb: n)
+            }
+        }
+        /// رقم الصفحة بلغة هذا الوضع — ليبدأ الحقل من موضع القارئ.
+        func number(ofPage p: Int) -> Int {
+            switch self {
+            case .page: return p
+            case .juz: return Quran.juz(of: Quran.firstAyah(ofPage: p))
+            case .hizb: return Quran.hizb(ofPage: p).hizb
+            }
+        }
     }
 
     /// ما في الحقل رقمًا قائمًا في مداه — وما خرج عنه فلا وجهة له.
@@ -1815,7 +1820,7 @@ struct GoToPageSheet: View {
 
     /// المنزلق لا يقبل الفراغ: يقف على المكتوب إن صحّ، وإلا على موضع القارئ.
     private var slider: Binding<Double> {
-        Binding(get: { Double(number ?? (mode == .page ? start : Quran.juz(of: Quran.firstAyah(ofPage: start)))) },
+        Binding(get: { Double(number ?? mode.number(ofPage: start)) },
                 set: { text = String(Int($0.rounded())) })
     }
 
@@ -1830,9 +1835,9 @@ struct GoToPageSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isHeader)
 
-                    // بالصفحة أو بالجزء: كلاهما موضعٌ يُحفظ، ومن حفظ جزءه لا يلزمه أن يحسب صفحته.
+                    // بالصفحة أو بالجزء أو بالحزب: كلّها موضعٌ يُحفظ، ومن حفظ جزءه أو حزبه لا يلزمه أن يحسب صفحته.
                     Picker("", selection: $mode) {
-                        ForEach(JumpMode.allCases) { Text($0.title).tag($0) }
+                        ForEach(JumpMode.available) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -1852,13 +1857,13 @@ struct GoToPageSheet: View {
                             .fill(Theme.surfaceAlt))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                             .strokeBorder(Theme.hairline.opacity(0.6), lineWidth: 0.5))
-                        .accessibilityLabel(mode == .page ? loc("رقم الصفحة") : loc("رقم الجزء"))
+                        .accessibilityLabel(mode.fieldLabel)
 
                     Slider(value: slider, in: 1...Double(mode.bound), step: 1)
                         .tint(Theme.accent)
-                        .accessibilityLabel(mode == .page ? loc("رقم الصفحة") : loc("رقم الجزء"))
+                        .accessibilityLabel(mode.fieldLabel)
                         .accessibilityValue(loc("%1$@ %2$@ من %3$@", mode.title,
-                                                (number ?? start).counterText, mode.bound.counterText))
+                                                (number ?? mode.number(ofPage: start)).counterText, mode.bound.counterText))
 
                     destination
 
@@ -1868,9 +1873,14 @@ struct GoToPageSheet: View {
                         onGo(p)
                         dismiss()
                     } label: {
+                        // زرٌّ مسطّح: لونٌ مصمَت بلا تدرّج ولا توهّج.
                         Text(loc("اذهب"))
                             .font(Theme.display(16, weight: .semibold))
-                            .gradientButton(Theme.accentGradient, glow: Theme.accent)
+                            .foregroundStyle(Theme.onAccent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                                .fill(Theme.accent))
                     }
                     .pressable()
                     .disabled(page == nil)
@@ -1896,7 +1906,7 @@ struct GoToPageSheet: View {
         // تبديل الوضع ينقل الرقم إلى مقابله: كان رقمُ الصفحة يبقى في حقل الجزء
         // فيقع خارج ١–٣٠، فيتعطّل «اذهب» ويقول المنزلق شيئًا والحقل شيئًا آخر.
         .onChange(of: mode) { _, m in
-            text = String(m == .page ? start : Quran.juz(of: Quran.firstAyah(ofPage: start)))
+            text = String(m.number(ofPage: start))
         }
         .environment(\.layoutDirection, AppConfig.arabicOnly ? .rightToLeft : store.appLanguage.layoutDirection)
     }

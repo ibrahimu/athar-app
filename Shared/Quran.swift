@@ -107,6 +107,53 @@ enum Quran {
         return AyahRef(surah: starts[i][0], ayah: starts[i][1])
     }
 
+    // MARK: الأحزاب والأرباع
+
+    /// صفحة بدء كل ربعٍ من الأرباع الـ٢٤٠ (كل أربعة حزب، وكل ثمانية جزء).
+    /// `quran_hizb.json` مولَّدٌ ببرنامجٍ من علامات الأرباع في جدول مصحف المدينة
+    /// المضمَّن (`mushaf_madinah.bin`، الحقل m لكل صفحة): لكل ربعٍ أولُ صفحةٍ
+    /// تحمل علامته — لا رقمَ كُتب باليد. والتحقّق: ربع ٩ (أول الجزء ٢) ص٢٢،
+    /// وربع ٥ (أول الحزب ٢) ص١١.
+    private struct HizbFile: Codable { let rubStartPages: [Int] }
+    private static let rubStartPages: [Int] = {
+        for b in [Bundle.main] + Bundle.allBundles {
+            if let u = b.url(forResource: "quran_hizb", withExtension: "json"),
+               let d = try? Data(contentsOf: u),
+               let f = try? JSONDecoder().decode(HizbFile.self, from: d),
+               f.rubStartPages.count == rubCount { return f.rubStartPages }
+        }
+        return []
+    }()
+
+    static let hizbCount = 60
+    static let rubCount = 240
+
+    /// هل بيانات الأحزاب محمَّلة؟ إن غابت لا يُعرض الحزب أصلًا بدل رقمٍ خاطئ.
+    static var hasHizbData: Bool { !rubStartPages.isEmpty }
+
+    /// رقم الربع (١–٢٤٠) الجاري في الصفحة: آخر ربعٍ بدأ فيها أو قبلها — فالصفحة
+    /// التي تحمل علامة ربعٍ تُنسب إليه كما تفعل حواشي المصحف.
+    static func rub(ofPage page: Int) -> Int {
+        guard hasHizbData else { return 1 }
+        var result = 1
+        for (i, p) in rubStartPages.enumerated() {
+            if p <= page { result = i + 1 } else { break }
+        }
+        return result
+    }
+
+    /// رقم الحزب (١–٦٠) وموضع الربع فيه (٠ أوّله، ١ ربعه، ٢ نصفه، ٣ ثلاثة أرباعه).
+    static func hizb(ofPage page: Int) -> (hizb: Int, quarter: Int) {
+        let r = rub(ofPage: page) - 1
+        return (r / 4 + 1, r % 4)
+    }
+
+    /// صفحة بدء حزبٍ (١–٦٠) — للانتقال بالحزب.
+    static func firstPage(ofHizb hizb: Int) -> Int {
+        let i = (min(max(hizb, 1), hizbCount) - 1) * 4
+        return rubStartPages.indices.contains(i) ? rubStartPages[i] : 1
+    }
+
     /// كل آيات صفحة معيّنة من مصحف المدينة.
     static func ayahs(inPage page: Int) -> [AyahRef] {
         let from = firstAyah(ofPage: page)
