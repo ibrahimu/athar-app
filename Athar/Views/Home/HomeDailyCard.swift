@@ -162,7 +162,8 @@ struct HomeDailyCard: View {
     }
 
     private func duaBody(_ d: Dhikr) -> some View {
-        let source = Attribution.wrapped(d.reference)
+        // التخريج بياناتٌ وصفية، فأرقامه لاتينية كسائر التطبيق (مراجع الآيات فيه بأرقامٍ هندية).
+        let source = Attribution.wrapped(d.reference).westernDigits
         return VStack(alignment: .leading, spacing: Theme.Space.md) {
             Text(d.text)
                 .font(Theme.dhikrFont(size: 18, scale: store.fontScale))

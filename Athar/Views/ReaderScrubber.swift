@@ -18,8 +18,10 @@ struct ReaderScrubber: View {
     let onJump: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// الصفحة تحت الإصبع أثناء السحب؛ nil إن لم يكن سحب.
-    @State private var dragPage: Int?
+    /// الصفحة تحت الإصبع أثناء السحب؛ nil إن لم يكن سحب. حالةُ إيماءةٍ لا @State
+    /// لتعود nil وحدها إن أُلغي السحب (مكالمة، مركز التحكّم…) فلا تعلق الفقاعة والإبرة.
+    @GestureState(resetTransaction: Transaction(animation: Motion.snappy))
+    private var dragPage: Int? = nil
     /// آخر علامةٍ (حزب أو جزء) عبرها السحب — لنقرةٍ لمسيّة عند كل علامة لا كل صفحة.
     @State private var lastTick: Int = 0
 
@@ -65,7 +67,7 @@ struct ReaderScrubber: View {
     private var labels: some View {
         let ref = Quran.firstAyah(ofPage: shown)
         let surahName = Quran.surah(ref.surah)?.name ?? ""
-        let juz = Quran.juz(of: ref)
+        let juz = Self.juz(ofPage: shown)
         let hizb = Quran.hizb(ofPage: shown)
         // الجزء يمينًا، والصفحة وسورتها في الوسط، والحزب يسارًا (الواجهة من اليمين).
         return ZStack {
@@ -141,23 +143,22 @@ struct ReaderScrubber: View {
 
     private func drag(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 6)
-            .onChanged { v in
+            .updating($dragPage) { v, state, transaction in
                 let p = Self.page(atX: v.location.x, width: width)
-                if dragPage == nil {
-                    lastTick = Self.tickIndex(of: p)
-                    withAnimation(reduceMotion ? nil : Motion.snappy) { dragPage = p }
-                } else if p != dragPage {
-                    dragPage = p
-                }
                 let t = Self.tickIndex(of: p)
-                if t != lastTick {
+                if state == nil {
+                    // أول السحب: تظهر الفقاعة بحركة، ولا نقرة لمسيّة على علامة البدء.
+                    transaction.animation = reduceMotion ? nil : Motion.snappy
+                    lastTick = t
+                } else if t != lastTick {
                     lastTick = t
                     Haptics.tap(enabled: hapticsEnabled)
                 }
+                if state != p { state = p }
             }
             .onEnded { v in
+                // المعاينة تعود nil وحدها؛ هنا القفز فقط.
                 let p = Self.page(atX: v.location.x, width: width)
-                withAnimation(reduceMotion ? nil : Motion.snappy) { dragPage = nil }
                 if p != page {
                     Haptics.tap(enabled: hapticsEnabled)
                     onJump(p)
@@ -188,12 +189,20 @@ struct ReaderScrubber: View {
         let name = Quran.surah(ref.surah)?.name ?? ""
         if Quran.hasHizbData {
             return loc("سورة %1$@ · الجزء %2$@ · الحزب %3$@", name,
-                       Quran.juz(of: ref).counterText, Quran.hizb(ofPage: p).hizb.counterText)
+                       Self.juz(ofPage: p).counterText, Quran.hizb(ofPage: p).hizb.counterText)
         }
-        return loc("سورة %1$@ · الجزء %2$@", name, Quran.juz(of: ref).counterText)
+        return loc("سورة %1$@ · الجزء %2$@", name, Self.juz(ofPage: p).counterText)
     }
 
     // MARK: الحساب
+
+    /// جزء الصفحة بقاعدة الحزب نفسها: الربع الجاري فيها (كل ثمانية أرباعٍ جزء)، فلا
+    /// يختلف الجزء والحزب في صفحةٍ يبدأ فيها جزءٌ وسطها (٦٢، ١٢١، ٢٠١، ٥٠٢)، وتوافق
+    /// علامات المسطرة. إن غابت بيانات الأرباع فمن أول آيةٍ في الصفحة.
+    static func juz(ofPage page: Int) -> Int {
+        guard Quran.hasHizbData else { return Quran.juz(of: Quran.firstAyah(ofPage: page)) }
+        return (Quran.rub(ofPage: page) - 1) / 8 + 1
+    }
 
     /// علامات المسطرة: بداية كل جزء (طويلة) وكل حزب (قصيرة) بصفحاتها الحقيقية.
     private struct Tick { let page: Int; let major: Bool }

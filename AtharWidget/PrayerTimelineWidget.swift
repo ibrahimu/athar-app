@@ -24,11 +24,19 @@ struct PrayerLineEntry: TimelineEntry {
 
 struct PrayerLineProvider: TimelineProvider {
 
+    /// تقويمٌ ميلاديّ بمنطقة الموقع: بها تحسب AtharStore مواقيت اليوم، فبها يُعرف أوّل
+    /// اليوم وغده — لا بمنطقة الجهاز، وإلا أعاد المخزن مواقيت يومٍ آخر حين تختلف المنطقتان.
+    private static func placeCalendar(_ store: AtharStore) -> Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = store.placeTimeZone
+        return cal
+    }
+
     /// مواقيت كل يوم تُحسب مرّةً في البناء الواحد لا مع كل مدخل.
     private final class DayCache {
         private var days: [Date: PrayerTimes?] = [:]
         func times(for date: Date, store: AtharStore) -> PrayerTimes? {
-            let key = Calendar.current.startOfDay(for: date)
+            let key = PrayerLineProvider.placeCalendar(store).startOfDay(for: date)
             if let hit = days[key] { return hit }
             let t = store.prayerTimes(for: date)
             days[key] = t
@@ -41,7 +49,7 @@ struct PrayerLineProvider: TimelineProvider {
         let ordered = today?.ordered ?? []
         var next = ordered.first { $0.date > date }
         if next == nil,
-           let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: date),
+           let tomorrow = Self.placeCalendar(store).date(byAdding: .day, value: 1, to: date),
            let fajr = cache.times(for: tomorrow, store: store)?[.fajr] {
             next = (.fajr, fajr)
         }
@@ -193,7 +201,9 @@ private struct PrayerLineTrack: View {
     private func position(of date: Date) -> Double {
         let p = entry.prayers.map(\.date)
         guard p.count == 5 else { return 0 }
-        let cal = Calendar.current
+        // منتصف الليل بمنطقة الموقع التي حُسبت بها المواقيت، لا بمنطقة الجهاز.
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = entry.zone
         if date < p[0] {
             let start = cal.startOfDay(for: p[0])
             let span = p[0].timeIntervalSince(start)

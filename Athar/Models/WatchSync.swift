@@ -52,6 +52,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
             store.tasbihCount += delta
             store.totalDhikrCount += delta
             store.updateLedger(for: at) { $0.dhikr += delta }   // وإلا غاب تسبيح الساعة عن إحصاء الشهر
+            store.noteTasbihHour(delta, at: at)                 // وفي خانة ساعة عدّها، وإلا غاب عن إحصاء التسبيح
             // كل عدٍّ يُحيي السلسلة كما في سائر مسارات العدّ؛ وهي تختم «اليوم» دائمًا فلا تُلمس لدفعةٍ من أمس.
             if Calendar.current.isDateInToday(at) { store.touchStreak() }
         }

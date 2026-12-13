@@ -151,6 +151,8 @@ struct PrayerSettingsView: View {
                                     return
                                 }
                                 await Reminders.rescheduleAthan(store: store)
+                                // «حان الآن» المجدول يحمل صوته وقت جدولته: يصمت إن صار الأذان يُنبَّه به.
+                                syncLiveActivity()
                             }
                         }
                     ))
@@ -307,7 +309,14 @@ struct PrayerSettingsView: View {
         WidgetCenter.shared.reloadAllTimelines()
         // قيام الليل وتنبيهات الأذان كلاهما يتبعان المكان وطريقة الحساب، فتُعاد جدولتهما معًا.
         Task { await Reminders.rescheduleAll(store: store) }
+        // ومنه يأتي تبديل صوت الأذان أيضًا، فيُعاد «حان الآن» المجدول بالصوت الجديد.
+        syncLiveActivity()
         WatchSync.shared.push(store: store)
+    }
+
+    /// يُزامن النشاط الحيّ بعد تبدّل ما يُبنى عليه صوته — LiveActivityManager يُقارن بصمة الصوت.
+    private func syncLiveActivity() {
+        if store.liveActivityEnabled { LiveActivityManager.sync(store: store) }
     }
 }
 

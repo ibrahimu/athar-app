@@ -43,6 +43,7 @@ struct PrayerAlertsView: View {
                 for p in prayers { store.setPrayerPrefs(AtharStore.PrayerAlertPrefs(), for: p) }
                 Haptics.tap(enabled: store.hapticsEnabled)
                 Task { await Reminders.rescheduleAthan(store: store) }
+                syncLiveActivity()
             }
             Button(loc("cancel"), role: .cancel) {}
         } message: {
@@ -91,5 +92,11 @@ struct PrayerAlertsView: View {
         store.setPrayerPrefs(prefs, for: p)
         Haptics.tap(enabled: store.hapticsEnabled)
         Task { await Reminders.rescheduleAthan(store: store) }
+        syncLiveActivity()
+    }
+
+    /// «حان الآن» المجدول يحمل صوت الصلاة وقت جدولته، فتبديل تنبيهها أو صوتها يُعيد جدولته.
+    private func syncLiveActivity() {
+        if store.liveActivityEnabled { LiveActivityManager.sync(store: store) }
     }
 }

@@ -1803,7 +1803,8 @@ struct GoToPageSheet: View {
         func number(ofPage p: Int) -> Int {
             switch self {
             case .page: return p
-            case .juz: return Quran.juz(of: Quran.firstAyah(ofPage: p))
+            // بقاعدة المسطرة نفسها ليتّفق الجزء والحزب في كل صفحة.
+            case .juz: return ReaderScrubber.juz(ofPage: p)
             case .hizb: return Quran.hizb(ofPage: p).hizb
             }
         }
