@@ -30,9 +30,12 @@ struct PhrasesView: View {
                 introduction
                 studioGroup
                 categories
-                HStack {
+                HStack(spacing: 7) {
+                    // رأس القائمة كرؤوس «الأقسام»: نقطةٌ بلون الصنف ثم العنوان بالحبر.
+                    InkHeaderDot(tint: category.map { Theme.accent(for: $0.accentKey) } ?? Theme.mark, size: 7)
                     Text(category?.title ?? "كل العبارات")
                         .font(Theme.display(16, weight: .bold)).foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Text(verbatim: "النصوص: \(phrases.count.counterText)")
                         .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
@@ -44,7 +47,7 @@ struct PhrasesView: View {
                         } label: {
                             // رابطٌ نصّيّ هادئ لا رقاقةٌ مصبوغة.
                             Label("تصفّح بالسحب", systemImage: "rectangle.portrait.on.rectangle.portrait.angled")
-                                .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.accent)
+                                .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.mark)
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -66,6 +69,8 @@ struct PhrasesView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 8)
             }
+            // المفتاح يعيد بناء المكدّس الكسول مع الطابع واختيار «موحّد/متعدّد»، كما في «الأذكار».
+            .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
             .padding(.horizontal, Theme.gutter).padding(.top, 12).padding(.bottom, 32)
             .readableWidth(620)
         }
@@ -88,53 +93,28 @@ struct PhrasesView: View {
         }
     }
 
-    /// استوديو الآيات وتصميم التهنئة: صفّان على سطحٍ مسطّح واحد بفاصلٍ شعري، كأبواب
-    /// فهرس المصحف — أيقونةٌ بالحبر، والعنوان ووصفه، وسهم.
+    /// استوديو الآيات وتصميم التهنئة: صفّان على سطح `InkGroup` بفاصلٍ شعري — رقاقة أيقونةٍ
+    /// ملوّنة، والعنوان ووصفه، وسهم — كصفوف «الأقسام» والإعدادات.
     private var studioGroup: some View {
-        VStack(spacing: 0) {
+        InkGroup {
             // استوديو الآيات: آيةٌ فوق صورة — ثابتة أو متحركة.
             NavigationLink { AyahStudioView() } label: {
-                studioRow(icon: "film.stack", title: "استوديو الآيات",
-                          subtitle: "آية بخط المصحف على صورتك: صورة ثابتة، أو مقطع مع التلاوة")
+                InkRow(icon: "film.stack", tint: Theme.accent(for: PhraseCategory.ayat.accentKey), title: "استوديو الآيات",
+                       subtitle: "آية بخط المصحف على صورتك: صورة ثابتة، أو مقطع مع التلاوة")
             }
             .buttonStyle(.plain)
-            SettingsDivider(inset: Theme.Space.lg + 24 + Theme.Space.md)
+            InkDivider()
             // نصّ خاص فوق صورة بشكل التطبيق: تهنئة أو كلمة يكتبها المستخدم ثم يختار لونها ونقشها وخطها.
             Button {
                 Haptics.tap(enabled: store.hapticsEnabled)
                 designing = Phrase.custom("", category: .occasions)
             } label: {
-                studioRow(icon: "paintbrush.pointed", title: "صمّم تهنئتك",
-                          subtitle: "اكتب نصّك، واختر اللون والنقش والخط، وشاركه صورة")
+                InkRow(icon: "paintbrush.pointed", tint: Theme.accent(for: PhraseCategory.occasions.accentKey),
+                       title: "صمّم تهنئتك",
+                       subtitle: "اكتب نصّك، واختر اللون والنقش والخط، وشاركه صورة")
             }
             .buttonStyle(.plain)
         }
-        .background(CardSurface(radius: Theme.Radius.md))
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
-    }
-
-    private func studioRow(icon: String, title: String, subtitle: String) -> some View {
-        HStack(spacing: Theme.Space.md) {
-            IconChip(icon: icon, size: .sm)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                Text(subtitle)
-                    .font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Theme.Space.sm)
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
-        .frame(minHeight: 56)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title)، \(subtitle)")
-        .accessibilityAddTraits(.isButton)
     }
 
     private var introduction: some View {
@@ -151,7 +131,7 @@ struct PhrasesView: View {
                     query = ""
                 } label: {
                     Label("لوقتك الآن · \(PhraseLibrary.defaultCategory().title)" as String, systemImage: "sparkles")
-                        .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.accent)
+                        .font(Theme.display(12, weight: .semibold)).foregroundStyle(Theme.mark)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -173,23 +153,13 @@ struct PhrasesView: View {
         .contentMargins(.horizontal, 1)
     }
 
+    /// رقاقة صنف — InkChip المشتركة: المختارة حدٌّ ونصٌّ بلون الطابع، وغيرها ورقٌ بحدٍّ شعري.
     private func categoryButton(_ value: PhraseCategory?) -> some View {
-        let selected = category == value
-        return Button {
+        InkChip(title: value?.title ?? "الكل", icon: value?.icon ?? "square.grid.2x2",
+                selected: category == value) {
             Haptics.tap(enabled: store.hapticsEnabled)
             category = value
-        } label: {
-            Label(value?.title ?? "الكل", systemImage: value?.icon ?? "square.grid.2x2")
-                // المختار حدٌّ بالحبر على الورق، كرقاقات هدف المسبحة — لا تعبئةٌ ملوّنة.
-                .font(Theme.display(13, weight: selected ? .bold : .medium))
-                .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
-                .padding(.horizontal, 14).frame(minHeight: 44)
-                .background(Capsule().fill(Theme.surface))
-                .overlay(Capsule().strokeBorder(selected ? Theme.ink : Theme.hairline,
-                                                lineWidth: selected ? 1 : 0.5))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -206,8 +176,13 @@ private struct PhraseCardView: View {
         AtharCard(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Label(phrase.category.title, systemImage: phrase.category.icon)
+                    HStack(spacing: 6) {
+                        // الصنف: رمزه بلون الصنف (لون الطابع في الوضع الموحّد) واسمه بالحبر الخافت.
+                        Image(systemName: phrase.category.icon)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Theme.iconTint(Theme.accent(for: phrase.category.accentKey)))
+                            .accessibilityHidden(true)
+                        Text(phrase.category.title)
                             .font(Theme.display(11, weight: .semibold)).foregroundStyle(Theme.inkFaint)
                         Spacer()
                         if !phrase.isSacred {
@@ -239,7 +214,7 @@ private struct PhraseCardView: View {
                 .onTapGesture(perform: onOpen)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("يفتح التصفّح بالسحب على هذه العبارة")
-                Rectangle().fill(Theme.hairline).frame(height: 0.5)
+                Rectangle().fill(Theme.hairline).frame(height: 0.75)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 0) { actions }
                     VStack(spacing: 0) { actions }
@@ -260,7 +235,7 @@ private struct PhraseCardView: View {
             copied = true; copyGeneration += 1
         } label: {
             actionLabel(copied ? "تم النسخ" : "نسخ", icon: copied ? "checkmark" : "doc.on.doc")
-                .foregroundStyle(copied ? Theme.ink : Theme.inkSoft)
+                .foregroundStyle(copied ? Theme.mark : Theme.inkSoft)
         }
         .buttonStyle(.plain)
         ShareLink(item: phrase.shareText) {

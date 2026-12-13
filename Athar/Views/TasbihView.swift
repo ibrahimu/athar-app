@@ -27,7 +27,7 @@ struct TasbihView: View {
     var body: some View {
         MaybeStack(embedded: embedded) {
             ZStack {
-                AtharBackground(tint: Theme.accent, secondary: Theme.gold)
+                AtharBackground()
 
                 VStack(spacing: Theme.Space.xl) {
                     phrasePicker.appearStagger(0)
@@ -69,13 +69,15 @@ struct TasbihView: View {
                         store.tasbihPhrase = phrase
                         Haptics.tap(enabled: store.hapticsEnabled)
                     } label: {
+                        // كرقاقة InkChip: المختارة حدٌّ ونصٌّ بلون الطابع على صبغةٍ خفيفة منه،
+                        // وغيرها ورقٌ بحدٍّ شعري — بخطّ الذكر لأنّ العبارة نصٌّ شرعي.
                         Text(phrase)
                             .font(Theme.dhikrFont(size: 15))
-                            .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
+                            .foregroundStyle(selected ? Theme.mark : Theme.inkSoft)
                             .padding(.horizontal, 14).padding(.vertical, 9)
-                            .background(Capsule().fill(Theme.surface))
-                            .overlay(Capsule().strokeBorder(selected ? Theme.ink : Theme.hairline,
-                                                            lineWidth: selected ? 1 : 0.5))
+                            .background(Capsule().fill(selected ? Theme.chipFill(Theme.mark) : Theme.surface))
+                            .overlay(Capsule().strokeBorder(selected ? Theme.mark : Theme.hairline,
+                                                            lineWidth: selected ? 1.25 : 0.75))
                     }
                     .buttonStyle(.plain)
                     // الرقاقة نحو ٣٩ نقطة بحشوتها؛ تُرفع منطقة لمسها إلى ٤٤ والكبسولة على حالها.
@@ -95,13 +97,13 @@ struct TasbihView: View {
         let completed = store.tasbihCount > 0 && count == 0
         return Button(action: increment) {
             ZStack {
-                // التقدّم نحو الهدف: خطّ حبرٍ رفيع على دائرةٍ باهتة، يبدأ من أعلاها.
-                InkCircle(progress: progress)
+                // التقدّم نحو الهدف: خطّ حبرٍ رفيع بلون الطابع على دائرةٍ باهتة، يبدأ من أعلاها.
+                InkCircle(progress: progress, tint: Theme.mark)
                     .padding(8)
                     // الإتمام: يتشرّب الحبر عند رأس الدائرة مرّةً ويبقى أثره حتى العدّة التالية.
                     .overlay {
                         if completed {
-                            InkSoak(tint: Theme.ink, origin: UnitPoint(x: 0.5, y: 0),
+                            InkSoak(tint: Theme.mark, origin: UnitPoint(x: 0.5, y: 0),
                                     mark: 6, ring: 16, spread: 72,
                                     animated: soakToken > 0)
                                 .id(soakToken)
@@ -153,7 +155,7 @@ struct TasbihView: View {
         HStack(spacing: 8) {
             ForEach(targets, id: \.self) { target in
                 let selected = store.tasbihTarget == target
-                Button {
+                TasbihChoiceButton(title: target.counterText, selected: selected) {
                     // العدّاد تراكميّ، والأشواط والرقم المعروض مشتقّان منه بالقسمة
                     // والباقي. فلو غيّرنا الهدف وحده لأُعيدت كتابة ما مضى: شوط تامّ
                     // يختفي والرقم يقفز. لذا نُرحّل الأشواط وبقيّة الشوط إلى الهدف الجديد.
@@ -162,20 +164,8 @@ struct TasbihView: View {
                     store.tasbihTarget = target
                     store.tasbihCount = done * target + min(rest, target - 1)
                     Haptics.tap(enabled: store.hapticsEnabled)
-                } label: {
-                    Text(target.counterText)
-                        .font(Theme.display(14, weight: selected ? .bold : .medium))
-                        .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
-                        .frame(maxWidth: .infinity, minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
-                        .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                            .fill(Theme.surface))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                            .strokeBorder(selected ? Theme.ink : Theme.hairline,
-                                          lineWidth: selected ? 1 : 0.5))
                 }
-                .buttonStyle(.plain)
                 .accessibilityLabel(loc("الهدف %1$@", target.counterText))
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }
@@ -183,7 +173,7 @@ struct TasbihView: View {
     /// سطرٌ واحد تحت شعرة: الأشواط قراءةً في أوّله، والتصفير نصًّا هادئًا في آخره.
     private var controls: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(Theme.hairline).frame(height: 0.5)
+            Rectangle().fill(Theme.hairline).frame(height: 0.75)
             HStack(spacing: Theme.Space.md) {
                 HStack(spacing: 6) {
                     Text(loc("الأشواط"))
@@ -191,7 +181,7 @@ struct TasbihView: View {
                         .foregroundStyle(Theme.inkFaint)
                     Text(rounds.counterText)
                         .font(Theme.display(17, weight: .bold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         .monospacedDigit()
                         .contentTransition(reduceMotion ? .identity : .numericText())
                 }

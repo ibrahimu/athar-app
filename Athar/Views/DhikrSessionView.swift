@@ -141,8 +141,8 @@ struct DhikrSessionView: View {
 
     private var progressBar: some View {
         VStack(spacing: 8) {
-            // ما قيل من الباب خطُّ حبرٍ رفيع: ما مضى مُشبَع، وما بقي باهت.
-            InkStroke(progress: overallProgress, weight: 1.5)
+            // ما قيل من الباب خطُّ حبرٍ رفيع بلون الطابع: ما مضى مُشبَع، وما بقي باهت.
+            InkStroke(progress: overallProgress, weight: 1.5, ink: Theme.mark)
 
             // الرقمان يقيسان شيئين لا شيئًا واحدًا: الأيسرُ موضعُك من الأذكار، والأيمنُ
             // ما قلتَه من مجموع التكرار — وذكرٌ يُقال مئةً ليس كذكرٍ يُقال مرّة. فكانا
@@ -236,8 +236,8 @@ struct DhikrSessionView: View {
                     if dhikr.hasVirtue {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "sparkle")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Theme.inkSoft)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.mark)
                                 .accessibilityHidden(true)
                                 .padding(.top, 3)
                             Text(dhikr.virtue)
@@ -261,14 +261,15 @@ struct DhikrSessionView: View {
     private var bottomBar: some View {
         VStack(spacing: 14) {
             Button(action: step) {
-                // كعدّاد المسبحة: دائرةٌ رفيعة يُحبَّر منها من أعلاها بقدر ما عُدّ، والرقم
-                // حبرٌ على الورق، وعند تمام الذكر يتشرّب الحبر عند رأسها ويبقى أثره.
+                // كعدّاد المسبحة (InkCircle نفسها): دائرةٌ رفيعة يُحبَّر منها بلون الطابع من
+                // أعلاها بقدر ما عُدّ، والرقم حبرٌ على الورق، وعند تمام الذكر يتشرّب الحبر عند
+                // رأسها ويبقى أثره.
                 ZStack {
-                    DhikrInkCircle(progress: 1 - Double(left) / Double(max(1, current.count)))
+                    InkCircle(progress: 1 - Double(left) / Double(max(1, current.count)), dotSize: 5)
                         .padding(4)
                         .overlay {
                             if left == 0 {
-                                InkSoak(tint: Theme.ink, origin: UnitPoint(x: 0.5, y: 0),
+                                InkSoak(tint: Theme.mark, origin: UnitPoint(x: 0.5, y: 0),
                                         mark: 5, ring: 13, spread: 44,
                                         animated: soakedId == current.id)
                                     .id("\(current.id)-\(soakToken)")
@@ -318,12 +319,12 @@ struct DhikrSessionView: View {
             // ورقٌ مصمت شبه معتم بدل الضباب: لا تمويه في لغة الحبر.
             Theme.canvas.opacity(0.94).ignoresSafeArea()
             VStack(spacing: 18) {
-                // الإتمام حبرٌ يتشرّب في الورق ويبقى أثره: حلقة جفافٍ رفيعة وعلامةٌ بالحبر.
+                // الإتمام حبرٌ يتشرّب في الورق ويبقى أثره: حلقة جفافٍ رفيعة وعلامةٌ بلون الطابع.
                 ZStack {
-                    InkSoak(tint: Theme.ink, mark: 0, ring: 84, spread: 140)
+                    InkSoak(tint: Theme.mark, mark: 0, ring: 84, spread: 140)
                     Image(systemName: "checkmark")
                         .font(.system(size: 30, weight: .regular))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.mark)
                         .accessibilityHidden(true)
                 }
                 .frame(width: 150, height: 150)
@@ -462,9 +463,11 @@ struct DhikrSessionView: View {
                 DispatchQueue.main.async { focusDone = true }
             } else {
                 // نلتقط الصفحة التي أُجّل الانتقال منها: لو سحب المستخدم خلال
-                // ثلث الثانية لقفز التأجيل فوق ذكر كامل ولم يُعدّ أبدًا.
+                // التأجيل لقفز فوق ذكر كامل ولم يُعدّ أبدًا.
+                // ويُنتظر تشرّب الحبر كلّه (انتشارٌ ثم جفاف) قبل الانتقال، فلا يُقطع في
+                // منتصفه؛ ومع «تقليل الحركة» يظهر الأثر فورًا فيكفي ثلث الثانية.
                 let from = index
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : Self.soakDuration)) {
                     if index == from { advance() }
                 }
             }
@@ -472,6 +475,9 @@ struct DhikrSessionView: View {
             Haptics.step(enabled: store.hapticsEnabled)
         }
     }
+
+    /// مدّة تشرّب الحبر في InkSoak: انتشار ٠٫٤٥ ثم جفاف ٠٫٦، وهامشٌ يسير بعدهما.
+    private static let soakDuration: Double = 0.45 + 0.6 + 0.05
 
     private var isCategoryComplete: Bool {
         category.items.allSatisfy { (remaining[$0.id] ?? $0.count) == 0 }
@@ -564,40 +570,4 @@ struct DhikrSessionView: View {
     }
 }
 
-// MARK: - دائرة الحبر
-
-/// عدّ الذكر الحاضر كدائرة المسبحة: دائرةٌ باهتة رفيعة، ويُحبَّر منها من أعلاها بقدر
-/// ما عُدّ، وفي رأس الحبر نقطةٌ صغيرة. مسطّحة: لا تدرّج ولا وهج.
-private struct DhikrInkCircle: View {
-    let progress: Double
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let p = min(1, max(0, progress))
-        GeometryReader { g in
-            let side = min(g.size.width, g.size.height)
-            let r = side / 2
-            let a = (p * 2 * .pi) - .pi / 2
-            ZStack {
-                Circle()
-                    .stroke(Theme.inkFaint.opacity(0.3), lineWidth: 1)
-                Circle()
-                    .trim(from: 0, to: p)
-                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                if p > 0 {
-                    Circle().fill(Theme.ink)
-                        .frame(width: 5, height: 5)
-                        .position(x: side / 2 + r * CGFloat(cos(a)), y: side / 2 + r * CGFloat(sin(a)))
-                }
-            }
-            .frame(width: side, height: side)
-            // `position` تنقلب في العربية والقوس لا ينقلب: تُرسم الحلقة يسارًا فيلتقيان.
-            .environment(\.layoutDirection, .leftToRight)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .animation(reduceMotion ? nil : Motion.snappy, value: progress)
-        .accessibilityHidden(true)
-    }
-}
+// دائرة الحبر (InkCircle) في Shared/Ink.swift — مشتركةٌ مع المسبحة.

@@ -17,6 +17,8 @@ struct TasbihStatsView: View {
                 TasbihDayChart(compact: false)
                     .padding(Theme.Space.lg)
                     .background(TasbihFlatSurface())
+                    // اللوحة ترسم بـCanvas ألوانًا ساكنة؛ المفتاح يعيد رسمها مع الطابع.
+                    .id("\(store.effectiveTheme.rawValue)-\(store.unifyIcons)")
                 goalPicker
                 weekCard
             }
@@ -33,34 +35,15 @@ struct TasbihStatsView: View {
 
     private var goalPicker: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text(loc("الهدف اليومي"))
-                .font(Theme.display(13, weight: .medium))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityAddTraits(.isHeader)
+            InkGroupTitle(loc("الهدف اليومي"))
             HStack(spacing: 8) {
                 ForEach(goals, id: \.self) { g in
                     let selected = store.tasbihDailyGoal == g
-                    Button {
+                    TasbihChoiceButton(title: g.counterText, selected: selected) {
                         store.tasbihDailyGoal = g
                         Haptics.tap(enabled: store.hapticsEnabled)
-                    } label: {
-                        Text(g.counterText)
-                            .font(Theme.display(14, weight: selected ? .bold : .medium))
-                            .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(
-                                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                    .fill(Theme.surface)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                    .strokeBorder(selected ? Theme.ink : Theme.hairline,
-                                                  lineWidth: selected ? 1 : 0.5)
-                            )
                     }
-                    .buttonStyle(.plain)
                     .accessibilityLabel(loc("الهدف اليومي %1$@", g.counterText))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
@@ -84,15 +67,12 @@ struct TasbihStatsView: View {
         let goal = store.tasbihDailyGoal
 
         return VStack(alignment: .leading, spacing: Theme.Space.md) {
-            Text(loc("آخر سبعة أيام"))
-                .font(Theme.display(13, weight: .medium))
-                .foregroundStyle(Theme.inkFaint)
-                .accessibilityAddTraits(.isHeader)
+            InkGroupTitle(loc("آخر سبعة أيام"))
 
             // سطرٌ لكل يوم، الأقدم أوّلًا واليوم آخرًا.
             TasbihWeekStrands(days: days, goal: goal)
 
-            Rectangle().fill(Theme.hairline).frame(height: 0.5)
+            Rectangle().fill(Theme.hairline).frame(height: 0.75)
 
             HStack {
                 stat(title: loc("المجموع"), value: sum.counterText)
@@ -115,7 +95,35 @@ struct TasbihStatsView: View {
             Text(value)
                 .font(Theme.display(17, weight: .bold))
                 .foregroundStyle(Theme.ink)
+                .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - زرّ اختيارٍ مقسوم (الهدف)
+
+/// زرّ اختيارٍ عريض لأهداف المسبحة: المختار حدٌّ ونصٌّ بلون الطابع على صبغةٍ خفيفة منه،
+/// وغيره ورقٌ بحدٍّ شعري ونصٌّ بالحبر الليّن — كرقاقة InkChip لكن بعرضٍ مقسوم بالتساوي.
+struct TasbihChoiceButton: View {
+    let title: String
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+        Button(action: action) {
+            Text(title)
+                .font(Theme.display(14, weight: selected ? .bold : .medium))
+                .foregroundStyle(selected ? Theme.mark : Theme.inkSoft)
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, minHeight: 44)   // هدف لمس لا يقلّ عن ٤٤ نقطة
+                .background(shape.fill(selected ? Theme.chipFill(Theme.mark) : Theme.surface))
+                .overlay(shape.strokeBorder(selected ? Theme.mark : Theme.hairline,
+                                            lineWidth: selected ? 1.25 : 0.75))
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

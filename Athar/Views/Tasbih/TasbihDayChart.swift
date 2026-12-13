@@ -191,7 +191,8 @@ private struct StrandCanvas: View {
     static let height: CGFloat = 30
 
     var body: some View {
-        let ink = Theme.ink
+        // الحبّات والعقد والخيط المسبَّح بلون الطابع؛ الخيط الباقي باهت.
+        let ink = Theme.mark
         let faint = Theme.inkFaint
         let paper = Theme.surface
         let rtl = direction == .rightToLeft
@@ -286,7 +287,7 @@ struct TasbihStrandFull: View {
                         let x = direction == .rightToLeft ? width - end : end
                         // x مقلوبٌ هنا بالفعل، و`position` داخل InkSoak تنقلب وحدها في
                         // العربية؛ فيُثبَّت اتجاهها يسارًا لئلا يُقلب مرّتين فيقع في أوّل الخيط.
-                        InkSoak(tint: Theme.ink,
+                        InkSoak(tint: Theme.mark,
                                 origin: UnitPoint(x: x / width, y: 0.5),
                                 mark: 5, ring: 13, spread: 44,
                                 animated: (countOnAppear ?? count) < goal)
@@ -353,7 +354,7 @@ private struct HourRuler: View {
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let ink = Theme.ink
+        let ink = Theme.mark
         let faint = Theme.inkFaint
         let hair = Theme.hairline
         let rtl = direction == .rightToLeft
@@ -441,7 +442,7 @@ private struct StrandLine: View {
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let ink = Theme.ink
+        let ink = Theme.mark
         let faint = Theme.inkFaint
         let rtl = direction == .rightToLeft
         Canvas { ctx, size in
@@ -573,7 +574,7 @@ private struct MiniStrand: View {
     @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        let ink = Theme.ink
+        let ink = Theme.mark
         let faint = Theme.inkFaint
         let paper = Theme.surface
         let rtl = direction == .rightToLeft
@@ -630,11 +631,12 @@ private struct MiniStrand: View {
 
 /// بطاقة مصمتة بشعرة رفيعة — لا تدرّج ولا بريق.
 struct TasbihFlatSurface: View {
-    var radius: CGFloat = Theme.Radius.lg
+    var radius: CGFloat = Theme.corner
 
     var body: some View {
+        // سطح InkGroup نفسه: ورقٌ وحدٌّ شعري ٠٫٧٥.
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape.fill(Theme.surface)
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 0.5))
+            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 0.75))
     }
 }
