@@ -7,7 +7,7 @@ struct RamadanView: View {
     @State private var customizing = false
     private var preferences: RamadanPreferences { store.ramadanPreferences }
     private var tint: Color {
-        guard preferences.followsAppTheme == false else { return Theme.accent }
+        guard preferences.followsAppTheme == false else { return Theme.mark }
         let p = preferences.color.palette.accent
         return Color(hex: scheme == .dark ? p.dark : p.light)
     }
@@ -20,37 +20,36 @@ struct RamadanView: View {
             LazyVStack(alignment: .leading, spacing: 14) {
                 AtharCard(padding: 18, elevation: .e0) {
                     HStack(alignment: .top, spacing: 14) {
-                        IconChip(icon: preferences.icon, size: .lg)
-                            .accessibilityHidden(true)
+                        chip(preferences.icon, size: .lg)
                         VStack(alignment: .leading, spacing: 7) {
                             Text("رمضان مع أثر")
                                 .font(Theme.display(22, weight: .bold)).foregroundStyle(Theme.ink)
                             Text("للصيام والقيام ووردك اليومي")
                                 .font(Theme.display(14)).foregroundStyle(Theme.inkSoft)
-                            Label(store.placeName, systemImage: "location")
-                                .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                            HStack(spacing: 5) {
+                                Image(systemName: "location.fill")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(chipTint)
+                                    .accessibilityHidden(true)
+                                Text(store.placeName)
+                            }
+                            .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                         }
                         Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text("يومك في رمضان")
-                    .font(Theme.display(13, weight: .semibold)).foregroundStyle(Theme.inkSoft)
-                    .padding(.top, 8).padding(.horizontal, 4)
-                // الأبواب صفوفٌ في مجموعةٍ مسطّحة واحدة بفواصل شعرية — نسقُ فهرس المصحف.
+                InkGroupTitle("يومك في رمضان", tint: chipTint)
+                    .padding(.top, 8)
+                // الأبواب صفوفٌ في مجموعةٍ مسطّحة واحدة (InkGroup) بفواصل شعرية — نسقُ فهرس المصحف.
                 let shown = preferences.sections.filter { !preferences.hidden.contains($0) }
                 if !shown.isEmpty {
-                    VStack(spacing: 0) {
+                    InkGroup {
                         ForEach(Array(shown.enumerated()), id: \.element) { i, section in
-                            if i > 0 {
-                                Rectangle().fill(Theme.hairline).frame(height: 0.7)
-                                    .padding(.leading, Theme.Space.lg + 24 + Theme.Space.md)
-                            }
+                            if i > 0 { InkDivider() }
                             content(section)
                         }
                     }
-                    .background(CardSurface(radius: Theme.Radius.md, elevation: .e0))
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 }
             }
             .padding(Theme.gutter).readableWidth(620)
@@ -96,27 +95,41 @@ struct RamadanView: View {
             }.buttonStyle(.plain)
         }
     }
+    /// صفّ الباب بنسق InkRow: رقاقةٌ ملوّنة بلون رمضان (لون الطابع، أو اللون الذي اختاره
+    /// صاحبُ الصفحة)، وعنوانٌ بالحبر ووصفٌ باهت، وسهم.
     private func tile(_ title: String, detail: String, icon: String) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: 12) {
+            chip(icon, size: .md)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(Theme.display(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(title).font(Theme.display(16, weight: .medium)).foregroundStyle(Theme.ink)
                 Text(detail).font(Theme.display(12)).foregroundStyle(Theme.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: Theme.Space.sm)
+            Spacer(minLength: 8)
             Image(systemName: "chevron.forward").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkFaint)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, 13)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .frame(minHeight: 56)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// لون رقائق الصفحة: لونُ رمضان المختار صراحةً يغلب، وإلا فلون العلامة بحسب
+    /// اختيار «موحّد/متعدّد» كسائر الأيقونات.
+    private var chipTint: Color {
+        preferences.followsAppTheme == false ? tint : Theme.iconTint(Theme.mark)
+    }
+
+    /// رقاقة الأيقونة بنسيج IconChip (دائرةٌ خفيفة من اللون والرمز بلونه) مع احترام لون رمضان.
+    private func chip(_ icon: String, size: IconChip.Size) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: size.rawValue * 0.44, weight: .medium))
+            .foregroundStyle(chipTint)
+            .frame(width: size.rawValue, height: size.rawValue)
+            .background(Circle().fill(Theme.chipFill(chipTint)))
+            .accessibilityHidden(true)
     }
 }
 
@@ -146,7 +159,7 @@ private struct RamadanCustomizationView: View {
             .background { AtharBackground(tint: Theme.accent) }
             .font(Theme.display(15))
             .foregroundStyle(Theme.ink)
-            .tint(Theme.accent)
+            .tint(Theme.mark)
             .environment(\.defaultMinListRowHeight, 50)
             .environment(\.editMode, .constant(.active))
             .environment(\.timeZone, store.placeTimeZone)
@@ -211,9 +224,13 @@ struct FastingQadaView: View {
     var body: some View {
         Form {
             Section {
-                Label("قضاء الصيام", systemImage: "calendar.badge.clock").font(Theme.display(22, weight: .bold))
+                HStack(spacing: 12) {
+                    IconChip(icon: "calendar.badge.clock", size: .md)
+                    Text("قضاء الصيام").font(Theme.display(22, weight: .bold))
+                }
                 // رقمٌ غربيّ كسائر التطبيق: الاستيفاء في مفتاح الترجمة يصوغه بلغة الجهاز «١٢».
                 Text(verbatim: "الأيام المتبقية: \(store.fastingDaysOwed.counterText)").font(Theme.display(20))
+                    .foregroundStyle(store.fastingDaysOwed > 0 ? Theme.mark : Theme.inkSoft)
                 Stepper("عدد الأيام المتبقية", value: Binding(get: { store.fastingDaysOwed }, set: { store.fastingDaysOwed = $0; lastValue = nil }), in: 0...10000)
                 Button("سجّل إتمام يوم قضاء") {
                     lastValue = store.fastingDaysOwed; store.fastingDaysOwed -= 1
@@ -226,7 +243,7 @@ struct FastingQadaView: View {
         }
         .scrollContentBackground(.hidden)
         .background { AtharBackground(tint: Theme.accent) }
-        .font(Theme.display(15)).foregroundStyle(Theme.ink).tint(Theme.accent)
+        .font(Theme.display(15)).foregroundStyle(Theme.ink).tint(Theme.mark)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("قضاء الصيام").environment(\.layoutDirection, .rightToLeft)
     }
@@ -261,20 +278,28 @@ struct RamadanTimetableView: View {
                 Text("الإمساك هنا عند أذان الفجر. الإفطار عند المغرب. راجع ضبط المدينة والمواقيت، وطابق بداية الشهر مع الإعلان المحلي.")
                     .font(Theme.display(13)).foregroundStyle(Theme.inkSoft)
                 NavigationLink("ضبط المدينة والمواقيت") { PrayerSettingsView() }
+                    .font(Theme.display(14, weight: .semibold))
+                    .foregroundStyle(Theme.mark)
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                     let times = store.prayerTimes(for: day)
-                    AtharCard(padding: 16) {
+                    AtharCard(padding: 16, elevation: .e0) {
                         VStack(alignment: .leading, spacing: 12) {
-                            HStack {
+                            HStack(spacing: 8) {
+                                InkHeaderDot(size: 7)
                                 Text(verbatim: "\((index + 1).counterText) رمضان").font(Theme.display(17, weight: .bold))
+                                    .foregroundStyle(Theme.ink)
                                 Spacer()
-                                Text(gregorian(day)).font(Theme.display(12))
+                                Text(gregorian(day)).font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
                             }
                             ForEach([Prayer.fajr, .sunrise, .dhuhr, .asr, .maghrib, .isha], id: \.self) { prayer in
+                                // الإمساك والإفطار هما ما يُطلب من الإمساكية، فيُميَّزان بلون العلامة.
+                                let key = prayer == .fajr || prayer == .maghrib
                                 HStack {
                                     Text(prayer == .fajr ? "الفجر · الإمساك" : prayer == .maghrib ? "المغرب · الإفطار" : prayer.title)
+                                        .foregroundStyle(key ? Theme.ink : Theme.inkSoft)
                                     Spacer(); Text(clock(times?[prayer])).monospacedDigit()
-                                }.font(Theme.display(14))
+                                        .foregroundStyle(key ? Theme.mark : Theme.inkSoft)
+                                }.font(Theme.display(14, weight: key ? .semibold : .regular))
                             }
                         }
                     }

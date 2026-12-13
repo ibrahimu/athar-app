@@ -11,21 +11,23 @@ struct PrayerAlertsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "info.circle").font(.system(size: 12)).foregroundStyle(Theme.inkFaint).padding(.top, 1)
+                // ملاحظةٌ بنسيج ملاحظات شاشة الصلاة: رقاقةٌ ملوّنة على ورقٍ بحدٍّ شعري.
+                HStack(alignment: .top, spacing: 12) {
+                    IconChip(icon: "info.circle", size: .sm)
                     Text(loc("يُطبَّق على تنبيه دخول الوقت. خيار «حسب الإعداد العام» يأخذ دقائق التنبيه المسبق من الإعداد العام."))
-                        .font(Theme.display(12)).foregroundStyle(Theme.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                        .font(Theme.display(12)).foregroundStyle(Theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(CardSurface(radius: Theme.Radius.sm, elevation: .e0))
+                .padding(12)
+                .background(CardSurface(radius: Theme.corner, elevation: .e0))
 
                 ForEach(prayers) { p in card(p) }
 
                 if store.hasCustomPrayerPrefs {
+                    // الجدولة واللمسة بعد التأكيد لا قبله: الضغطة تفتح السؤال فقط.
                     Button {
                         confirmResetAll = true
-                        Task { await Reminders.rescheduleAthan(store: store) }
-                        Haptics.done(enabled: store.hapticsEnabled)
                     } label: {
                         Text(loc("إعادة الكل إلى الإعداد العام")).font(Theme.display(14, weight: .semibold)).frame(maxWidth: .infinity).softButton(Theme.danger)
                     }
@@ -57,7 +59,7 @@ struct PrayerAlertsView: View {
     private func card(_ p: Prayer) -> some View {
         let prefs = store.prayerPrefs(p)
         return SettingsCard {
-            SettingsRow(icon: p.icon, title: p.title, subtitle: prefs.enabled ? nil : loc("لا تنبيه لهذه الصلاة")) {
+            SettingsRow(icon: p.icon, tint: p.inkTint, title: p.title, subtitle: prefs.enabled ? nil : loc("لا تنبيه لهذه الصلاة")) {
                 Toggle("", isOn: Binding(get: { prefs.enabled }, set: { v in var n = prefs; n.enabled = v; save(n, p) }))
                     .labelsHidden().accessibilityLabel(loc("تنبيه %1$@", p.title))
             }
@@ -80,7 +82,7 @@ struct PrayerAlertsView: View {
                         Text(loc("حسب الإعداد العام")).tag(-1)
                         ForEach(preChoices, id: \.self) { m in Text(m == 0 ? loc("بدون") : loc("قبل %1$@ د", m.counterText)).tag(m) }
                     }
-                    .pickerStyle(.menu).tint(Theme.ink)
+                    .pickerStyle(.menu).tint(Theme.mark)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
             }

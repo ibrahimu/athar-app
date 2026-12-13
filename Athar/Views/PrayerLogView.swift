@@ -91,20 +91,20 @@ struct PrayerLogView: View {
                 Text(gregorianDay(day).counterText)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                 Circle()
-                    .fill(logged ? Theme.ink : Color.clear)
-                    .frame(width: 4, height: 4)
+                    .fill(logged ? Theme.mark : Color.clear)
+                    .frame(width: 5, height: 5)
             }
-            .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+            .foregroundStyle(on ? Theme.mark : Theme.inkSoft)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
-            // المختار حدٌّ من الحبر على الورق — كرقاقات هدف المسبحة — لا تعبئةٌ ملوّنة.
+            // المختار كالرقاقة المختارة (InkChip): حدٌّ بلون العلامة على صبغةٍ خفيفة منه.
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(Theme.surface)
+                    .fill(on ? Theme.chipFill(Theme.mark) : Theme.surface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 1.25 : 0.75)
+                    .strokeBorder(on ? Theme.mark : Theme.hairline, lineWidth: on ? 1.25 : 0.75)
             )
         }
         .pressable()
@@ -116,8 +116,8 @@ struct PrayerLogView: View {
     private var dayCard: some View {
         AtharCard(padding: 0, elevation: .e0) {
             VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    IconChip(icon: "checkmark.circle", size: .sm)
+                HStack(spacing: 12) {
+                    IconChip(icon: "checkmark.circle.fill", tint: tint, size: .md)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(isToday ? loc("صلوات اليوم") : loc("صلوات %1$@", weekdayName(selectedDay)))
                             .font(Theme.display(16, weight: .semibold))
@@ -133,9 +133,9 @@ struct PrayerLogView: View {
                         } label: {
                             Text(loc("الكل في وقتها"))
                                 .font(Theme.display(12, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
+                                .foregroundStyle(Theme.mark)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
                                 .contentShape(Capsule())
                         }
                         .pressable()
@@ -147,7 +147,7 @@ struct PrayerLogView: View {
 
                 ForEach(Array(prayers.enumerated()), id: \.element.id) { i, p in
                     prayerRow(p)
-                    if i < prayers.count - 1 { SettingsDivider(inset: 60) }
+                    if i < prayers.count - 1 { InkDivider() }
                 }
             }
         }
@@ -156,8 +156,8 @@ struct PrayerLogView: View {
     private func prayerRow(_ p: Prayer) -> some View {
         let status = store.prayerStatus(p, on: selectedDay)
         let due = isDue(p)
-        return HStack(spacing: 13) {
-            IconChip(icon: p.icon, size: .sm)
+        return HStack(spacing: 12) {
+            IconChip(icon: p.icon, tint: p.inkTint, size: .md)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.title)
                     .font(Theme.display(16))
@@ -180,15 +180,17 @@ struct PrayerLogView: View {
     private func statusChip(_ s: AtharStore.PrayerStatus, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                InkDot(state: s.logDot, size: 9)
+                InkDot(state: s.logDot, size: 9, ink: Theme.mark)
                 Text(enabled ? s.title : loc("لم يحن وقتها"))
                     .font(Theme.display(12, weight: .semibold))
                     .lineLimit(1)
             }
             .foregroundStyle(s == .none ? Theme.inkFaint : Theme.ink)
             .padding(.horizontal, 11).padding(.vertical, 7)
-            .overlay(Capsule().strokeBorder(s == .none ? Theme.hairline : Theme.inkSoft.opacity(0.6),
-                                            lineWidth: 0.75))
+            // المُسجَّلة في وقتها كالرقاقة المختارة: حدٌّ بلون العلامة على صبغةٍ خفيفة منه.
+            .background(Capsule().fill(s == .onTime ? Theme.chipFill(Theme.mark) : Color.clear))
+            .overlay(Capsule().strokeBorder(s == .none ? Theme.hairline : Theme.mark.opacity(s == .onTime ? 1 : 0.55),
+                                            lineWidth: s == .onTime ? 1 : 0.75))
             .contentShape(Capsule())
             .contentTransition(.opacity)
             .animation(Motion.snappy, value: s)
@@ -262,7 +264,7 @@ struct PrayerLogView: View {
     private var statsCard: some View {
         let s = weekStats
         let ratio = s.logged > 0 ? Double(s.onTime) / Double(s.logged) : 0
-        // النسبة رقمًا بالحبر وتحته خطُّ حبرٍ بقدرها — لا حلقةٌ خضراء.
+        // النسبة رقمًا بلون العلامة وتحته خطٌّ بقدرها بلونها — يتبعان الطابع.
         return AtharCard(padding: 16, elevation: .e0) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -273,10 +275,10 @@ struct PrayerLogView: View {
                         Spacer(minLength: 8)
                         Text(s.logged > 0 ? "\(Int((ratio * 100).rounded()).counterText)٪" : "—")
                             .font(Theme.display(20, weight: .bold))
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(s.logged > 0 ? Theme.mark : Theme.inkFaint)
                             .monospacedDigit()
                     }
-                    InkStroke(progress: ratio, weight: 1.5)
+                    InkStroke(progress: ratio, weight: 2, ink: Theme.mark)
                     Text(s.logged > 0
                          ? loc("%1$@ من %2$@ في وقتها", s.onTime.counterText, s.logged.counterText)
                          : loc("لم تسجّل شيئًا بعد — ابدأ بصلاة اليوم."))
@@ -296,7 +298,7 @@ struct PrayerLogView: View {
 
     private func statTag(_ n: Int, dot: InkDot.State, title: String) -> some View {
         HStack(spacing: 4) {
-            InkDot(state: dot, size: 7)
+            InkDot(state: dot, size: 7, ink: Theme.mark)
             Text(n.counterText)
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.ink)
@@ -321,7 +323,7 @@ struct PrayerLogView: View {
             SettingsCard {
                 ForEach(Array(prayers.enumerated()), id: \.element.id) { i, p in
                     qadaRow(p)
-                    if i < prayers.count - 1 { SettingsDivider(inset: 60) }
+                    if i < prayers.count - 1 { InkDivider() }
                 }
                 SettingsDivider(inset: 0)
                 qadaFooter
@@ -331,8 +333,8 @@ struct PrayerLogView: View {
 
     private func qadaRow(_ p: Prayer) -> some View {
         let n = store.qadaCount(p)
-        return HStack(spacing: 13) {
-            IconChip(icon: p.icon, size: .sm)
+        return HStack(spacing: 12) {
+            IconChip(icon: p.icon, tint: p.inkTint, size: .md)
             Text(p.title)
                 .font(Theme.display(16))
                 .foregroundStyle(Theme.ink)
@@ -365,7 +367,7 @@ struct PrayerLogView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(enabled ? Theme.ink : Theme.inkFaint.opacity(0.5))
+                .foregroundStyle(enabled ? Theme.mark : Theme.inkFaint.opacity(0.5))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -387,8 +389,9 @@ struct PrayerLogView: View {
                 }
             } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: "checkmark.circle")
-                        .font(.system(size: 13, weight: .regular))
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(Theme.mark)
                     Text(loc("قضيت واحدة"))
                         .font(Theme.display(15, weight: .semibold))
                     Spacer(minLength: 0)
@@ -403,7 +406,7 @@ struct PrayerLogView: View {
             }
         } else {
             HStack(spacing: 7) {
-                InkDot(state: .inked, size: 8)
+                InkDot(state: .inked, size: 8, ink: Theme.mark)
                 Text(loc("لا فوائت عليك — الحمد لله"))
                     .font(Theme.display(13, weight: .medium))
             }
